@@ -1,0 +1,25 @@
+# Dependencies and builds
+node_modules/
+frontend/dist/
+backend/target/
+*.class
+
+# Local environment and secrets
+.env
+.env.local
+frontend/.env
+backend/src/main/resources/application-local.yml
+*.pem
+*.key
+
+# IDE and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Logs and coverage
+*.log
+coverage/
+.nyc_output/

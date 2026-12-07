@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: smart-canteen-db
+    environment:
+      POSTGRES_DB: smart_canteen
+      POSTGRES_USER: smartcanteen
+      POSTGRES_PASSWORD: smartcanteen
+    ports:
+      - "5432:5432"
+    volumes:
+      - smart_canteen_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smartcanteen -d smart_canteen"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  smart_canteen_pg:

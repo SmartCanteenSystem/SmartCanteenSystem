@@ -4,7 +4,23 @@ A solo, Codex-assisted academic project for C-DAC PGCP-AC at MET Nashik. The goa
 
 ## Current status
 
-The repository is in its documentation phase. Reviewers can inspect the 300-version roadmap, trace completed work to tagged releases, and see the GitHub Actions check that validates required documentation on pull requests. Application implementation and the runnable demo are planned. [Release evidence and current progress](PROGRESS.md) · [Documentation workflow](.github/workflows/docs.yml)
+Documentation and release workflow are in place. A v0.0.90 UI scaffold and Flyway schema baseline are also present:
+
+- **Frontend** (`frontend/`): React + Vite + Tailwind with registration, login, menu search/filters, and administrator category/item CRUD. Runs in local mock mode by default.
+- **Backend** (`backend/`): Spring Boot shell plus Flyway migrations for `users`, `categories`, and `menu_items`, with a demo catalog seed.
+- **Database**: `docker compose up -d db` starts PostgreSQL for local migrations.
+
+JWT API controllers and full server persistence are still planned. [Release evidence and current progress](PROGRESS.md) · [Documentation workflow](.github/workflows/docs.yml)
+
+### Quick start · frontend demo
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Mock accounts: `student@smartcanteen.local` / `Student@12345` and `admin@smartcanteen.local` / `Admin@12345`.
 
 ## First submission target · v0.0.90
 

@@ -1,0 +1,6 @@
+# Copy values into local env or application-local.yml. Do not commit real credentials.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/smart_canteen
+    username: smartcanteen
+    password: change-me
