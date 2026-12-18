@@ -3,7 +3,8 @@ import { createRoot } from "react-dom/client";
 import Auth from "./Auth";
 import Admin from "./Admin";
 import { request } from "./api";
-import { filterMenu } from "./menu";
+import { DishDialog } from "./DishDialog";
+import { filterMenu, dishId, formatPrice } from "./menu";
 import "./style.css";
 
 function Menu({ session, logout }) {
@@ -17,7 +18,22 @@ function Menu({ session, logout }) {
     [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const admin = session.user.role === "ADMIN";
+  const [selected, choose] = useState(() => dishId(location.hash));
   const sequence = useRef(0);
+  useEffect(() => {
+    function navigate() {
+      const id = dishId(location.hash);
+      choose(id);
+      if (!id) load();
+    }
+    window.addEventListener("hashchange", navigate);
+    return () => window.removeEventListener("hashchange", navigate);
+  }, []);
+  function closeDish() {
+    history.replaceState(null, "", location.pathname + location.search);
+    choose(null);
+    load();
+  }
   async function load() {
     const id = ++sequence.current;
     try {
@@ -31,6 +47,7 @@ function Menu({ session, logout }) {
       select((prev) => (c.some((x) => String(x.id) === prev) ? prev : ""));
       return { categories: c, items: i };
     } catch (e) {
+      if (id !== sequence.current) return;
       if (e.status === 401) logout(e.message);
       else
         setError(
@@ -43,7 +60,10 @@ function Menu({ session, logout }) {
   useEffect(() => {
     load();
     const timer = setInterval(load, 15000);
-    return () => clearInterval(timer);
+    return () => {
+      sequence.current++;
+      clearInterval(timer);
+    };
   }, []);
   async function mutate(path, method, data, version) {
     try {
@@ -163,16 +183,14 @@ function Menu({ session, logout }) {
                   </b>
                 </div>
                 <h3>{row.name}</h3>
-                <strong>
-                  ₹
-                  {row.price.toLocaleString("en-IN", {
-                    minimumFractionDigits: Number.isInteger(row.price) ? 0 : 2,
-                  })}
-                </strong>
-                <details>
-                  <summary>Dish details</summary>
-                  <p>{row.description || "No description available."}</p>
-                </details>
+                <strong>{formatPrice(row.price)}</strong>
+                <a
+                  className="block mt-4 border-t border-stone-200 pt-3 font-semibold text-green-800 underline underline-offset-4"
+                  href={"#/items/" + row.id}
+                  aria-label={"Dish details for " + row.name}
+                >
+                  Dish details
+                </a>
                 {admin && (
                   <div className="tools">
                     <button onClick={() => setEdit({ type: "items", row })}>
@@ -219,6 +237,15 @@ function Menu({ session, logout }) {
             </div>
           )}
         </>
+      )}
+      {selected && !edit && (
+        <DishDialog
+          key={selected}
+          id={selected}
+          token={session.token}
+          logout={logout}
+          onClose={closeDish}
+        />
       )}
       {edit && (
         <Admin
