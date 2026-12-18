@@ -7,7 +7,7 @@
 | Last release verified before this update | [v0.0.5](https://github.com/SmartCanteenSystem/SmartCanteenSystem/tree/v0.0.5) | [`2069889b5bcd365f77a7ab19fadb002a05489c62`](https://github.com/SmartCanteenSystem/SmartCanteenSystem/commit/2069889b5bcd365f77a7ab19fadb002a05489c62) | [Release evidence for #9](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/9#issuecomment-7387661706) |
 | Release introducing the micro-version issue form | [v0.0.6](https://github.com/SmartCanteenSystem/SmartCanteenSystem/tree/v0.0.6) | [Resolve the tagged merge SHA on GitHub](https://api.github.com/repos/SmartCanteenSystem/SmartCanteenSystem/commits/v0.0.6) | [Issue #11 and final verification](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/11) |
 
-Use v0.0.6 as the verified checkpoint once the remote tag matches the merged PR and issue #11 is closed with passing CI evidence. The issue's closing comment records the full merge SHA.
+The remote v0.0.6 tag resolved to 2da9ceca52ec4289b7f6b4015bbca42dafa72a8b. The previous ordering work was reverted on main in PR #14.
 
 ## Completed versions and evidence
 
@@ -21,32 +21,21 @@ Use v0.0.6 as the verified checkpoint once the remote tag matches the merged PR 
 
 See [CHANGELOG.md](CHANGELOG.md) for what each version delivered.
 
-## Project status and pending decisions
+## Active increment
 
-The repository has contributor instructions, a version backlog, and a GitHub Actions check for project documentation. Application development is still planned. The v0.0.90 target is a working registration, login, JWT, and menu demo with administrator catalog management, PostgreSQL, and Flyway. The roadmap places cart and order processing after submission. [Project instructions](AGENTS.md) · [Version backlog](TODO.md)
+[Issue #15](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/15) on `feat/v0.0.90-catalog-demo` groups related backlog tasks into a runnable submission demo. Intermediate versions remain untagged. The last release remains v0.0.6.
+
+Local checks passed with JDK 21, Maven 3.9.9, PostgreSQL 16.4 and Node 24. Two Spring integration tests cover the role boundaries and catalog lifecycle. Two Node tests exercise search and combined filters. A Chromium smoke test at 375px registered a customer and verified availability changes and restoration from a second administrator window.
+
+## Next action
+
+Check the PR and CI linked to #15. Before tagging the submission, verify a fresh checkout, review remaining [backlog](TODO.md) acceptance checks including OpenAPI, accessibility and failure cases, and confirm the college rubric. See [setup and demo](README.md) for current technical choices.
 
 | Pending decision | When to resolve it |
 | --- | --- |
 | Obtain the college rubric, submission format, deadline, and evaluator environment. | Before claiming rubric coverage or finalizing the demo setup. |
-| Confirm how customer type is declared, how the first administrator is privately provisioned, and how menu prices and availability are presented. | Before the corresponding identity and catalog issues. |
 | Select a deployment target and authorize any external accounts. | When deployment or integrations enter scope. Cloudflare Pages, Render, and Supabase are candidates. |
 
 Verified payment is required before an order may enter the kitchen. Preserve the approved cash OTP procedure, including its recipient and delivery channel. If those details are unavailable when delivery work begins, retrieve the owner's decision before implementing it. [Payment and kitchen rules](AGENTS.md#payment-and-kitchen-rules)
 
-## Next version and exact action
 
-The next planned version is **v0.0.7 — Add the bug issue form**. Wait for owner authorization, verify the v0.0.6 release evidence, then check for an existing v0.0.7 issue. If absent, use the micro-version form to open one. The bug form should collect reproduction steps, expected and actual results, impact, and regression evidence. [Backlog](TODO.md)
-
-## Resume in a new Codex session
-
-1. Read [AGENTS.md](AGENTS.md) and the relevant row in [TODO.md](TODO.md). Inspect the working tree and current branch before changing anything.
-2. Compare the release receipt with GitHub. Confirm the issue is closed as completed, the linked PR merged into `main`, and the docs check passed on its final head. Compare the PR's merge SHA with the remote tag SHA. For this release, run `git ls-remote --refs origin refs/tags/v0.0.6` and compare the result with issue #11. Later commits on `main` can follow a valid tag.
-3. If a release is interrupted, resume at its first unverified step. For v0.0.6, find the PR through issue #11 or branch `docs/v0.0.6-micro-version-form`. Check existing CI, merge, and tag state before retrying. Record any mismatch and investigate before closing the issue.
-4. At each handoff, update the following fields using verified evidence. Start the next version only with the owner's authorization.
-
-| Handoff field | What to record |
-| --- | --- |
-| Last verified release | Version, remote tag, full merge SHA, and issue evidence link. |
-| Active work | Authorized version, issue, branch, PR, and first unfinished workflow step, or “none” after closure. |
-| Verification | Checks performed, CI link and tested revision, plus any remaining blocker. |
-| Next action | One concrete action, pending decision, and any authorization needed. |
