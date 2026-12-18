@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+[Issue #15](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/15) adds a runnable Spring Boot and React catalog demo, PostgreSQL migrations, JWT login, customer filters and administrator editing.
+
 ## v0.0.6
 
 Added a GitHub issue form for a micro-version. It requires a version, goal, acceptance criteria, and test plan. [Issue #11](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/11)
@@ -23,3 +27,4 @@ Published the 300-version development backlog with a goal and acceptance check f
 ## v0.0.1
 
 Documented the project's scope, roles, payment rules, and release workflow in `AGENTS.md`. Added a GitHub Actions check for required documentation on pull requests. [PR #2](https://github.com/SmartCanteenSystem/SmartCanteenSystem/pull/2)
+

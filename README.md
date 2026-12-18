@@ -2,18 +2,47 @@
 
 A solo, Codex-assisted academic project for C-DAC PGCP-AC at MET Nashik. The goal is a responsive canteen application where students, teachers, and general customers can find available food and staff can manage orders through pickup.
 
-## Current status
+## Run the catalog demo
 
-The repository is in its documentation phase. Reviewers can inspect the 300-version roadmap, trace completed work to tagged releases, and see the GitHub Actions check that validates required documentation on pull requests. Application implementation and the runnable demo are planned. [Release evidence and current progress](PROGRESS.md) · [Documentation workflow](.github/workflows/docs.yml)
+This increment covers customer accounts and menu discovery through administrator edits. Orders, payments and pickup are planned. Track [issue #15](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/15) for acceptance evidence.
 
-## First submission target · v0.0.90
+Use JDK 21, Node 24, PostgreSQL 16 and a Bash shell. Create empty databases named `canteen` and `canteen_test` owned by a local login named `canteen`. Use a separate database for tests because they insert accounts. The Maven wrapper downloads Maven on first use. Windows users can use Git Bash or set the same variables in PowerShell and run `mvnw.cmd`.
 
-The planned demo follows two users through the same menu.
+### Terminal 1 · API
 
-1. A customer registers, signs in with JWT authentication, and browses, searches, and filters food by category and availability on a responsive interface.
-2. A privately provisioned administrator creates, edits, and removes categories and menu items, and changes item availability. The customer can then see the persisted changes.
+From the repository root, supply the local database password and a new private demo administrator password of 12–72 ASCII characters. Never commit the values.
 
-The planned stack is React and Tailwind CSS, a Java 21 Spring Boot backend built with Maven, and PostgreSQL managed by Flyway migrations. The milestone calls for a reproducible demo from a clean checkout. Cart, checkout, verified payments, kitchen work, and pickup follow the first submission.
+```bash
+cd backend
+read -rsp 'PostgreSQL password ' DB_PASSWORD && export DB_PASSWORD
+DB_URL=jdbc:postgresql://localhost:5432/canteen_test sh mvnw verify
+export JWT_SECRET="$(openssl rand -hex 32)"
+export ADMIN_EMAIL=operator@example.test
+read -rsp 'New administrator password ' ADMIN_PASSWORD && export ADMIN_PASSWORD
+SPRING_PROFILES_ACTIVE=demo sh mvnw spring-boot:run
+```
+
+The API defaults to `jdbc:postgresql://localhost:5432/canteen`. Override with `DB_URL` and `DB_USER`. Check `http://localhost:8080/actuator/health` for UP. Flyway installs the schema and, with the demo profile, eight dishes once. Keep using the same profile on that database. Omit both admin variables after provisioning. Setup never resets an existing password or promotes an existing customer.
+
+### Terminal 2 · Web
+
+```bash
+cd frontend
+npm ci
+npm test
+npm run build
+npm run dev
+```
+
+Open the local Vite URL. Create a student account with a 10+ character password, search for Misal, then choose Snacks and Available. In a second window sign in as the operator and mark Nashik Misal Pav sold out. Refresh the first menu or wait 15 seconds. Clear the availability filter to see the sold-out dish. Restart the API and sign in again to verify persistence.
+
+Use **Add category** and **Add item** to test creation. Edit a dish to change its price or category. Delete test items before removing their category. Duplicate names within a category and removal of referenced categories return HTTP 409.
+
+### Implementation
+
+The React client keeps the 30-minute JWT in memory. Reloading the page or signing out clears local access. The server accepts bearer tokens until expiry. Customer roles are self-declared and have equal permissions. Only administrators can write to the catalog. The demo loads the catalog into memory for filtering and nine-item pages.
+
+Spring modules share PostgreSQL. Identity owns `POST /api/register`, `POST /api/login` and `GET /api/me`. Catalog exposes authenticated reads under `/api/categories` and `/api/items`, including `GET /api/items/{id}`. Admins use POST on the corresponding `/api/admin` collections, PUT or DELETE on individual IDs and PATCH on `/api/admin/items/{id}/availability`.
 
 ## Project documents
 
@@ -23,3 +52,4 @@ The planned stack is React and Tailwind CSS, a Java 21 Spring Boot backend built
 | The goal and acceptance check for each micro-version | [Development backlog](TODO.md) |
 | Verified release evidence, pending decisions, and the next action | [Progress record](PROGRESS.md) |
 | What changed in each release | [Changelog](CHANGELOG.md) |
+
