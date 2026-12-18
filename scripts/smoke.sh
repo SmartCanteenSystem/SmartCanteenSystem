@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Use a disposable PostgreSQL database. Starts the built API twice.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${DB_URL:?Set DB_URL to a disposable test database}"
+: "${DB_PASSWORD:?Set DB_PASSWORD}"
+[[ "${SMOKE_TEST_DB:-}" == yes ]] || { echo "Set SMOKE_TEST_DB=yes for a disposable database"; exit 1; }
+export SPRING_PROFILES_ACTIVE=demo FRONTEND_ORIGIN=http://127.0.0.1:5173
+export ADMIN_EMAIL="smoke-$(openssl rand -hex 8)@example.test"
+export ADMIN_PASSWORD="$(openssl rand -hex 24)" JWT_SECRET="$(openssl rand -hex 32)"
+logs=$(mktemp -d)
+cleanup(){
+  if [[ -n "${web:-}" ]]; then kill "$web" 2>/dev/null || true; fi
+  if [[ -n "${api:-}" ]]; then kill "$api" 2>/dev/null || true; fi
+  rm -rf "$logs"
+}
+trap cleanup EXIT
+ready(){
+  for attempt in {1..90}; do
+    kill -0 "$1" 2>/dev/null || break
+    if curl --max-time 2 -fs "$2" >/dev/null; then return; fi
+    sleep 1
+  done
+  echo "Could not start $2"
+  tail -35 "$3"
+  exit 1
+}
+start_api(){
+  java -jar backend/target/canteen-*.jar >"$logs/api" 2>&1 &
+  api=$!
+  ready "$api" http://127.0.0.1:8080/actuator/health "$logs/api"
+}
+start_api
+kill "$api"
+wait "$api" || true
+unset api
+start_api
+grep -q 'No migration necessary' "$logs/api" || { echo 'Expected an unchanged Flyway history'; exit 1; }
+echo 'Flyway restart passed'
+(cd frontend && exec node node_modules/vite/bin/vite.js --host 127.0.0.1 --strictPort) >"$logs/web" 2>&1 &
+web=$!
+ready "$web" http://127.0.0.1:5173 "$logs/web"
+node frontend/e2e/submission.mjs

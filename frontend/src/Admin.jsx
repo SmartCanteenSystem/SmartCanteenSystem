@@ -18,7 +18,9 @@ export default function Admin({ categories, edit, setEdit, mutate, load }) {
       setEdit(null);
     } catch (e) {
       setConflict(e.status === 412);
-      setError(e.message);
+      setError(
+        (method === "DELETE" ? "Delete failed. " : "Save failed. ") + e.message,
+      );
     } finally {
       setBusy(false);
     }
