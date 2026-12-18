@@ -2,6 +2,8 @@
 
 A solo, Codex-assisted academic project for C-DAC PGCP-AC at MET Nashik. The goal is a responsive canteen application where students, teachers, and general customers can find available food and staff can manage orders through pickup.
 
+[Five-minute evaluator walkthrough](docs/demo.md) · [OpenAPI contract](docs/openapi.yaml)
+
 ## Run the catalog demo
 
 This increment covers customer accounts and menu discovery through administrator edits. Orders, payments and pickup are planned. Track [issue #15](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/15) for acceptance evidence.
@@ -30,11 +32,12 @@ The API defaults to `jdbc:postgresql://localhost:5432/canteen`. Override with `D
 cd frontend
 npm ci
 npm test
+npm run contract
 npm run build
 npm run dev
 ```
 
-Open the local Vite URL. Create a student account with a 10+ character password, search for Misal, then choose Snacks and Available. In a second window sign in as the operator and mark Nashik Misal Pav sold out. Refresh the first menu or wait 15 seconds. Clear the availability filter to see the sold-out dish. Restart the API and sign in again to verify persistence.
+Open http://localhost:5173 with both ports 5173 and 8080 free. For a different browser origin set `FRONTEND_ORIGIN` to its exact scheme, hostname and port before starting Spring Boot. Create a student account with a 10+ character password, search for Misal, then choose Snacks and Available. In a second window sign in as the operator and mark Nashik Misal Pav sold out. Refresh the first menu or wait 15 seconds. Clear the availability filter to see the sold-out dish. Restart the API and sign in again to verify persistence.
 
 Use **Add category** and **Add item** to test creation. Edit a dish to change its price or category. Delete test items before removing their category. Duplicate names within a category and removal of referenced categories return HTTP 409.
 
@@ -52,6 +55,8 @@ Spring modules share PostgreSQL. Identity owns `POST /api/register`, `POST /api/
 | The goal and acceptance check for each micro-version | [Development backlog](TODO.md) |
 | Verified release evidence, pending decisions, and the next action | [Progress record](PROGRESS.md) |
 | What changed in each release | [Changelog](CHANGELOG.md) |
+
+Dishes have links such as `/#/items/1`. Sign in when opening a link in another tab. Missing entries offer a way back to the filtered menu. GET `/api/items` also supports optional `q`, `categoryId` and `available` query parameters.
 
 ### Concurrent admin edits
 

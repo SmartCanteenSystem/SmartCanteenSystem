@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## v0.0.90 submission candidate
+
+Added shareable dish links, removed-item recovery, API filters, browser origin rules, OpenAPI, five-role authorization tests and a reproducible Chromium walkthrough. [Submission evidence](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/15)
+
+## Earlier catalog increments
 
 [Issue #17](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/17) protects category and menu changes from stale writes. Editors can keep their draft or reload the latest saved entry.
 
