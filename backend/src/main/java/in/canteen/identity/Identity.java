@@ -50,17 +50,24 @@ class Identity {
 
     @Bean
     ApplicationRunner provision(@Value("${ADMIN_EMAIL:}") String email,
-                                @Value("${ADMIN_PASSWORD:}") String password) {
+                                @Value("${ADMIN_PASSWORD:}") String password,
+                                @Value("${STAFF_EMAIL:}") String staffEmail,
+                                @Value("${STAFF_PASSWORD:}") String staffPassword) {
         return args -> {
-            if (email.isBlank() && password.isEmpty()) return;
-            if (!email.contains("@") || password.isBlank() || password.length() < 12)
-                throw new IllegalArgumentException("Check admin email and password (12+ characters)");
-            checkLength(password);
-            var admin = accounts.findByEmail(normalize(email)).orElseGet(() ->
-                accounts.save(new Account(normalize(email), passwords.encode(password), "ADMIN")));
-            if (!admin.role.equals("ADMIN"))
-                throw new IllegalStateException("Cannot promote an existing customer");
+            provisionRole(email,password,"ADMIN");
+            provisionRole(staffEmail,staffPassword,"STAFF");
         };
+    }
+
+    private void provisionRole(String email,String password,String role) {
+        if (email.isBlank() && password.isEmpty()) return;
+        if (!email.matches("[^@\\s]+@[^@\\s]+") || password.isBlank() || password.length()<12)
+            throw new IllegalArgumentException("Check "+role+" email and password (12+ characters)");
+        checkLength(password);
+        var account = accounts.findByEmail(normalize(email)).orElseGet(() ->
+            accounts.save(new Account(normalize(email),passwords.encode(password),role)));
+        if (!account.role.equals(role))
+            throw new IllegalStateException("Cannot change an existing account role");
     }
 
     @PostMapping("/register")
