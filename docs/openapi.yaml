@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Smart Canteen API
-  version: 0.0.120
+  version: 0.0.135
   description: All admin operations require an ADMIN bearer token. Prices are in INR.
     Error responses may be empty. Use the status code for recovery.
 security:
@@ -622,6 +622,62 @@ paths:
         schema:
           type: string
           format: uuid
+  /api/kitchen:
+    get:
+      tags:
+      - Kitchen
+      summary: List verified active orders
+      parameters:
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - PAID
+          - ACCEPTED
+          - PREPARING
+      responses:
+        '200':
+          description: Kitchen queue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Queue'
+        '400':
+          description: Invalid stage or reference
+        '401':
+          description: Login required
+        '403':
+          description: Staff only
+  /api/kitchen/{id}/advance:
+    post:
+      tags:
+      - Kitchen
+      summary: Advance from the expected stage
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Advance'
+      responses:
+        '204':
+          description: Advanced
+        '409':
+          description: Stale or ineligible
+        '400':
+          description: Invalid stage or reference
+        '401':
+          description: Login required
+        '403':
+          description: Staff only
 components:
   securitySchemes:
     bearerAuth:
@@ -984,6 +1040,7 @@ components:
       required:
       - summary
       - lines
+      - history
       properties:
         summary:
           $ref: '#/components/schemas/OrderSummary'
@@ -991,8 +1048,78 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Purchase'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/Milestone'
     RecentOrders:
       type: array
       items:
         $ref: '#/components/schemas/OrderSummary'
       maxItems: 10
+    Milestone:
+      type: object
+      additionalProperties: false
+      required:
+      - status
+      - at
+      properties:
+        status:
+          type: string
+        at:
+          type: string
+          format: date-time
+    Portion:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      - quantity
+      properties:
+        name:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 20
+    Ticket:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - status
+      - createdAt
+      - lines
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - PAID
+          - ACCEPTED
+          - PREPARING
+        createdAt:
+          type: string
+          format: date-time
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/Portion'
+    Queue:
+      type: array
+      items:
+        $ref: '#/components/schemas/Ticket'
+    Advance:
+      type: object
+      additionalProperties: false
+      required:
+      - expected
+      properties:
+        expected:
+          type: string
+          enum:
+          - PAID
+          - ACCEPTED
+          - PREPARING

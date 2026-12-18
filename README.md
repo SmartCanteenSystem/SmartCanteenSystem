@@ -6,7 +6,7 @@ A solo, Codex-assisted academic project for C-DAC PGCP-AC at MET Nashik. The goa
 
 ## Run the catalog demo
 
-Customers can browse dishes, add to a [persistent cart](docs/cart.md) and confirm updated prices. Operators manage the catalog. Customers can [review and place unpaid orders](docs/orders.md). Payment collection and pickup are planned. Track [issue #15](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/15) for acceptance evidence.
+Customers can browse dishes, add to a [persistent cart](docs/cart.md) and confirm updated prices. Operators manage the catalog. Customers can [review and place unpaid orders](docs/orders.md). [Kitchen staff](docs/kitchen.md) can process verified orders. Payment collection and pickup are planned. Track [issue #15](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/15) for acceptance evidence.
 
 Use JDK 21, Node 24, PostgreSQL 16 and a Bash shell. Create empty databases named `canteen` and `canteen_test` owned by a local login named `canteen`. Use a separate database for tests because they insert accounts. The Maven wrapper downloads Maven on first use. Windows users can use Git Bash or set the same variables in PowerShell and run `mvnw.cmd`.
 

@@ -11,7 +11,7 @@ A customer opens the cart, accepts any price changes, selects **Review order** a
 | PREPARING | READY | Kitchen staff finish preparation. |
 | READY | COLLECTED | Future pickup service verifies the single-use pickup credential. |
 
-Only placement is enabled in the checkout increment. The separate payment state starts at PENDING. Payment verification and pickup are separate milestones.
+Staff can process verified orders through READY. See the [kitchen handoff](kitchen.md). The separate payment state starts at PENDING. Payment verification and pickup are separate milestones.
 
 ## Request semantics
 
