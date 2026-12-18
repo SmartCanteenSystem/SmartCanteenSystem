@@ -27,7 +27,11 @@ See [CHANGELOG.md](CHANGELOG.md) for what each version delivered.
 
 ## Customer cart
 
-[Issue #21](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/21) tracks the v0.0.91–105 increment. Local checks passed on Java 21, PostgreSQL 16.4, Node 24 and Chromium, including parallel additions, owner isolation and reauthentication. Check the issue for merge and tag status before proceeding to checkout.
+[Issue #21](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/21) tracks the v0.0.91–105 increment. Local checks passed on Java 21, PostgreSQL 16.4, Node 24 and Chromium, including parallel additions, owner isolation and reauthentication. [Release checks](https://github.com/SmartCanteenSystem/SmartCanteenSystem/actions/runs/50363854323) verified tag v0.0.105 on `0f84b99df3d72b9f8b9e0918cf4fc895b583992a`.
+
+## Checkout
+
+[Issue #22](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/22) covers checkout through v0.0.120. Ten backend tests and Chromium passed locally. Check the issue for release evidence before the paid kitchen queue milestone.
 
 | Pending decision | When to resolve it |
 | --- | --- |

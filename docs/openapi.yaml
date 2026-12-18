@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Smart Canteen API
-  version: 0.0.105
+  version: 0.0.120
   description: All admin operations require an ADMIN bearer token. Prices are in INR.
     Error responses may be empty. Use the status code for recovery.
 security:
@@ -538,6 +538,90 @@ paths:
         schema:
           type: integer
           minimum: 0
+  /api/orders/review:
+    get:
+      summary: Review current cart
+      tags:
+      - Customer orders
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '401':
+          description: Sign in required
+        '403':
+          description: Customer role required
+  /api/orders:
+    post:
+      summary: Place once or replay an identical request
+      tags:
+      - Customer orders
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          description: Sign in required
+        '403':
+          description: Customer role required
+        '400':
+          description: Invalid request
+        '409':
+          description: Blocked cart or conflicting retry
+        '412':
+          description: Review changed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceOrder'
+    get:
+      summary: List the latest ten orders
+      tags:
+      - Customer orders
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecentOrders'
+        '401':
+          description: Sign in required
+        '403':
+          description: Customer role required
+  /api/orders/{id}:
+    get:
+      summary: Read one owned order
+      tags:
+      - Customer orders
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          description: Sign in required
+        '403':
+          description: Customer role required
+        '404':
+          description: Unknown or unowned order
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
 components:
   securitySchemes:
     bearerAuth:
@@ -827,3 +911,88 @@ components:
           type: number
           minimum: 0
           multipleOf: 0.01
+    Review:
+      type: object
+      additionalProperties: false
+      required:
+      - cart
+      - reviewId
+      properties:
+        cart:
+          $ref: '#/components/schemas/Cart'
+        reviewId:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+    PlaceOrder:
+      type: object
+      additionalProperties: false
+      required:
+      - requestId
+      - reviewId
+      properties:
+        requestId:
+          type: string
+          format: uuid
+        reviewId:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+    OrderSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - total
+      - status
+      - paymentStatus
+      - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        total:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+        status:
+          type: string
+        paymentStatus:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    Purchase:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      - unitPrice
+      - quantity
+      properties:
+        name:
+          type: string
+        unitPrice:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 20
+    Order:
+      type: object
+      additionalProperties: false
+      required:
+      - summary
+      - lines
+      properties:
+        summary:
+          $ref: '#/components/schemas/OrderSummary'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/Purchase'
+    RecentOrders:
+      type: array
+      items:
+        $ref: '#/components/schemas/OrderSummary'
+      maxItems: 10

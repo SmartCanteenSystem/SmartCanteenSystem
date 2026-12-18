@@ -93,7 +93,7 @@ function Menu({ session, logout }) {
         <h1>
           Today’s menu<span>.</span>
         </h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             onClick={() => {
               load();

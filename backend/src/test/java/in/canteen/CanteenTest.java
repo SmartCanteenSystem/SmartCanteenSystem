@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 
 @SpringBootTest
-@AutoConfigureMockMvc(printOnlyOnFailure = false)
+@AutoConfigureMockMvc(print = org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint.NONE)
 class CanteenTest {
     static final String password = UUID.randomUUID().toString();
     static final String admin = UUID.randomUUID()+"@example.test";
@@ -197,5 +197,55 @@ class CanteenTest {
         assertFalse(call("GET","cart",customer,null,200).at("/lines/0/available").asBoolean());
         assertTrue(call("DELETE",path,customer,null,200,4).get("lines").isEmpty());
         call("DELETE","admin/categories/"+cat.get("id").asLong(),manager,null,204,0);
+    }
+
+    @Test void checkoutRejectsChangesAndDeduplicates() throws Exception {
+        String email = UUID.randomUUID()+"@example.test";
+        for (String address : List.of(email,"other"+email))
+            call("POST","register",null,Map.of("email",address,"password",password,"role","CUSTOMER"),201);
+        String customer=login(email), second=login("other"+email), manager=login(admin);
+        call("GET","orders",manager,null,403);
+        String key = UUID.randomUUID().toString();
+        var empty = call("GET","orders/review",customer,null,200);
+        call("POST","orders",customer,Map.of("requestId",key,"reviewId",empty.get("reviewId")),409);
+        var category = call("POST","admin/categories",manager,Map.of("name",key),201).get("id").asLong();
+        var input = new HashMap<String,Object>(Map.of("categoryId",category,"name","Juice",
+            "price",12.5,"available",true,"description","Fresh"));
+        long dish = call("POST","admin/items",manager,input,201).get("id").asLong();
+        String path="admin/items/"+dish;
+        var cart = call("POST","cart/items",customer,Map.of("itemId",dish,"quantity",2),200);
+        long line = cart.at("/lines/0/id").asLong();
+        var review = call("GET","orders/review",customer,null,200);
+        var first = Map.of("requestId",key,"reviewId",review.get("reviewId"));
+        input.put("price",15);
+        call("PUT",path,manager,input,200,0);
+        call("POST","orders",customer,first,412);
+        assertEquals(2,call("GET","cart",customer,null,200).get("count").asInt());
+        call("PUT","cart/items/"+line,customer,Map.of("quantity",2,"acceptedPrice",15),200,1);
+        call("PATCH",path+"/availability",manager,Map.of("available",false),200,1);
+        var blocked = call("GET","orders/review",customer,null,200);
+        call("POST","orders",customer,Map.of("requestId",key,"reviewId",blocked.get("reviewId")),409);
+        call("PATCH",path+"/availability",manager,Map.of("available",true),200,2);
+        var current=call("GET","orders/review",customer,null,200);
+        var place=Map.of("requestId",key,"reviewId",current.get("reviewId"));
+        JsonNode order;
+        try (var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var one=pool.submit(()->call("POST","orders",customer,place,200));
+            var two=pool.submit(()->call("POST","orders",customer,place,200));
+            order=one.get();
+            assertEquals(order,two.get());
+        }
+        assertEquals(30,order.at("/summary/total").asDouble());
+        assertEquals("PENDING",order.at("/summary/paymentStatus").asText());
+        assertEquals("AWAITING_PAYMENT",order.at("/summary/status").asText());
+        var id=UUID.fromString(order.at("/summary/id").asText());
+        assertEquals(1,db.queryForObject("select count(*) from order_status_history where order_id=?",Integer.class,id));
+        assertEquals(1,call("GET","orders",customer,null,200).size());
+        call("POST","orders",customer,first,409);
+        call("GET","orders/"+id,second,null,404);
+        assertTrue(call("GET","cart",customer,null,200).get("lines").isEmpty());
+        call("DELETE",path,manager,null,204,3);
+        call("DELETE","admin/categories/"+category,manager,null,204,0);
+        assertEquals(order,call("GET","orders/"+id,login(email),null,200));
     }
 }

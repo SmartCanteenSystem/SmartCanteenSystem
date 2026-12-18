@@ -140,6 +140,26 @@ try {
   await modal(student).getByText("Your cart is empty.").waitFor();
   await click(modal(student), "Close");
   console.log("Cart persistence, availability, subtotal and removal passed");
+  await click(misal, "Add to cart");
+  await click(student, "Cart (1)");
+  await click(student, "Review order");
+  await click(student, "Place order · ₹55");
+  await student.getByText("Awaiting payment", { exact: true }).waitFor();
+  const reference = await student
+    .locator("dialog[open] .break-all")
+    .innerText();
+  assert.match(reference, /^[0-9a-f-]{36}$/);
+  await student.reload();
+  await signIn(student, email, password);
+  await click(student, "My orders");
+  await student.getByText("#" + reference.slice(0, 8), { exact: true }).click();
+  await student.getByText(reference, { exact: true }).waitFor();
+  await student.getByText("Total ₹55", { exact: true }).waitFor();
+  await click(modal(student), "Close");
+  await click(student, "Cart (0)");
+  await modal(student).getByText("Your cart is empty.").waitFor();
+  await click(modal(student), "Close");
+  console.log("Order reference, pending payment and reload passed");
   await click(student, "Sign out");
   await student.getByRole("button", { name: "Sign in", exact: true }).waitFor();
   assert.deepEqual(errors, []);

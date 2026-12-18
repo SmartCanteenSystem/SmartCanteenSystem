@@ -1,0 +1,94 @@
+package in.canteen.orders;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import in.canteen.cart.CartService;
+import in.canteen.cart.CartService.Cart;
+import java.math.BigDecimal;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.util.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+@Transactional
+class Checkout {
+    record Review(Cart cart, String reviewId) {}
+    record Line(String name, BigDecimal unitPrice, int quantity) {}
+    record Summary(UUID id, BigDecimal total, String status, String paymentStatus, Instant createdAt) {}
+    record Order(Summary summary, List<Line> lines) {}
+    private record Prior(UUID id, String reviewId) {}
+    private final CartService carts;
+    private final JdbcTemplate db;
+    private final ObjectMapper mapper;
+
+    Checkout(CartService carts, JdbcTemplate db, ObjectMapper mapper) {
+        this.carts = carts;
+        this.db = db;
+        this.mapper = mapper;
+    }
+
+    Review review(long owner) {
+        Cart cart = carts.read(owner);
+        try {
+            var digest = MessageDigest.getInstance("SHA-256").digest(mapper.writeValueAsBytes(cart));
+            return new Review(cart, HexFormat.of().formatHex(digest));
+        } catch (java.io.IOException | java.security.NoSuchAlgorithmException failure) {
+            throw new IllegalStateException("Could not prepare checkout", failure);
+        }
+    }
+
+    Order place(long owner, UUID requestId, String reviewId) {
+        // Serialize retries before inspecting a possibly cleared cart.
+        carts.lockForPlacement(owner);
+        var prior = db.query("select id,review_id from orders where user_id=? and request_id=?",
+            (rs,n) -> new Prior(rs.getObject(1,UUID.class),rs.getString(2)),owner,requestId);
+        if (!prior.isEmpty()) {
+            if (!prior.getFirst().reviewId.equals(reviewId))
+                throw new ResponseStatusException(HttpStatus.CONFLICT);
+            return find(owner,prior.getFirst().id);
+        }
+        Review current = review(owner);
+        if (!current.reviewId.equals(reviewId))
+            throw new ResponseStatusException(HttpStatus.PRECONDITION_FAILED);
+        if (!current.cart.ready()) throw new ResponseStatusException(HttpStatus.CONFLICT);
+
+        UUID id = UUID.randomUUID();
+        db.update("insert into orders(id,user_id,request_id,review_id,total) values(?,?,?,?,?)",
+            id,owner,requestId,reviewId,current.cart.subtotal());
+        for (var line : current.cart.lines()) {
+            db.update("""
+                insert into order_items(order_id,menu_item_id,name,unit_price,quantity)
+                values (?,?,?,?,?)
+                """,id,line.itemId(),line.name(),line.price(),line.quantity());
+        }
+        db.update("insert into order_status_history(order_id,status,actor_id) values(?,?,?)",
+            id,"AWAITING_PAYMENT",owner);
+        carts.clearPurchased(owner,current.cart.version());
+        return find(owner,id);
+    }
+
+    private static final String SUMMARY = """
+        select id,total,status,payment_status,created_at from orders where user_id=?
+        """;
+
+    static Summary map(java.sql.ResultSet rs,int row) throws java.sql.SQLException {
+        return new Summary(rs.getObject("id",UUID.class),rs.getBigDecimal("total"),
+            rs.getString("status"),rs.getString("payment_status"),rs.getTimestamp("created_at").toInstant());
+    }
+
+    List<Summary> recent(long owner) {
+        return db.query(SUMMARY+" order by created_at desc,id limit 10",Checkout::map,owner);
+    }
+
+    Order find(long owner, UUID id) {
+        var summary = db.query(SUMMARY+" and id=?",Checkout::map,owner,id).stream().findFirst()
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        var lines = db.query("select name,unit_price,quantity from order_items where order_id=? order by id",
+            (rs,n) -> new Line(rs.getString(1),rs.getBigDecimal(2),rs.getInt(3)),id);
+        return new Order(summary,lines);
+    }
+}

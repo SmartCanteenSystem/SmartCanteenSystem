@@ -1,0 +1,38 @@
+package in.canteen.orders;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/orders")
+class OrdersController {
+    record Placement(@NotNull UUID requestId, @NotNull @Pattern(regexp="[0-9a-f]{64}") String reviewId) {}
+    private final Checkout checkout;
+
+    OrdersController(Checkout checkout) { this.checkout = checkout; }
+
+    @GetMapping("/review")
+    Checkout.Review review(@AuthenticationPrincipal Jwt jwt) {
+        return checkout.review(Long.parseLong(jwt.getSubject()));
+    }
+
+    @PostMapping
+    Checkout.Order place(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Placement input) {
+        return checkout.place(Long.parseLong(jwt.getSubject()),input.requestId,input.reviewId);
+    }
+
+    @GetMapping
+    List<Checkout.Summary> recent(@AuthenticationPrincipal Jwt jwt) {
+        return checkout.recent(Long.parseLong(jwt.getSubject()));
+    }
+
+    @GetMapping("/{id}")
+    Checkout.Order find(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return checkout.find(Long.parseLong(jwt.getSubject()),id);
+    }
+}
