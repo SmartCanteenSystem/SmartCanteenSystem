@@ -16,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 class Category {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     public Long id;
+    @Version public long version;
     public String name;
 }
 
@@ -24,6 +25,7 @@ class Category {
 class Dish {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     public Long id;
+    @Version public long version;
     public Long categoryId;
     public String name;
     public String description;
@@ -63,6 +65,11 @@ class Catalog {
         return new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
 
+    private void requireVersion(Long expected, long actual) {
+        if (expected == null) throw new ResponseStatusException(HttpStatus.PRECONDITION_REQUIRED);
+        if (expected != actual) throw new ResponseStatusException(HttpStatus.PRECONDITION_FAILED);
+    }
+
     @GetMapping("/categories")
     List<Category> categories() {
         return categories.findAllByOrderByNameAsc();
@@ -77,16 +84,21 @@ class Catalog {
     }
 
     @PutMapping("/admin/categories/{id}")
-    Category rename(@PathVariable long id, @Valid @RequestBody CategoryInput input) {
+    Category rename(@PathVariable long id,
+            @RequestHeader(value="X-Catalog-Version", required=false) Long expected, @Valid @RequestBody CategoryInput input) {
         var category = categories.findById(id).orElseThrow(this::missing);
+        requireVersion(expected, category.version);
         category.name = input.name.strip();
         return category;
     }
 
     @DeleteMapping("/admin/categories/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void removeCategory(@PathVariable long id) {
-        categories.delete(categories.findById(id).orElseThrow(this::missing));
+    void removeCategory(@PathVariable long id,
+            @RequestHeader(value="X-Catalog-Version", required=false) Long expected) {
+        var category = categories.findById(id).orElseThrow(this::missing);
+        requireVersion(expected, category.version);
+        categories.delete(category);
     }
 
     @GetMapping("/items")
@@ -117,20 +129,28 @@ class Catalog {
     }
 
     @PutMapping("/admin/items/{id}")
-    Dish update(@PathVariable long id, @Valid @RequestBody DishInput input) {
-        return save(item(id), input);
+    Dish update(@PathVariable long id,
+            @RequestHeader(value="X-Catalog-Version", required=false) Long expected, @Valid @RequestBody DishInput input) {
+        var dish = item(id);
+        requireVersion(expected, dish.version);
+        return save(dish, input);
     }
 
     @PatchMapping("/admin/items/{id}/availability")
-    Dish toggle(@PathVariable long id, @Valid @RequestBody Availability input) {
+    Dish toggle(@PathVariable long id,
+            @RequestHeader(value="X-Catalog-Version", required=false) Long expected, @Valid @RequestBody Availability input) {
         var dish = item(id);
+        requireVersion(expected, dish.version);
         dish.available = input.available;
         return dish;
     }
 
     @DeleteMapping("/admin/items/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void remove(@PathVariable long id) {
-        dishes.delete(item(id));
+    void remove(@PathVariable long id,
+            @RequestHeader(value="X-Catalog-Version", required=false) Long expected) {
+        var dish = item(id);
+        requireVersion(expected, dish.version);
+        dishes.delete(dish);
     }
 }
