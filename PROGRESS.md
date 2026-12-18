@@ -21,17 +21,15 @@ The remote v0.0.6 tag resolved to 2da9ceca52ec4289b7f6b4015bbca42dafa72a8b. The 
 
 See [CHANGELOG.md](CHANGELOG.md) for what each version delivered.
 
-## Active increment
+## Submission candidate
 
-[Issue #17](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/17) covers the v0.0.75 acceptance check within the submission work. The V4 migration adds revision counters to both catalog tables. V3 remains reserved for the demo seed.
+[Issue #15](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/15) tracks the v0.0.90 submission. PR #16 implemented the catalog. PR #18 merged the v0.0.75 conflict controls at `b70eb08c3310e16cf20af62c7e906f7af9993ca1`. The current increment groups the remaining submission checks. See [demo steps](docs/demo.md) and [API contract](docs/openapi.yaml).
 
-[Issue #15](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/15) on `feat/v0.0.90-catalog-demo` groups related backlog tasks into a runnable submission demo. Intermediate versions remain untagged. The last release remains v0.0.6.
-
-Local checks passed with JDK 21, Maven 3.9.9, PostgreSQL 16.4 and Node 24. Two Spring integration tests cover the role boundaries and catalog lifecycle. Two Node tests exercise search and combined filters. A Chromium smoke test at 375px registered a customer and verified availability changes and restoration from a second administrator window.
+Local verification on Java 21, PostgreSQL 16.4 and Node 24 passed eight Spring tests, four Node tests, OpenAPI validation, a production build and a Chromium smoke journey. Exact remote CI and release evidence belong on #15. Only count tags after comparing them to the merge commits.
 
 ## Next action
 
-Check the PR and CI linked to #15. Before tagging the submission, verify a fresh checkout, review remaining [backlog](TODO.md) acceptance checks including OpenAPI, accessibility and failure cases, and confirm the college rubric. See [setup and demo](README.md) for current technical choices.
+Verify main CI and both milestone tags on GitHub. Then start the customer cart contract and persistence work. Keep payment verification mandatory for kitchen entry.
 
 | Pending decision | When to resolve it |
 | --- | --- |

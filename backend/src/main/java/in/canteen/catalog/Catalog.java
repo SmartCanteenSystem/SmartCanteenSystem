@@ -5,6 +5,11 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Locale;
+import java.util.ArrayList;
+import jakarta.persistence.criteria.Predicate;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,8 +43,7 @@ interface Categories extends JpaRepository<Category, Long> {
     List<Category> findAllByOrderByNameAsc();
 }
 
-interface Dishes extends JpaRepository<Dish, Long> {
-    List<Dish> findAllByOrderByNameAsc();
+interface Dishes extends JpaRepository<Dish, Long>, JpaSpecificationExecutor<Dish> {
 }
 
 @RestController
@@ -102,8 +106,22 @@ class Catalog {
     }
 
     @GetMapping("/items")
-    List<Dish> items() {
-        return dishes.findAllByOrderByNameAsc();
+    List<Dish> items(@RequestParam(defaultValue="") String q,
+                     @RequestParam(required=false) Long categoryId,
+                     @RequestParam(required=false) Boolean available) {
+        String term = q.strip().toLowerCase(Locale.ROOT);
+        if (term.length() > 300) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        return dishes.findAll((root, query, cb) -> {
+            var filters = new ArrayList<Predicate>();
+            if (categoryId != null) filters.add(cb.equal(root.get("categoryId"), categoryId));
+            if (available != null) filters.add(cb.equal(root.get("available"), available));
+            if (!term.isEmpty()) {
+                filters.add(cb.or(
+                    cb.gt(cb.locate(cb.lower(root.get("name")), term), 0),
+                    cb.gt(cb.locate(cb.lower(root.get("description")), term), 0)));
+            }
+            return cb.and(filters.toArray(Predicate[]::new));
+        }, Sort.by("name", "id"));
     }
 
     @GetMapping("/items/{id}")

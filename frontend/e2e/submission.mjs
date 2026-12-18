@@ -1,0 +1,134 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+const url = "http://127.0.0.1:5173";
+const email = randomUUID() + "@example.test";
+const password = randomUUID();
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH,
+});
+const errors = [];
+const click = (page, name) =>
+  page.getByRole("button", { name, exact: true }).click();
+const card = (page, name) => page.locator("article").filter({ hasText: name });
+async function page(mobile = false) {
+  const p = await browser.newPage({
+    viewport: mobile
+      ? { width: 375, height: 800 }
+      : { width: 1280, height: 900 },
+  });
+  p.setDefaultTimeout(10000);
+  p.on("pageerror", (e) => errors.push(e.message));
+  await p.goto(url);
+  return p;
+}
+async function signIn(p, user, secret, action = "Sign in") {
+  await p.getByLabel("Email").fill(user);
+  await p.getByLabel("Password").fill(secret);
+  await click(p, action);
+  await card(p, "Nashik Misal Pav").waitFor();
+}
+const modal = (p) => p.getByRole("dialog");
+const confirmDelete = async (p) => {
+  p.once("dialog", (dialog) => dialog.accept());
+  await click(modal(p), "Delete");
+  await modal(p).waitFor({ state: "hidden" });
+};
+try {
+  const student = await page(true);
+  await click(student, "New here? Create account");
+  await signIn(student, email, password, "Register");
+  const misal = card(student, "Nashik Misal Pav");
+  assert.equal(await misal.locator("strong").innerText(), "₹55");
+  assert.equal(
+    await card(student, "Vada Pav").locator("b").innerText(),
+    "Sold out",
+  );
+  assert.equal(
+    await student.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    true,
+  );
+  const search = student.getByLabel("Search menu");
+  await search.fill("MiSaL");
+  await student
+    .getByLabel("Category", { exact: true })
+    .selectOption({ label: "Snacks" });
+  await student.getByLabel("Availability").selectOption("true");
+  assert.equal(await student.locator("article").count(), 1);
+  await misal.getByRole("link").click();
+  await modal(student).getByText("Nashik Misal Pav").waitFor();
+  await student.goBack();
+  await modal(student).waitFor({ state: "hidden" });
+  assert.equal(await search.inputValue(), "MiSaL");
+  assert.equal(await student.getByLabel("Availability").inputValue(), "true");
+  await student.getByLabel("Availability").selectOption("");
+  console.log("Customer signup, menu display, filters and navigation passed");
+  const admin = await page();
+  await signIn(admin, process.env.ADMIN_EMAIL, process.env.ADMIN_PASSWORD);
+  const entry = card(admin, "Nashik Misal Pav");
+  await click(entry, "Mark sold out");
+  await entry.getByText("Sold out").waitFor();
+  await click(student, "↻ Refresh");
+  await misal.getByText("Sold out").waitFor();
+  await click(entry, "Make available");
+  await entry.getByText("Available", { exact: true }).waitFor();
+  await click(admin, "+ Add category");
+  const name = modal(admin).getByLabel("Name", { exact: true });
+  await name.fill("Snacks");
+  await click(admin, "Save");
+  await modal(admin).getByRole("alert").waitFor();
+  assert.equal(await name.inputValue(), "Snacks");
+  const category = "Specials " + randomUUID().slice(0, 6);
+  await name.fill(category);
+  await click(admin, "Save");
+  await modal(admin).waitFor({ state: "hidden" });
+  await click(admin, "+ Add item");
+  await name.fill("Test lime soda");
+  await modal(admin).getByLabel("Category").selectOption({ label: category });
+  await modal(admin).getByLabel("Price in rupees").fill("23.50");
+  await click(admin, "Save");
+  await modal(admin).waitFor({ state: "hidden" });
+  const soda = card(admin, "Test lime soda");
+  await click(soda, "Edit");
+  await modal(admin).getByLabel("Price in rupees").fill("24.50");
+  await click(admin, "Save");
+  await soda.getByText("₹24.50").waitFor();
+  await student.getByLabel("Category", { exact: true }).selectOption("");
+  await search.fill("lime soda");
+  await click(student, "↻ Refresh");
+  const link = card(student, "Test lime soda").getByRole("link");
+  await link.waitFor();
+  const oldLink = await link.getAttribute("href");
+  await click(soda, "Edit");
+  await confirmDelete(admin);
+  await click(admin, "Edit " + category);
+  await confirmDelete(admin);
+  await student.goto(url + "/" + oldLink);
+  await modal(student)
+    .getByText("This dish is no longer on the menu")
+    .waitFor();
+  await click(student, "Back to menu");
+  await modal(student).waitFor({ state: "hidden" });
+  assert.equal(await search.inputValue(), "lime soda");
+  console.log(
+    "Admin validation, writes, customer refresh and removed item recovery passed",
+  );
+  await student.route(
+    "**/api/items",
+    (route) => route.fulfill({ status: 401 }),
+    { times: 1 },
+  );
+  await click(student, "↻ Refresh");
+  await student.getByText("Session expired. Sign in again.").waitFor();
+  assert.equal(await student.locator("article").count(), 0);
+  await signIn(student, email, password);
+  assert.equal(await student.getByText("+ Add item").count(), 0);
+  await click(student, "Sign out");
+  await student.getByRole("button", { name: "Sign in", exact: true }).waitFor();
+  assert.deepEqual(errors, []);
+  console.log("Simulated expiry, sign-in recovery and sign-out passed");
+} finally {
+  await browser.close();
+}

@@ -1,5 +1,9 @@
 name: Application
-on: [pull_request, workflow_dispatch]
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [main]
 permissions:
   contents: read
 jobs:
@@ -46,5 +50,68 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm run contract
       - run: npm test
       - run: npm run build
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: canteen
+          POSTGRES_DB: canteen_test
+          POSTGRES_PASSWORD: ${{ github.run_id }}
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U canteen -d canteen_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: sh mvnw -B -DskipTests package
+        working-directory: backend
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: bash scripts/smoke.sh
+        env:
+          SMOKE_TEST_DB: 'yes'
+          DB_URL: jdbc:postgresql://localhost:5432/canteen_test
+          DB_PASSWORD: ${{ github.run_id }}
+  tag-submission:
+    needs: [backend, frontend, smoke]
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.event.before == 'c2c0ae152ca28e8ef91b81702f8cb80ec54440bd' &&
+      startsWith(github.event.head_commit.message, 'Release v0.0.90 ')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create and verify immutable milestone references
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag_commit() {
+            local name="$1" sha="$2" api="repos/$GITHUB_REPOSITORY/git"
+            if ! gh api "$api/ref/tags/$name" --silent 2>/dev/null; then
+              gh api --method POST "$api/refs" -f ref="refs/tags/$name" -f sha="$sha" --silent
+            fi
+            test "$(gh api "$api/ref/tags/$name" --jq .object.sha)" = "$sha"
+          }
+          tag_commit v0.0.75 b70eb08c3310e16cf20af62c7e906f7af9993ca1
+          tag_commit v0.0.90 "$GITHUB_SHA"
