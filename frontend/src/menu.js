@@ -9,3 +9,17 @@ export function filterMenu(items, query, category, status) {
       ),
   );
 }
+
+export function formatPrice(value) {
+  return (
+    "₹" +
+    value.toLocaleString("en-IN", {
+      minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+      maximumFractionDigits: 2,
+    })
+  );
+}
+
+export function dishId(hash) {
+  return /^#\/items\/([1-9]\d{0,17})$/.exec(hash)?.[1] ?? null;
+}
