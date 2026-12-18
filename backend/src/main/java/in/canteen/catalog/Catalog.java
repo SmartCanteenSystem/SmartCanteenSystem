@@ -1,0 +1,136 @@
+package in.canteen.catalog;
+
+import jakarta.persistence.*;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
+import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+@Entity
+@Table(name = "categories")
+class Category {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    public Long id;
+    public String name;
+}
+
+@Entity
+@Table(name = "menu_items")
+class Dish {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    public Long id;
+    public Long categoryId;
+    public String name;
+    public String description;
+    @Column(precision=8, scale=2)
+    public BigDecimal price;
+    public boolean available;
+}
+
+interface Categories extends JpaRepository<Category, Long> {
+    List<Category> findAllByOrderByNameAsc();
+}
+
+interface Dishes extends JpaRepository<Dish, Long> {
+    List<Dish> findAllByOrderByNameAsc();
+}
+
+@RestController
+@RequestMapping("/api")
+@Transactional
+class Catalog {
+    private final Categories categories;
+    private final Dishes dishes;
+
+    Catalog(Categories categories, Dishes dishes) {
+        this.categories = categories;
+        this.dishes = dishes;
+    }
+
+    record CategoryInput(@NotBlank @Size(max=60) String name) {}
+    record DishInput(@NotBlank @Size(max=100) String name,
+                     @NotNull @Size(max=300) String description,
+                     @NotNull @Positive @Digits(integer=6, fraction=2) BigDecimal price,
+                     @NotNull Long categoryId, @NotNull Boolean available) {}
+    record Availability(@NotNull Boolean available) {}
+
+    private ResponseStatusException missing() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND);
+    }
+
+    @GetMapping("/categories")
+    List<Category> categories() {
+        return categories.findAllByOrderByNameAsc();
+    }
+
+    @PostMapping("/admin/categories")
+    @ResponseStatus(HttpStatus.CREATED)
+    Category createCategory(@Valid @RequestBody CategoryInput input) {
+        var category = new Category();
+        category.name = input.name.strip();
+        return categories.save(category);
+    }
+
+    @PutMapping("/admin/categories/{id}")
+    Category rename(@PathVariable long id, @Valid @RequestBody CategoryInput input) {
+        var category = categories.findById(id).orElseThrow(this::missing);
+        category.name = input.name.strip();
+        return category;
+    }
+
+    @DeleteMapping("/admin/categories/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void removeCategory(@PathVariable long id) {
+        categories.delete(categories.findById(id).orElseThrow(this::missing));
+    }
+
+    @GetMapping("/items")
+    List<Dish> items() {
+        return dishes.findAllByOrderByNameAsc();
+    }
+
+    @GetMapping("/items/{id}")
+    Dish item(@PathVariable long id) {
+        return dishes.findById(id).orElseThrow(this::missing);
+    }
+
+    private Dish save(Dish dish, DishInput input) {
+        if (!categories.existsById(input.categoryId))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        dish.categoryId = input.categoryId;
+        dish.name = input.name.strip();
+        dish.description = input.description.strip();
+        dish.price = input.price;
+        dish.available = input.available;
+        return dishes.save(dish);
+    }
+
+    @PostMapping("/admin/items")
+    @ResponseStatus(HttpStatus.CREATED)
+    Dish create(@Valid @RequestBody DishInput input) {
+        return save(new Dish(), input);
+    }
+
+    @PutMapping("/admin/items/{id}")
+    Dish update(@PathVariable long id, @Valid @RequestBody DishInput input) {
+        return save(item(id), input);
+    }
+
+    @PatchMapping("/admin/items/{id}/availability")
+    Dish toggle(@PathVariable long id, @Valid @RequestBody Availability input) {
+        var dish = item(id);
+        dish.available = input.available;
+        return dish;
+    }
+
+    @DeleteMapping("/admin/items/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void remove(@PathVariable long id) {
+        dishes.delete(item(id));
+    }
+}
