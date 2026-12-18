@@ -59,7 +59,7 @@ class Security {
             .authorizeHttpRequests(a -> a
                 .requestMatchers(HttpMethod.POST, "/api/register", "/api/login").permitAll()
                 .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
-                .requestMatchers("/api/cart","/api/cart/**").hasAnyAuthority("SCOPE_STUDENT","SCOPE_TEACHER","SCOPE_CUSTOMER")
+                .requestMatchers("/api/cart","/api/cart/**","/api/orders","/api/orders/**").hasAnyAuthority("SCOPE_STUDENT","SCOPE_TEACHER","SCOPE_CUSTOMER")
                 .requestMatchers("/api/admin/**").hasAuthority("SCOPE_ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
                 .anyRequest().denyAll())

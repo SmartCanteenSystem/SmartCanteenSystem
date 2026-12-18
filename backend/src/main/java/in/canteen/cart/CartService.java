@@ -51,6 +51,22 @@ public class CartService {
             !lines.isEmpty() && lines.stream().allMatch(line -> line.available && !line.priceChanged));
     }
 
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public void lockForPlacement(long owner) {
+        lock(owner);
+        db.queryForList("""
+            select m.id from menu_items m join cart_items c on c.item_id=m.id
+            where c.user_id=? order by m.id for share of m
+            """,Long.class,owner);
+    }
+
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public void clearPurchased(long owner, long expected) {
+        if (db.update("update carts set version=version+1 where user_id=? and version=?",owner,expected)!=1)
+            throw new ResponseStatusException(HttpStatus.PRECONDITION_FAILED);
+        db.update("delete from cart_items where user_id=?",owner);
+    }
+
     public Cart read(long owner) {
         return snapshot(owner,lock(owner));
     }
