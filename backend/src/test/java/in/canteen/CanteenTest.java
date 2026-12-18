@@ -41,7 +41,7 @@ class CanteenTest {
 
     JsonNode call(String method, String path, String token, Object data, int expected, Integer version) throws Exception {
         var req = request(org.springframework.http.HttpMethod.valueOf(method), "/api/"+path);
-        if (version != null) req.header("X-Catalog-Version",version);
+        if (version != null) req.header(path.startsWith("cart/") ? "X-Cart-Version" : "X-Catalog-Version",version);
         if (token != null) req.header("Authorization", "Bearer "+token);
         if (data != null) req.contentType("application/json").content(json.writeValueAsBytes(data));
         var result = mvc.perform(req).andReturn().getResponse();
@@ -118,6 +118,7 @@ class CanteenTest {
                   email,passwords.encode(password),role);
         String token = login(email);
         boolean allowed = role.equals("ADMIN");
+        call("GET","cart",token,null,allowed || role.equals("STAFF") ? 403 : 200);
         String name = UUID.randomUUID().toString();
         var category = call("POST","admin/categories",token,Map.of("name",name),allowed?201:403);
         long id = allowed ? category.get("id").asLong() : -1;
@@ -146,5 +147,55 @@ class CanteenTest {
             assertEquals(origin.equals(allowed)?200:403,result.getStatus());
             assertEquals(origin.equals(allowed)?allowed:null,result.getHeader("Access-Control-Allow-Origin"));
         }
+    }
+    @Test void cartOwnershipAndPricing() throws Exception {
+        String email = UUID.randomUUID()+"@example.test";
+        String other = "other"+email;
+        for (String address : List.of(email,other))
+            call("POST","register",null,Map.of("email",address,"password",password,"role","TEACHER"),201);
+        String customer = login(email), second = login(other), manager = login(admin);
+        call("GET","cart",null,null,401);
+        call("GET","cart",manager,null,403);
+        assertTrue(call("GET","cart",customer,null,200).path("lines").isEmpty());
+        var cat = call("POST","admin/categories",manager,Map.of("name",UUID.randomUUID().toString()),201);
+        var dish = new HashMap<String,Object>(Map.of("name","Tea","description","Hot","price",12.50,
+            "available",true,"categoryId",cat.get("id").asLong()));
+        long id = call("POST","admin/items",manager,dish,201).get("id").asLong();
+        var add = Map.of("itemId",id,"quantity",1);
+        call("POST","cart/items",customer,Map.of("itemId",id,"quantity",1,"price",0),400);
+        call("POST","cart/items",customer,Map.of("itemId",id,"quantity",1.5),400);
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var one = pool.submit(() -> call("POST","cart/items",customer,add,200));
+            var two = pool.submit(() -> call("POST","cart/items",customer,add,200));
+            one.get(); two.get();
+        }
+        var cart = call("GET","cart",login(email),null,200);
+        assertEquals(1,cart.get("lines").size());
+        assertEquals(2,cart.get("count").asInt());
+        assertEquals(25,cart.get("subtotal").asDouble());
+        String path = "cart/items/"+cart.at("/lines/0/id").asLong();
+        call("DELETE",path,second,null,404,2);
+        call("PUT",path,second,Map.of("quantity",4),404,2);
+        assertTrue(call("GET","cart",second,null,200).path("lines").isEmpty());
+        call("POST","cart/items",customer,Map.of("itemId",id,"quantity",20),409);
+        call("PUT",path,customer,Map.of("quantity",0),400,2);
+        call("PUT",path,customer,Map.of("quantity",3),428);
+        call("PUT",path,customer,Map.of("quantity",3),412,1);
+        call("PUT",path,customer,Map.of("quantity",3),200,2);
+        dish.put("price",14);
+        call("PUT","admin/items/"+id,manager,dish,200,0);
+        var updated = call("GET","cart",customer,null,200);
+        assertFalse(updated.get("ready").asBoolean());
+        assertEquals(42,updated.get("subtotal").asDouble());
+        call("PUT",path,customer,Map.of("quantity",3,"acceptedPrice",12.5),412,3);
+        assertTrue(call("PUT",path,customer,Map.of("quantity",3,"acceptedPrice",14),200,3)
+            .get("ready").asBoolean());
+        call("PATCH","admin/items/"+id+"/availability",manager,Map.of("available",false),200,1);
+        call("POST","cart/items",customer,add,409);
+        assertEquals(0,call("GET","cart",customer,null,200).get("subtotal").asDouble());
+        call("DELETE","admin/items/"+id,manager,null,204,2);
+        assertFalse(call("GET","cart",customer,null,200).at("/lines/0/available").asBoolean());
+        assertTrue(call("DELETE",path,customer,null,200,4).get("lines").isEmpty());
+        call("DELETE","admin/categories/"+cat.get("id").asLong(),manager,null,204,0);
     }
 }

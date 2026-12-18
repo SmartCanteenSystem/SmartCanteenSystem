@@ -65,6 +65,11 @@ try {
   assert.equal(await student.getByLabel("Availability").inputValue(), "true");
   await student.getByLabel("Availability").selectOption("");
   console.log("Customer signup, menu display, filters and navigation passed");
+  await click(misal, "Add to cart");
+  await click(student, "Cart (1)");
+  await click(modal(student), "Increase Nashik Misal Pav");
+  await modal(student).getByText("₹110", { exact: true }).first().waitFor();
+  await click(modal(student), "Close");
   const admin = await page();
   await signIn(admin, process.env.ADMIN_EMAIL, process.env.ADMIN_PASSWORD);
   const entry = card(admin, "Nashik Misal Pav");
@@ -72,6 +77,9 @@ try {
   await entry.getByText("Sold out").waitFor();
   await click(student, "↻ Refresh");
   await misal.getByText("Sold out").waitFor();
+  await click(student, "Cart (2)");
+  await modal(student).getByText("Unavailable", { exact: true }).waitFor();
+  await click(modal(student), "Close");
   await click(entry, "Make available");
   await entry.getByText("Available", { exact: true }).waitFor();
   await click(admin, "+ Add category");
@@ -125,6 +133,13 @@ try {
   assert.equal(await student.locator("article").count(), 0);
   await signIn(student, email, password);
   assert.equal(await student.getByText("+ Add item").count(), 0);
+  await click(student, "Cart (2)");
+  await click(modal(student), "Decrease Nashik Misal Pav");
+  await modal(student).getByText("₹55", { exact: true }).first().waitFor();
+  await click(modal(student), "Remove");
+  await modal(student).getByText("Your cart is empty.").waitFor();
+  await click(modal(student), "Close");
+  console.log("Cart persistence, availability, subtotal and removal passed");
   await click(student, "Sign out");
   await student.getByRole("button", { name: "Sign in", exact: true }).waitFor();
   assert.deepEqual(errors, []);

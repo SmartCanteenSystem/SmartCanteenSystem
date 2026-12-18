@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import Auth from "./Auth";
 import Admin from "./Admin";
 import { request } from "./api";
+import { CartButton, useCart } from "./Cart";
 import { DishDialog } from "./DishDialog";
 import { filterMenu, dishId, formatPrice } from "./menu";
 import "./style.css";
@@ -17,6 +18,7 @@ function Menu({ session, logout }) {
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
+  const basket = useCart(session, logout);
   const admin = session.user.role === "ADMIN";
   const [selected, choose] = useState(() => dishId(location.hash));
   const sequence = useRef(0);
@@ -91,8 +93,23 @@ function Menu({ session, logout }) {
         <h1>
           Today’s menu<span>.</span>
         </h1>
-        <button onClick={load}>↻ Refresh</button>
+        <div className="flex gap-2">
+          <button
+            onClick={() => {
+              load();
+              basket.refresh();
+            }}
+          >
+            ↻ Refresh
+          </button>
+          {basket.enabled && <CartButton state={basket} />}
+        </div>
       </div>
+      {basket.enabled && (
+        <div aria-live="polite" className="mt-2">
+          {basket.error || basket.message}
+        </div>
+      )}
       {admin && (
         <div className="tools">
           <button
@@ -183,7 +200,18 @@ function Menu({ session, logout }) {
                   </b>
                 </div>
                 <h3>{row.name}</h3>
-                <strong>{formatPrice(row.price)}</strong>
+                <div className="flex items-center justify-between gap-2">
+                  <strong>{formatPrice(row.price)}</strong>
+                  {basket.enabled && (
+                    <button
+                      className="primary"
+                      disabled={!row.available || basket.busy}
+                      onClick={() => basket.add(row)}
+                    >
+                      Add to cart
+                    </button>
+                  )}
+                </div>
                 <a
                   className="block mt-4 border-t border-stone-200 pt-3 font-semibold text-green-800 underline underline-offset-4"
                   href={"#/items/" + row.id}
