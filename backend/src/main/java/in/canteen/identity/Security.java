@@ -2,6 +2,9 @@ package in.canteen.identity;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
@@ -40,9 +43,18 @@ class Security {
     }
 
     @Bean
-    SecurityFilterChain filter(HttpSecurity http) throws Exception {
+    SecurityFilterChain filter(HttpSecurity http,
+            @Value("${FRONTEND_ORIGIN:http://localhost:5173}") String origin) throws Exception {
+        if (!origin.matches("https?://[a-zA-Z0-9.-]+(:[0-9]{1,5})?"))
+            throw new IllegalArgumentException("FRONTEND_ORIGIN must be a single HTTP(S) origin");
+        var cors = new CorsConfiguration();
+        cors.setAllowedOrigins(List.of(origin));
+        cors.setAllowedHeaders(List.of("Authorization","Content-Type","X-Catalog-Version"));
+        cors.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE"));
+        var source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", cors);
         // Bearer headers only. No cookies or server-side sessions.
-        return http.csrf(c -> c.disable())
+        return http.cors(c -> c.configurationSource(source)).csrf(c -> c.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
                 .requestMatchers(HttpMethod.POST, "/api/register", "/api/login").permitAll()

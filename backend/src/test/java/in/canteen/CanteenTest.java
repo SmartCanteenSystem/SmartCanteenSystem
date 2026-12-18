@@ -3,6 +3,10 @@ package in.canteen;
 import com.fasterxml.jackson.databind.*;
 import java.util.*;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -20,11 +24,14 @@ class CanteenTest {
 
     @DynamicPropertySource
     static void settings(DynamicPropertyRegistry registry) {
+        registry.add("FRONTEND_ORIGIN", () -> "https://menu.example.test");
         registry.add("JWT_SECRET", () -> password);
         registry.add("ADMIN_EMAIL", () -> admin);
         registry.add("ADMIN_PASSWORD", () -> password);
     }
 
+    @Autowired JdbcTemplate db;
+    @Autowired BCryptPasswordEncoder passwords;
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
 
@@ -94,8 +101,50 @@ class CanteenTest {
         assertFalse(item.get("available").asBoolean());
         assertEquals(12.5,item.get("price").asDouble());
         assertEquals("Masala tea",item.get("name").asText());
+        var match = call("GET","items?q=GiNgEr&available=false&categoryId="+id,customer,null,200);
+        assertEquals(1,match.size());
+        assertEquals(item,match.get(0));
+        assertTrue(call("GET","items?q=tea&available=true&categoryId="+id,customer,null,200).isEmpty());
         call("DELETE","admin/"+path,manager,null,204,2);
         call("GET",path,customer,null,404);
         call("DELETE",category,manager,null,204,1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings={"STUDENT","TEACHER","CUSTOMER","STAFF","ADMIN"})
+    void catalogMatrix(String role) throws Exception {
+        String email = UUID.randomUUID()+"@example.test";
+        db.update("insert into users(email,password_hash,role) values (?,?,?)",
+                  email,passwords.encode(password),role);
+        String token = login(email);
+        boolean allowed = role.equals("ADMIN");
+        String name = UUID.randomUUID().toString();
+        var category = call("POST","admin/categories",token,Map.of("name",name),allowed?201:403);
+        long id = allowed ? category.get("id").asLong() : -1;
+        String categoryPath = "admin/categories/"+id;
+        call("PUT",categoryPath,token,Map.of("name","New "+name),allowed?200:403,0);
+        var input = new HashMap<String,Object>(Map.of("categoryId",id,"name","Coffee","price",20,
+            "description","Hot","available",true));
+        var dish = call("POST","admin/items",token,input,allowed?201:403);
+        String path = "admin/items/"+(allowed ? dish.get("id").asLong() : -1);
+        input.put("price",25);
+        call("PUT",path,token,input,allowed?200:403,0);
+        call("PATCH",path+"/availability",token,Map.of("available",false),allowed?200:403,1);
+        call("DELETE",path,token,null,allowed?204:403,2);
+        call("DELETE",categoryPath,token,null,allowed?204:403,1);
+        db.update("delete from users where email=?",email);
+    }
+
+    @Test void originPolicy() throws Exception {
+        String allowed = "https://menu.example.test";
+        for (String origin : List.of(allowed,allowed+".invalid")) {
+            var result = mvc.perform(options("/api/admin/items/1")
+                .header("Origin",origin)
+                .header("Access-Control-Request-Method","PUT")
+                .header("Access-Control-Request-Headers","authorization,content-type,x-catalog-version"))
+                .andReturn().getResponse();
+            assertEquals(origin.equals(allowed)?200:403,result.getStatus());
+            assertEquals(origin.equals(allowed)?allowed:null,result.getHeader("Access-Control-Allow-Origin"));
+        }
     }
 }
