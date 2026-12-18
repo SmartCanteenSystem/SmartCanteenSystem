@@ -1,6 +1,8 @@
 export async function request(path, token, method = "GET", body, version) {
   const headers = { "Content-Type": "application/json" };
-  if (version != null) headers["X-Catalog-Version"] = String(version);
+  if (version != null)
+    headers[path.startsWith("cart/") ? "X-Cart-Version" : "X-Catalog-Version"] =
+      String(version);
   if (token) headers.Authorization = "Bearer " + token;
   const response = await fetch("/api/" + path, {
     headers,
