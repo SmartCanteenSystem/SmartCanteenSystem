@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import { formatPrice } from "./menu";
 import { request } from "./api";
 
@@ -57,9 +57,39 @@ export function Orders({ state, review = false, closeCart }) {
   }
   function close() {
     ref.current.close();
+    setScreen(null);
     if (screen?.order) closeCart?.();
   }
   const order = screen?.order;
+  const trackingId = order?.summary.id;
+  const stage = order?.summary.status;
+  const [trackingError, report] = useState(false);
+  useEffect(() => {
+    report(false);
+    if (!trackingId || ["CANCELLED", "COLLECTED"].includes(stage)) return;
+    let active = true,
+      running = false;
+    const timer = setInterval(async () => {
+      if (running) return;
+      running = true;
+      try {
+        const updated = await request("orders/" + trackingId, token);
+        if (active) {
+          setScreen({ order: updated });
+          report(false);
+        }
+      } catch (e) {
+        if (active && e.status === 401) logout(e.message);
+        else if (active) report(true);
+      } finally {
+        running = false;
+      }
+    }, 8000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [trackingId, stage, token]);
   const title = order
     ? "Order details"
     : screen?.changed
@@ -159,7 +189,7 @@ export function Orders({ state, review = false, closeCart }) {
           <section className="mt-5">
             <small>Order reference</small>
             <p className="break-all mb-4">{order.summary.id}</p>
-            <div className="rounded-xl bg-amber-50 p-4 mb-4">
+            <div aria-live="polite" className="rounded-xl bg-amber-50 p-4 mb-4">
               <strong>
                 {order.summary.status === "AWAITING_PAYMENT"
                   ? "Awaiting payment"
@@ -169,6 +199,25 @@ export function Orders({ state, review = false, closeCart }) {
                 <p>No payment taken. This order has not entered the kitchen.</p>
               )}
             </div>
+            {trackingError && (
+              <p role="alert">Tracking is temporarily offline. Retrying…</p>
+            )}
+            <ol className="mb-4" aria-label="Order timeline">
+              {order.history?.map((event, i) => (
+                <li
+                  key={i}
+                  className="flex justify-between gap-3 py-2 border-b border-stone-200"
+                >
+                  <span>{event.status.replaceAll("_", " ")}</span>
+                  <time dateTime={event.at}>
+                    {new Date(event.at).toLocaleTimeString("en-IN", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </time>
+                </li>
+              ))}
+            </ol>
             {order.lines.map((line, i) => (
               <p className="py-2" key={i}>
                 {line.quantity} × {line.name} · {formatPrice(line.unitPrice)}{" "}
