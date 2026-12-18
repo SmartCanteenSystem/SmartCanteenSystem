@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
+import { Orders } from "./Orders";
 import { request } from "./api";
 import { formatPrice } from "./menu";
 
@@ -80,7 +81,18 @@ export function useCart(session, logout) {
       row.name + " added to cart.",
     );
   }
-  return { enabled, cart, busy, message, error, refresh, add, change };
+  return {
+    token: session.token,
+    logout,
+    enabled,
+    cart,
+    busy,
+    message,
+    error,
+    refresh,
+    add,
+    change,
+  };
 }
 
 export function CartButton({ state }) {
@@ -96,6 +108,7 @@ export function CartButton({ state }) {
   }
   return (
     <>
+      <Orders state={state} />
       <button
         className="primary"
         onClick={() => {
@@ -201,6 +214,7 @@ export function CartButton({ state }) {
             </p>
           </>
         )}
+        <Orders state={state} review closeCart={() => ref.current.close()} />
       </dialog>
     </>
   );
