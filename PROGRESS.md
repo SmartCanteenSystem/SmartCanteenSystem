@@ -21,15 +21,13 @@ The remote v0.0.6 tag resolved to 2da9ceca52ec4289b7f6b4015bbca42dafa72a8b. The 
 
 See [CHANGELOG.md](CHANGELOG.md) for what each version delivered.
 
-## Submission candidate
+## Verified submission
 
-[Issue #15](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/15) tracks the v0.0.90 submission. PR #16 implemented the catalog. PR #18 merged the v0.0.75 conflict controls at `b70eb08c3310e16cf20af62c7e906f7af9993ca1`. The current increment groups the remaining submission checks. See [demo steps](docs/demo.md) and [API contract](docs/openapi.yaml).
+[PR #18](https://github.com/SmartCanteenSystem/SmartCanteenSystem/pull/18) and v0.0.75 resolve to `b70eb08c3310e16cf20af62c7e906f7af9993ca1`. [PR #20](https://github.com/SmartCanteenSystem/SmartCanteenSystem/pull/20) and v0.0.90 resolve to `50f35b5c1a9df0920e177371db1e4f1e35fc5bd2`. [CI and remote tag checks](https://github.com/SmartCanteenSystem/SmartCanteenSystem/actions/runs/50362690596) passed. See the [demo walkthrough](docs/demo.md).
 
-Local verification on Java 21, PostgreSQL 16.4 and Node 24 passed eight Spring tests, four Node tests, OpenAPI validation, a production build and a Chromium smoke journey. Exact remote CI and release evidence belong on #15. Only count tags after comparing them to the merge commits.
+## Customer cart
 
-## Next action
-
-Verify main CI and both milestone tags on GitHub. Then start the customer cart contract and persistence work. Keep payment verification mandatory for kitchen entry.
+[Issue #21](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/21) tracks the v0.0.91–105 increment. Local checks passed on Java 21, PostgreSQL 16.4, Node 24 and Chromium, including parallel additions, owner isolation and reauthentication. Check the issue for merge and tag status before proceeding to checkout.
 
 | Pending decision | When to resolve it |
 | --- | --- |

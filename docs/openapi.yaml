@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Smart Canteen API
-  version: 0.0.90
+  version: 0.0.105
   description: All admin operations require an ADMIN bearer token. Prices are in INR.
     Error responses may be empty. Use the status code for recovery.
 security:
@@ -409,6 +409,135 @@ paths:
           format: int64
           minimum: 0
         description: Version from the last read, including zero.
+  /api/cart:
+    get:
+      summary: Read own cart
+      tags:
+      - Customer cart
+      responses:
+        '200':
+          description: Current cart
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '401':
+          description: Sign in required
+        '403':
+          description: Customer role required
+  /api/cart/items:
+    post:
+      summary: Increment a dish
+      tags:
+      - Customer cart
+      responses:
+        '200':
+          description: Current cart
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '401':
+          description: Sign in required
+        '403':
+          description: Customer role required
+        '400':
+          description: Invalid input
+        '409':
+          description: Unavailable or over limit
+        '404':
+          description: Dish or cart line not found
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddLine'
+  /api/cart/items/{id}:
+    put:
+      summary: Set quantity or confirm displayed price
+      tags:
+      - Customer cart
+      responses:
+        '200':
+          description: Current cart
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '401':
+          description: Sign in required
+        '403':
+          description: Customer role required
+        '400':
+          description: Invalid input
+        '409':
+          description: Unavailable or over limit
+        '404':
+          description: Dish or cart line not found
+        '412':
+          description: Price or cart changed
+        '428':
+          description: Version required
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditLine'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - in: header
+        name: X-Cart-Version
+        required: true
+        schema:
+          type: integer
+          minimum: 0
+    delete:
+      summary: Remove cart line
+      tags:
+      - Customer cart
+      responses:
+        '200':
+          description: Current cart
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '401':
+          description: Sign in required
+        '403':
+          description: Customer role required
+        '400':
+          description: Invalid input
+        '409':
+          description: Unavailable or over limit
+        '404':
+          description: Dish or cart line not found
+        '412':
+          description: Price or cart changed
+        '428':
+          description: Version required
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - in: header
+        name: X-Cart-Version
+        required: true
+        schema:
+          type: integer
+          minimum: 0
 components:
   securitySchemes:
     bearerAuth:
@@ -598,3 +727,103 @@ components:
       properties:
         available:
           type: boolean
+    CartLine:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - itemId
+      - name
+      - quantity
+      - price
+      - savedPrice
+      - available
+      - priceChanged
+      - amount
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        itemId:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+        name:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 20
+        price:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+        savedPrice:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+        available:
+          type: boolean
+        priceChanged:
+          type: boolean
+        amount:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+    Cart:
+      type: object
+      additionalProperties: false
+      required:
+      - version
+      - lines
+      - count
+      - subtotal
+      - ready
+      properties:
+        version:
+          type: integer
+          minimum: 0
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartLine'
+        count:
+          type: integer
+          minimum: 0
+        subtotal:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+        ready:
+          type: boolean
+    AddLine:
+      type: object
+      additionalProperties: false
+      required:
+      - itemId
+      - quantity
+      properties:
+        itemId:
+          type: integer
+          format: int64
+          minimum: 1
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 20
+    EditLine:
+      type: object
+      additionalProperties: false
+      required:
+      - quantity
+      properties:
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 20
+        acceptedPrice:
+          type: number
+          minimum: 0
+          multipleOf: 0.01

@@ -1,6 +1,10 @@
 # Changelog
 
-## v0.0.90 submission candidate
+## v0.0.105 cart candidate
+
+[Issue #21](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/21) adds customer cart persistence, atomic additions, quantity controls, pricing review and unavailable-item recovery.
+
+## v0.0.90
 
 Added shareable dish links, removed-item recovery, API filters, browser origin rules, OpenAPI, five-role authorization tests and a reproducible Chromium walkthrough. [Submission evidence](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/15)
 
