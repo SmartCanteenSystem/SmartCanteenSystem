@@ -95,7 +95,7 @@ jobs:
     needs: [backend, frontend, smoke]
     if: >-
       github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-      github.event.before == 'b70eb08c3310e16cf20af62c7e906f7af9993ca1' &&
+      github.event.before == 'c2c0ae152ca28e8ef91b81702f8cb80ec54440bd' &&
       startsWith(github.event.head_commit.message, 'Release v0.0.90 ')
     runs-on: ubuntu-latest
     permissions:
