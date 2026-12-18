@@ -49,7 +49,7 @@ class Security {
             throw new IllegalArgumentException("FRONTEND_ORIGIN must be a single HTTP(S) origin");
         var cors = new CorsConfiguration();
         cors.setAllowedOrigins(List.of(origin));
-        cors.setAllowedHeaders(List.of("Authorization","Content-Type","X-Catalog-Version"));
+        cors.setAllowedHeaders(List.of("Authorization","Content-Type","X-Catalog-Version","X-Cart-Version"));
         cors.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE"));
         var source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", cors);
@@ -59,6 +59,7 @@ class Security {
             .authorizeHttpRequests(a -> a
                 .requestMatchers(HttpMethod.POST, "/api/register", "/api/login").permitAll()
                 .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                .requestMatchers("/api/cart","/api/cart/**").hasAnyAuthority("SCOPE_STUDENT","SCOPE_TEACHER","SCOPE_CUSTOMER")
                 .requestMatchers("/api/admin/**").hasAuthority("SCOPE_ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
                 .anyRequest().denyAll())
