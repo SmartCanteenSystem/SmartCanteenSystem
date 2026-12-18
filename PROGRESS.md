@@ -23,6 +23,8 @@ See [CHANGELOG.md](CHANGELOG.md) for what each version delivered.
 
 ## Active increment
 
+[Issue #17](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/17) covers the v0.0.75 acceptance check within the submission work. The V4 migration adds revision counters to both catalog tables. V3 remains reserved for the demo seed.
+
 [Issue #15](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/15) on `feat/v0.0.90-catalog-demo` groups related backlog tasks into a runnable submission demo. Intermediate versions remain untagged. The last release remains v0.0.6.
 
 Local checks passed with JDK 21, Maven 3.9.9, PostgreSQL 16.4 and Node 24. Two Spring integration tests cover the role boundaries and catalog lifecycle. Two Node tests exercise search and combined filters. A Chromium smoke test at 375px registered a customer and verified availability changes and restoration from a second administrator window.

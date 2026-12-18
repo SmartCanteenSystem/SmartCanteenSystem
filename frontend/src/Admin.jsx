@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from "react";
-export default function Admin({ categories, edit, setEdit, mutate }) {
+export default function Admin({ categories, edit, setEdit, mutate, load }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [conflict, setConflict] = useState(false);
   const ref = useRef();
   useEffect(() => {
     ref.current.showModal();
@@ -13,15 +14,33 @@ export default function Admin({ categories, edit, setEdit, mutate }) {
     setBusy(true);
     setError("");
     try {
-      await mutate(url, method, data);
+      await mutate(url, method, data, row.version);
       setEdit(null);
     } catch (e) {
+      setConflict(e.status === 412);
       setError(e.message);
     } finally {
       setBusy(false);
     }
   }
+  async function reloadLatest() {
+    setBusy(true);
+    const snapshot = await load();
+    const latest = snapshot?.[type].find((entry) => entry.id === row.id);
+    if (latest) setEdit({ type, row: latest });
+    else
+      setError(
+        snapshot
+          ? "This entry was removed. Cancel to return to the menu."
+          : "Refresh failed. Your draft is still here. Try again.",
+      );
+    setBusy(false);
+  }
   function submit(e) {
+    if (conflict) {
+      e.preventDefault();
+      return;
+    }
     e.preventDefault();
     const data = Object.fromEntries(new FormData(e.currentTarget));
     if (dish) {
@@ -89,8 +108,18 @@ export default function Admin({ categories, edit, setEdit, mutate }) {
           </>
         )}
         {error && <p role="alert">{error}</p>}
+        {conflict && (
+          <button
+            type="button"
+            className="mt-3"
+            onClick={reloadLatest}
+            disabled={busy}
+          >
+            Discard draft and load latest
+          </button>
+        )}
         <div className="flex gap-2 mt-6 flex-wrap">
-          <button className="primary" disabled={busy}>
+          <button className="primary" disabled={busy || conflict}>
             Save
           </button>
           <button type="button" disabled={busy} onClick={() => setEdit(null)}>
@@ -100,7 +129,7 @@ export default function Admin({ categories, edit, setEdit, mutate }) {
             <button
               className="danger"
               type="button"
-              disabled={busy}
+              disabled={busy || conflict}
               onClick={() =>
                 confirm("Delete " + row.name + "?") && save("DELETE")
               }

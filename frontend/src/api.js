@@ -1,5 +1,6 @@
-export async function request(path, token, method = "GET", body) {
+export async function request(path, token, method = "GET", body, version) {
   const headers = { "Content-Type": "application/json" };
+  if (version != null) headers["X-Catalog-Version"] = String(version);
   if (token) headers.Authorization = "Bearer " + token;
   const response = await fetch("/api/" + path, {
     headers,
@@ -15,6 +16,8 @@ export async function request(path, token, method = "GET", body) {
         : "Incorrect email or password.",
       403: "Access denied.",
       404: "This entry no longer exists.",
+      412: "Another admin changed this entry. Review the latest version before editing again.",
+      428: "Refresh the menu before editing.",
       409:
         path === "register"
           ? "This email is already registered."
