@@ -95,8 +95,8 @@ jobs:
     needs: [backend, frontend, smoke]
     if: >-
       github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-      github.event.before == '50f35b5c1a9df0920e177371db1e4f1e35fc5bd2' &&
-      startsWith(github.event.head_commit.message, 'Release v0.0.105 ')
+      github.event.before == '0f84b99df3d72b9f8b9e0918cf4fc895b583992a' &&
+      startsWith(github.event.head_commit.message, 'Release v0.0.120 ')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -113,4 +113,4 @@ jobs:
             fi
             test "$(gh api "$api/ref/tags/$name" --jq .object.sha)" = "$sha"
           }
-          tag_commit v0.0.105 "$GITHUB_SHA"
+          tag_commit v0.0.120 "$GITHUB_SHA"

@@ -1,6 +1,10 @@
 # Changelog
 
-## v0.0.105 cart candidate
+## v0.0.120 checkout candidate
+
+[Issue #22](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/22) adds reviewed checkout, deduplicated placement, historical line prices and customer order details.
+
+## v0.0.105
 
 [Issue #21](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/21) adds customer cart persistence, atomic additions, quantity controls, pricing review and unavailable-item recovery.
 
