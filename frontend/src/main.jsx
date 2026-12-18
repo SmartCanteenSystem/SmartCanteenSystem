@@ -29,6 +29,7 @@ function Menu({ session, logout }) {
       setItems(i);
       setError("");
       select((prev) => (c.some((x) => String(x.id) === prev) ? prev : ""));
+      return { categories: c, items: i };
     } catch (e) {
       if (e.status === 401) logout(e.message);
       else
@@ -44,9 +45,9 @@ function Menu({ session, logout }) {
     const timer = setInterval(load, 15000);
     return () => clearInterval(timer);
   }, []);
-  async function mutate(path, method, data) {
+  async function mutate(path, method, data, version) {
     try {
-      await request("admin/" + path, session.token, method, data);
+      await request("admin/" + path, session.token, method, data, version);
       await load();
     } catch (e) {
       if (e.status === 401) logout(e.message);
@@ -179,9 +180,18 @@ function Menu({ session, logout }) {
                     </button>
                     <button
                       onClick={() =>
-                        mutate("items/" + row.id + "/availability", "PATCH", {
-                          available: !row.available,
-                        }).catch((e) => setError(e.message))
+                        mutate(
+                          "items/" + row.id + "/availability",
+                          "PATCH",
+                          {
+                            available: !row.available,
+                          },
+                          row.version,
+                        ).catch(async (e) => {
+                          if (e.status === 412 || e.status === 404)
+                            await load();
+                          setError(e.message);
+                        })
                       }
                     >
                       {row.available ? "Mark sold out" : "Make available"}
@@ -210,7 +220,12 @@ function Menu({ session, logout }) {
           )}
         </>
       )}
-      {edit && <Admin {...{ edit, setEdit, categories, mutate }} />}
+      {edit && (
+        <Admin
+          key={edit.row?.version}
+          {...{ edit, setEdit, categories, mutate, load }}
+        />
+      )}
     </main>
   );
 }

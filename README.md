@@ -53,3 +53,8 @@ Spring modules share PostgreSQL. Identity owns `POST /api/register`, `POST /api/
 | Verified release evidence, pending decisions, and the next action | [Progress record](PROGRESS.md) |
 | What changed in each release | [Changelog](CHANGELOG.md) |
 
+### Concurrent admin edits
+
+Read the numeric `version` from the category or dish you opened. Send that value, including zero, as `X-Catalog-Version` on PUT, PATCH and DELETE. POST creates a new record without a version. A missing version returns 428, a stale one returns 412 and a deleted entry returns 404. Duplicate names and referenced categories still return 409.
+
+To check this, open the same dish in two admin sessions. Change availability in one session, then save a price change from the other. The second editor keeps the draft and shows a warning. Copy any edits you want to reuse before selecting **Discard draft and load latest**. Reapply them to the refreshed record and save.

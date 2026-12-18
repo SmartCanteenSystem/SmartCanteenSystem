@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+[Issue #17](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/17) protects category and menu changes from stale writes. Editors can keep their draft or reload the latest saved entry.
+
 [Issue #15](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/15) adds a runnable Spring Boot and React catalog demo, PostgreSQL migrations, JWT login, customer filters and administrator editing.
 
 ## v0.0.6
