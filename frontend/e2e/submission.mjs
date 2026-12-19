@@ -36,8 +36,17 @@ const confirmDelete = async (p) => {
 };
 try {
   const student = await page(true);
+  await student.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await click(student, "Use dark mode");
+  await student.reload();
+  await click(student, "Use light mode");
   await click(student, "New here? Create account");
   await signIn(student, email, password, "Register");
+  assert.equal(await student.locator("article").count(), 40);
+  await click(student, "Desserts");
+  await card(student, "Brownie Sundae").waitFor();
+  assert.equal(await student.locator("article").count(), 4);
+  await click(student, "All");
   const misal = card(student, "Nashik Misal Pav");
   assert.equal(await misal.locator("strong").innerText(), "₹55");
   assert.equal(

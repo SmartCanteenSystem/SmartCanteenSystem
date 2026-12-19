@@ -1,6 +1,9 @@
 import React, { useState } from "react";
 import {
   Soup,
+  Sun,
+  Moon,
+  IceCreamBowl,
   MapPin,
   LogOut,
   Search,
@@ -21,6 +24,8 @@ import {
 } from "lucide-react";
 import { formatPrice } from "./menu";
 import { CartButton } from "./Cart";
+import { sheets } from "./photos";
+import { revealTheme } from "./themeWipe";
 const photos = [
   "Idli Sambar",
   "Kanda Poha",
@@ -36,9 +41,29 @@ const icons = {
   Drinks: Coffee,
   Meals: Utensils,
   Snacks: Sandwich,
+  Desserts: IceCreamBowl,
 };
 
 export function Photo({ name, hero = false }) {
+  const sheet = sheets.findIndex((names) => names.includes(name));
+  if (sheet >= 0) {
+    const pos = sheets[sheet].indexOf(name);
+    return (
+      <div
+        aria-hidden="true"
+        className="photo square"
+        style={{
+          backgroundImage: "url(/" + (sheet ? "plates" : "bites") + ".webp)",
+          backgroundSize: "406% 406%",
+          backgroundPosition:
+            ((pos % 4) * 100) / 3 +
+            "% " +
+            (Math.floor(pos / 4) * 100) / 3 +
+            "%",
+        }}
+      />
+    );
+  }
   let n = photos.indexOf(name);
   if (n === 5 && hero) n = 8;
   if (n < 0)
@@ -58,6 +83,33 @@ export function Photo({ name, hero = false }) {
   );
 }
 
+function Theme() {
+  const [dark, setDark] = useState(
+    document.documentElement.dataset.theme === "dark",
+  );
+  function change() {
+    revealTheme(() => {
+      const value = dark ? "light" : "dark";
+      document.documentElement.dataset.theme = value;
+      setDark(!dark);
+      try {
+        localStorage.setItem("canteen-theme", value);
+      } catch {}
+    });
+  }
+  const title = dark ? "Use light mode" : "Use dark mode";
+  return (
+    <button
+      type="button"
+      aria-label={title}
+      title={title}
+      className="themeButton"
+      onClick={change}
+    >
+      {dark ? <Sun size={20} /> : <Moon size={20} />}
+    </button>
+  );
+}
 export function Top({ logout, basket, children }) {
   return (
     <header className="site-head">
@@ -76,6 +128,7 @@ export function Top({ logout, basket, children }) {
         </span>
         {children}
         <div className="actions">
+          <Theme />
           {basket?.enabled && <CartButton state={basket} />}
           {logout && (
             <button
@@ -229,6 +282,18 @@ export function Filters({
   );
 }
 export function FoodCard({ row, category, basket, liked, onLike, children }) {
+  const card = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const node = card.current;
+    const fit = () => {
+      node.style.gridRowEnd =
+        "span " + (node.offsetHeight + (innerWidth <= 640 ? 12 : 18));
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const line = basket.cart?.lines.find((x) => x.itemId === row.id);
   const id = row.id;
   const quantity = line?.quantity ?? 0;
@@ -243,7 +308,10 @@ export function FoodCard({ row, category, basket, liked, onLike, children }) {
       );
   }
   return (
-    <article className={"dish" + (!row.available ? " unavailable" : "")}>
+    <article
+      ref={card}
+      className={"dish" + (!row.available ? " unavailable" : "")}
+    >
       <a
         className="dish-link"
         aria-label={"Dish details for " + row.name}

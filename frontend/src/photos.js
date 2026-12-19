@@ -15,7 +15,7 @@ export const sheets = [
     "Bhel Puri",
     "Dahi Papdi Chaat",
     "Kothimbir Vadi",
-    "Paneer Kathi Roll"
+    "Paneer Kathi Roll",
   ],
   [
     "Paneer Butter Masala",
@@ -33,6 +33,6 @@ export const sheets = [
     "Gulab Jamun",
     "Brownie Sundae",
     "Jalebi",
-    "Fruit Salad"
-  ]
+    "Fruit Salad",
+  ],
 ];
