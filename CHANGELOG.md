@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · v0.0.195 candidate
+
+[Issue #33](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/33) adds [QR pickup and receipts](docs/pickup.md), ready-first order updates, stable history pagination, quick search, a desktop cursor switch and grid or list layouts.
+
 ## Unreleased · v0.0.180 candidate
 
 [Issue #31](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/31) adds campus discovery, mobile navigation, profile shortcuts, order history, reorder and [refund tracking](docs/order-care.md).

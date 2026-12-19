@@ -86,10 +86,19 @@ class Checkout {
             rs.getString("payment_method"),rs.getString("dish"),rs.getInt("quantity"),rs.getString("refund_status"));
     }
 
-    List<Summary> recent(long owner, int offset, boolean refunds) {
+    List<Summary> recent(long owner, int offset, boolean refunds, boolean active, UUID before) {
         if(offset<0)throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         String filter=refunds?" and exists(select 1 from refunds where order_id=o.id)":"";
-        return db.query(SUMMARY+filter+" order by created_at desc,id limit 10 offset ?",Checkout::map,owner,offset);
+        if(active)filter+=" and status in ('PAID','ACCEPTED','PREPARING','READY') and payment_status='VERIFIED'";
+        String sort=active?" (status='READY') desc,":"";
+        if(before!=null){
+            if(active||offset!=0)throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+            return db.query(SUMMARY+filter+"""
+                 and (o.created_at,o.id)<(select created_at,id from orders where user_id=? and id=?)
+                 order by created_at desc,id desc limit 10
+                """,Checkout::map,owner,owner,before);
+        }
+        return db.query(SUMMARY+filter+" order by"+sort+" created_at desc,id desc limit 10 offset ?",Checkout::map,owner,offset);
     }
 
     Order find(long owner, UUID id) {

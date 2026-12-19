@@ -27,8 +27,9 @@ class OrdersController {
     }
 
     @GetMapping
-    List<Checkout.Summary> recent(@AuthenticationPrincipal Jwt jwt, @RequestParam(defaultValue="0") int offset, @RequestParam(defaultValue="false") boolean refunds) {
-        return checkout.recent(Long.parseLong(jwt.getSubject()),offset,refunds);
+    List<Checkout.Summary> recent(@AuthenticationPrincipal Jwt jwt, @RequestParam(defaultValue="0") int offset, @RequestParam(defaultValue="false") boolean refunds,
+            @RequestParam(defaultValue="false") boolean active,@RequestParam(required=false) UUID before) {
+        return checkout.recent(Long.parseLong(jwt.getSubject()),offset,refunds,active,before);
     }
 
     @GetMapping("/{id}")

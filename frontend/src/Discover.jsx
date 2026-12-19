@@ -1,3 +1,4 @@
+import { PointerSetting } from "./Experience";
 import React, { useRef, useState, useEffect } from "react";
 import {
   Heart,
@@ -188,6 +189,7 @@ export function Account({ user, profile, logout, orders, saved, showSaved }) {
           </form>
         )}
         <div className="account-links">
+          <PointerSetting />
           {links.map(([Icon, title, action]) => (
             <button
               key={title}
@@ -219,9 +221,9 @@ export function Account({ user, profile, logout, orders, saved, showSaved }) {
               <ChevronRight size={16} />
             </summary>
             <p>
-              Collect at the MET Nashik canteen. Show your order number at the
-              counter for payment help or a paid cancellation before preparation
-              starts.
+              When ready, open your order and show the pickup QR at MET Nashik
+              canteen. Show your order number at the counter for payment help or
+              a paid cancellation before preparation starts.
             </p>
           </details>
         </div>

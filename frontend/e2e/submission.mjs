@@ -43,6 +43,16 @@ try {
   await click(student, "New here? Create account");
   await signIn(student, email, password, "Register");
   assert.equal(await student.locator("article").count(), 40);
+  await student.keyboard.press("Control+k");
+  await student.getByLabel("Search dishes and shortcuts").fill("Misal");
+  await student.getByRole("dialog").getByText("Nashik Misal Pav").waitFor();
+  await student.keyboard.press("Escape");
+  await click(student, "List view");
+  assert.equal(
+    await student.getByLabel("List view").getAttribute("aria-pressed"),
+    "true",
+  );
+  await click(student, "Grid view");
   await click(student, "Veg only");
   assert.equal(await student.locator("article").count(), 39);
   await student.getByLabel("Budget").selectOption("30");
@@ -251,6 +261,19 @@ try {
   await click(student, "My refunds");
   await student.getByText("#" + reference.slice(0, 8), { exact: true }).click();
   await student.getByText("Refunded · ₹55").waitFor();
+  await click(student, "View receipt");
+  const receipt = student.getByRole("dialog", { name: "Digital receipt" });
+  await receipt
+    .getByText("Net paid")
+    .locator("..")
+    .getByText("₹0", { exact: true })
+    .waitFor();
+  const [pdf] = await Promise.all([
+    student.waitForEvent("download"),
+    click(student, "Download PDF"),
+  ]);
+  assert.ok(pdf.suggestedFilename().endsWith(".pdf"));
+  await click(student, "Close receipt");
   await click(student, "Reorder at current prices");
   await student.getByText("Subtotal", { exact: true }).waitFor();
   await click(student, "Review order");

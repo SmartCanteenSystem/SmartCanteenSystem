@@ -1,12 +1,96 @@
 openapi: 3.0.3
 info:
   title: Smart Canteen API
-  version: 0.0.180-rc.1
+  version: 0.0.195-rc.1
   description: All admin operations require an ADMIN bearer token. Prices are in INR.
     Error responses may be empty. Use the status code for recovery.
 security:
 - bearerAuth: []
 paths:
+  /api/orders/{id}/pickup:
+    post:
+      summary: Replace the owner pickup pass for five minutes
+      parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickupPass'
+        '401': {description: Authentication required}
+        '403': {description: Wrong role}
+        '404': {description: Order or pass unavailable}
+        '409': {description: Invalid state or consumed pass}
+  /api/orders/{id}/receipt:
+    get:
+      summary: Read a paid or refunded owner receipt
+      parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401': {description: Authentication required}
+        '403': {description: Wrong role}
+        '404': {description: Order or pass unavailable}
+        '409': {description: Invalid state or consumed pass}
+  /api/kitchen/pickup/check:
+    post:
+      summary: Check a pass as staff without collecting
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: {type: string, pattern: '^[A-HJ-NP-Z2-9]{16}$'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickupTicket'
+        '401': {description: Authentication required}
+        '403': {description: Wrong role}
+        '404': {description: Order or pass unavailable}
+        '409': {description: Invalid state or consumed pass}
+        '400': {description: Invalid code format}
+        '410': {description: Expired pass}
+        '422': {description: Ineligible order}
+  /api/kitchen/pickup/collect:
+    post:
+      summary: Confirm collection once as staff
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: {type: string, pattern: '^[A-HJ-NP-Z2-9]{16}$'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickupTicket'
+        '401': {description: Authentication required}
+        '403': {description: Wrong role}
+        '404': {description: Order or pass unavailable}
+        '409': {description: Invalid state or consumed pass}
+        '400': {description: Invalid code format}
+        '410': {description: Expired pass}
+        '422': {description: Ineligible order}
   /api/orders/{id}/care:
     get:
       summary: Owner cancellation eligibility and refund details
@@ -869,6 +953,8 @@ paths:
     get:
       summary: List ten owned orders per page
       parameters:
+      - {in: query, name: before, description: Last visible order ID. Omit when active or using an offset., schema: {type: string, format: uuid}}
+      - {in: query, name: active, description: Verified active orders with ready orders first., schema: {type: boolean, default: false}}
       - {in: query, name: offset, schema: {type: integer, minimum: 0, default: 0}}
       - {in: query, name: refunds, schema: {type: boolean, default: false}}
       tags:
@@ -1304,6 +1390,28 @@ components:
         reviewId:
           type: string
           pattern: ^[0-9a-f]{64}$
+    PickupPass:
+      type: object
+      required: [code, expiresAt]
+      properties:
+        code: {type: string, pattern: '^[A-HJ-NP-Z2-9]{16}$'}
+        expiresAt: {type: string, format: date-time}
+    PickupTicket:
+      type: object
+      required: [id, lines]
+      properties:
+        id: {type: string, format: uuid}
+        lines: {type: array, items: {$ref: '#/components/schemas/Portion'}}
+    Receipt:
+      type: object
+      required: [summary, lines, paidAt, paid, refunded, net]
+      properties:
+        summary: {$ref: '#/components/schemas/OrderSummary'}
+        lines: {type: array, items: {$ref: '#/components/schemas/Purchase'}}
+        paidAt: {type: string, format: date-time}
+        paid: {type: number}
+        refunded: {type: number}
+        net: {type: number}
     OrderSummary:
       type: object
       additionalProperties: false

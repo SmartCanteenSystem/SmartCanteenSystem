@@ -208,7 +208,7 @@ export function Featured({ items, basket }) {
   );
 }
 
-export function SearchBox({ q, onSearch }) {
+export function SearchBox({ q, onSearch, quick }) {
   return (
     <div className="searchbox">
       <Search size={19} />
@@ -220,6 +220,7 @@ export function SearchBox({ q, onSearch }) {
         onChange={(e) => onSearch(e.target.value)}
       />
       <Voice onSearch={onSearch} />
+      {quick}
     </div>
   );
 }

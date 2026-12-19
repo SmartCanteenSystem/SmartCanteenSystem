@@ -1,3 +1,5 @@
+import { Tracker } from "./Pickup";
+import { Receipt } from "./Receipt";
 import { History, Care } from "./OrderCare";
 import { PaymentChoice } from "./Counter";
 import { payInTestMode } from "./checkout";
@@ -36,7 +38,9 @@ export function Orders({ state, review = false, closeCart, openCart }) {
   }
   async function recent(refunds = false, existing = []) {
     const next = await request(
-      "orders?offset=" + existing.length + "&refunds=" + refunds,
+      "orders?refunds=" +
+        refunds +
+        (existing.length ? "&before=" + existing.at(-1).id : ""),
       token,
     );
     const list = Array.from(
@@ -45,10 +49,12 @@ export function Orders({ state, review = false, closeCart, openCart }) {
     setScreen({ list, refunds, more: next.length === 10 });
   }
   React.useImperativeHandle(review ? null : state.orders, () => start);
-  function start(refunds = false) {
+  function start(refunds = false, id = null) {
     setScreen(null);
     ref.current.showModal();
     run(async () => {
+      if (!review && id)
+        return setScreen({ order: await request("orders/" + id, token) });
       if (!review) return recent(refunds);
       const data = await request("orders/review", token);
       if (!data.cart.ready) {
@@ -219,6 +225,13 @@ export function Orders({ state, review = false, closeCart, openCart }) {
         )}
         {order && (
           <section className="mt-5">
+            <Tracker
+              key={trackingId}
+              order={order}
+              token={token}
+              logout={logout}
+            />
+            <Receipt order={order} token={token} logout={logout} />
             <small>Order reference</small>
             <p className="break-all mb-4">{order.summary.id}</p>
             <div aria-live="polite" className="rounded-xl bg-amber-50 p-4 mb-4">
