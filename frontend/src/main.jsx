@@ -10,6 +10,7 @@ import { filterMenu, dishId } from "./menu";
 import "@fontsource-variable/dm-sans/index.css";
 import { Top, Featured, SearchBox, Filters, FoodCard } from "./Storefront";
 import "./style.css";
+import "./board.css";
 
 function Menu({ session, logout }) {
   const [categories, setCategories] = useState([]),
@@ -20,7 +21,6 @@ function Menu({ session, logout }) {
   const [edit, setEdit] = useState(null),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
   const basket = useCart(session, logout);
   const admin = session.user.role === "ADMIN";
   const [selected, choose] = useState(() => dishId(location.hash));
@@ -109,13 +109,11 @@ function Menu({ session, logout }) {
     const timer = setTimeout(() => notify(""), 2000);
     return () => clearTimeout(timer);
   }, [basket.cart?.version, basket.message]);
-  const current = Math.min(page, Math.max(1, Math.ceil(results.length / 9)));
   function clear() {
     showSaved(false);
     search("");
     select("");
     filter("");
-    setPage(1);
   }
   return (
     <>
@@ -124,7 +122,6 @@ function Menu({ session, logout }) {
           q={q}
           onSearch={(value) => {
             search(value);
-            setPage(1);
           }}
         />
       </Top>
@@ -183,18 +180,15 @@ function Menu({ session, logout }) {
           {...{ categories, category, status, onlySaved }}
           onCategory={(v) => {
             select(v);
-            setPage(1);
           }}
           onStatus={(v) => {
             filter(v);
-            setPage(1);
           }}
           onSaved={
             admin
               ? null
               : () => {
                   showSaved(!onlySaved);
-                  setPage(1);
                 }
           }
           load={() => {
@@ -225,8 +219,8 @@ function Menu({ session, logout }) {
           </div>
         ) : (
           <>
-            <section className="catalog">
-              {results.slice((current - 1) * 9, current * 9).map((row) => (
+            <section className="catalog pins">
+              {results.map((row) => (
                 <FoodCard
                   key={row.id}
                   row={row}
@@ -265,23 +259,6 @@ function Menu({ session, logout }) {
                 </FoodCard>
               ))}
             </section>
-            {results.length > 9 && (
-              <div className="tools">
-                <button
-                  disabled={current === 1}
-                  onClick={() => setPage(current - 1)}
-                >
-                  Previous
-                </button>{" "}
-                Page {current}
-                <button
-                  disabled={current * 9 >= results.length}
-                  onClick={() => setPage(current + 1)}
-                >
-                  Next
-                </button>
-              </div>
-            )}
           </>
         )}
         {selected && !edit && (

@@ -40,9 +40,9 @@ class PaymentService {
     Checkout start(long owner, UUID id) {
         String key=gateway.publicKey();
         var amount = db.query("""
-            select total,status,payment_status from orders where id=? and user_id=? for update
+            select total,status,payment_status,payment_method from orders where id=? and user_id=? for update
             """,(rs,n)->{
-                if (!"AWAITING_PAYMENT".equals(rs.getString(2)) || !"PENDING".equals(rs.getString(3)))
+                if ((rs.getString(4)!=null && !"RAZORPAY".equals(rs.getString(4))) || !"AWAITING_PAYMENT".equals(rs.getString(2)) || !"PENDING".equals(rs.getString(3)))
                     throw new ResponseStatusException(HttpStatus.CONFLICT);
                 return rs.getBigDecimal(1).movePointRight(2).longValueExact();
             },id,owner).stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));

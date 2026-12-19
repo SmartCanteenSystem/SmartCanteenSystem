@@ -36,8 +36,17 @@ const confirmDelete = async (p) => {
 };
 try {
   const student = await page(true);
+  await student.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await click(student, "Use dark mode");
+  await student.reload();
+  await click(student, "Use light mode");
   await click(student, "New here? Create account");
   await signIn(student, email, password, "Register");
+  assert.equal(await student.locator("article").count(), 40);
+  await click(student, "Desserts");
+  await card(student, "Brownie Sundae").waitFor();
+  assert.equal(await student.locator("article").count(), 4);
+  await click(student, "All");
   const misal = card(student, "Nashik Misal Pav");
   assert.equal(await misal.locator("strong").innerText(), "₹55");
   assert.equal(
@@ -191,6 +200,24 @@ try {
     true,
   );
   console.log("Private staff login and pending order exclusion passed");
+  await signIn(student, email, password);
+  await click(student, "My orders");
+  await student.getByText("#" + reference.slice(0, 8), { exact: true }).click();
+  await click(student, "Pay at counter");
+  await student.getByLabel("Counter code").waitFor();
+  await staff.locator("summary").click();
+  await click(staff, "Refresh payments");
+  await staff.getByLabel("I received the full cash amount.").check();
+  await click(staff, "Issue cash code");
+  const code = await staff.locator(".otp").innerText();
+  await student.getByLabel("Counter code").fill(code);
+  await click(student, "Confirm cash payment");
+  await student.getByText("PAID", { exact: true }).first().waitFor();
+  await click(staff, "Refresh queue");
+  await staff
+    .getByRole("heading", { name: "#" + reference.slice(0, 8), exact: true })
+    .waitFor();
+  console.log("Staff receipt and customer OTP admission passed");
   assert.deepEqual(errors, []);
   console.log("Simulated expiry, sign-in recovery and sign-out passed");
 } finally {

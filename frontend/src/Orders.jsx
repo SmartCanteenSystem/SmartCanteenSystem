@@ -1,3 +1,4 @@
+import { PaymentChoice } from "./Counter";
 import { payInTestMode } from "./checkout";
 import { ReceiptText } from "lucide-react";
 import React, { useRef, useState, useEffect } from "react";
@@ -240,13 +241,26 @@ export function Orders({ state, review = false, closeCart }) {
               )}
             </div>
             {stage === "AWAITING_PAYMENT" && (
-              <button
-                disabled={busy}
-                className="primary mb-4 w-full"
-                onClick={pay}
+              <PaymentChoice
+                key={trackingId}
+                orderId={trackingId}
+                token={token}
+                logout={logout}
+                busy={busy}
+                update={async () =>
+                  setScreen({
+                    order: await request("orders/" + trackingId, token),
+                  })
+                }
               >
-                Pay with Razorpay · Test mode
-              </button>
+                <button
+                  disabled={busy}
+                  className="primary mb-4 w-full"
+                  onClick={pay}
+                >
+                  Pay with Razorpay · Test mode
+                </button>
+              </PaymentChoice>
             )}
             {trackingError && (
               <p role="alert">Tracking is temporarily offline. Retrying…</p>
