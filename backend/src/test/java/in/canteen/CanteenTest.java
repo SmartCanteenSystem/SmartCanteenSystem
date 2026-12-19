@@ -363,11 +363,26 @@ class CanteenTest {
         call("POST",path+"/verify",customer,proof,409);
         facts.put("amount_refunded",0).put("captured",false);
         call("POST",path+"/verify",customer,proof,409);
-        facts.put("captured",true);
+        facts.put("captured",true).put("currency","USD");
+        call("POST",path+"/verify",customer,proof,409);
+        facts.put("currency","INR").put("order_id","order_other");
+        call("POST",path+"/verify",customer,proof,409);
+        facts.put("order_id",provider);
+
+        var failure = Map.of("event","payment.failed","payload",Map.of("payment",Map.of("entity",
+            Map.of("order_id",provider,"id","pay_declined"))));
+        byte[] declined=json.writeValueAsBytes(failure);
+        String signedFailure=sign(webhookSecret,declined);
+        assertEquals(204,webhook(provider+"-failed",declined,signedFailure));
+        assertEquals(204,webhook(provider+"-failed",declined,signedFailure));
+        assertEquals(checkout,call("POST",path+"/checkout",customer,null,200));
+        verify(gateway,times(1)).create(id.toString(),6000L);
+
         var event=Map.of("event","payment.captured","payload",Map.of("payment",Map.of("entity",facts)));
         byte[] body=json.writeValueAsBytes(event);
         String signature=sign(webhookSecret,body);
         assertEquals(400,webhook(provider,body,sign(checkoutSecret,body)));
+        assertEquals(400,webhook(provider,body,signedFailure));
         assertEquals("AWAITING_PAYMENT",db.queryForObject("select status from orders where id=?",String.class,id));
         if(webhookFirst) assertEquals(204,webhook(provider,body,signature));
         call("POST",path+"/verify",customer,proof,204);
