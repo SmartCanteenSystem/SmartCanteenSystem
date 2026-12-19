@@ -1,0 +1,192 @@
+import React, { useEffect, useState } from "react";
+import { ChefHat, Clock3, CalendarClock, ChevronDown } from "lucide-react";
+import { request } from "./api";
+import "./planner.css";
+
+const clock = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+const date = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
+  day: "numeric",
+  month: "short",
+});
+const time = (value) => clock.format(new Date(value));
+const label = (value) =>
+  date.format(new Date(value)) + " · " + time(value) + " IST";
+export const waiting = (t) =>
+  Boolean(
+    t.pickupAt &&
+    t.status === "ACCEPTED" &&
+    Date.parse(t.pickupAt) > Date.now() + 900000,
+  );
+
+export function PickupTime({ ticket }) {
+  if (!ticket.pickupAt) return null;
+  return (
+    <div className="pickup-time">
+      <CalendarClock size={16} />
+      <span>
+        Break pickup · {label(ticket.pickupAt)}
+        {waiting(ticket) && (
+          <small>
+            Start at {time(Date.parse(ticket.pickupAt) - 900000)} IST
+          </small>
+        )}
+      </span>
+    </div>
+  );
+}
+
+export function ChooseTime({ plan, value, choose, disabled }) {
+  if (!plan.accepting)
+    return (
+      <p role="alert">
+        Kitchen paused. Your cart is saved. Reopen review when orders resume.
+      </p>
+    );
+  return (
+    <fieldset className="time-picker" disabled={disabled}>
+      <legend>
+        <Clock3 size={17} />
+        Pickup time
+      </legend>
+      <select
+        aria-label="Pickup time"
+        value={value || ""}
+        onChange={(e) => choose(e.target.value || null)}
+      >
+        <option value="">As soon as possible</option>
+        {plan.slots.map((s) => (
+          <option key={s} value={s}>
+            {label(s)}
+          </option>
+        ))}
+      </select>
+      <small>
+        {value
+          ? "Target time only. Pay early so the kitchen can start 15 minutes before pickup."
+          : "Choose a break time to order ahead."}
+      </small>
+    </fieldset>
+  );
+}
+
+export function Service({ token, queue, staff = false }) {
+  const [plan, set] = useState(null),
+    [error, warn] = useState(""),
+    [busy, wait] = useState(false);
+  const path = staff ? "kitchen/service" : "orders/service";
+  useEffect(() => {
+    let current = true;
+    async function load() {
+      if (document.hidden) return;
+      try {
+        const next = await request(path, token);
+        if (current)
+          set((old) => (old && old.revision > next.revision ? old : next));
+      } catch {
+        if (current) set(null);
+      }
+    }
+    load();
+    const timer = setInterval(load, 15000);
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      current = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
+    };
+  }, [path, token]);
+  async function toggle() {
+    wait(true);
+    warn("");
+    try {
+      set(
+        await request(path, token, "PUT", {
+          accepting: !plan.accepting,
+          revision: plan.revision,
+        }),
+      );
+    } catch {
+      warn(
+        "Status may have changed. Check the latest service setting before retrying.",
+      );
+      set(null);
+    } finally {
+      wait(false);
+    }
+  }
+  const items = new Map();
+  let total = 0;
+  for (const t of queue || []) {
+    if (t.pickupAt && Date.parse(t.pickupAt) > Date.now() + 900000) continue;
+    for (const l of t.lines) {
+      total += l.quantity;
+      items.set(l.name, (items.get(l.name) || 0) + l.quantity);
+    }
+  }
+  return (
+    <section
+      className={"service-strip" + (staff ? " staff-strip" : "")}
+      aria-label="Kitchen availability"
+    >
+      <div className="service-row">
+        <span className={"chef-icon" + (plan?.accepting ? " open" : "")}>
+          <ChefHat size={19} />
+        </span>
+        <div>
+          <b>
+            {!plan
+              ? "Checking kitchen…"
+              : plan.accepting
+                ? "Kitchen open"
+                : "New orders paused"}
+          </b>
+          <small>
+            {!plan
+              ? "Refreshing availability"
+              : !plan.accepting
+                ? "Existing orders continue"
+                : staff
+                  ? "Accepting orders · Break pickup enabled"
+                  : "Order now or choose a break at checkout"}
+          </small>
+        </div>
+        {staff ? (
+          <button disabled={!plan || busy} onClick={toggle}>
+            {plan && !plan.accepting ? "Resume orders" : "Pause orders"}
+          </button>
+        ) : (
+          plan?.accepting && (
+            <span className="next-break">
+              <Clock3 size={14} />
+              {time(plan.slots[0])} IST
+            </span>
+          )
+        )}
+      </div>
+      {staff && queue && (
+        <details className="prep-totals">
+          <summary>
+            {total} portions in progress or due within 15 min{" "}
+            <ChevronDown size={16} />
+          </summary>
+          {[...items]
+            .sort((a, b) => b[1] - a[1])
+            .map(([name, n]) => (
+              <div key={name}>
+                <span>{name}</span>
+                <b>× {n}</b>
+              </div>
+            ))}
+          {!total && <small>No portions due yet.</small>}
+        </details>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </section>
+  );
+}

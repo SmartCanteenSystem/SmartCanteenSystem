@@ -1,3 +1,4 @@
+import { Service } from "./Planner";
 import { Pointer, LayoutControl, Spotlight } from "./Experience";
 import { Activity } from "./Pickup";
 import Kitchen from "./Kitchen";
@@ -177,6 +178,7 @@ function Menu({ session, logout }) {
         />
       </Top>
       <main className="menu-page">
+        {basket.enabled && <Service token={session.token} />}
         {basket.enabled && (
           <Activity token={session.token} orders={orders} logout={logout} />
         )}

@@ -192,7 +192,11 @@ try {
   await click(misal, "Add to cart");
   await click(student, "Cart (1)");
   await click(student, "Review order");
+  await student
+    .getByLabel("Pickup time", { exact: true })
+    .selectOption({ index: 4 });
   await click(student, "Place order · ₹55");
+  await student.getByText(/Break pickup ·/).waitFor();
   await student.getByText("Awaiting payment", { exact: true }).waitFor();
   await click(student, "Pay with Razorpay · Test mode");
   await student
@@ -220,6 +224,10 @@ try {
   const staff = await page(true);
   await staff.getByLabel("Email").fill(process.env.STAFF_EMAIL);
   await staff.getByLabel("Password").fill(process.env.STAFF_PASSWORD);
+  await click(staff, "Pause orders");
+  await staff.getByText("New orders paused").waitFor();
+  await click(staff, "Resume orders");
+  await staff.getByText("Kitchen open").waitFor();
   await click(staff, "Sign in");
   await staff.getByText("No orders in this queue.").waitFor();
   assert.equal(await staff.getByText("#" + reference.slice(0, 8)).count(), 0);
