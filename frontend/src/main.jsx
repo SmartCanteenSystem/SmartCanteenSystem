@@ -1,3 +1,5 @@
+import { CampusHub, useCampus } from "./Campus";
+import { recommendations } from "./campus";
 import { Service } from "./Planner";
 import { Pointer, LayoutControl, Spotlight } from "./Experience";
 import { Activity } from "./Pickup";
@@ -146,6 +148,8 @@ function Menu({ session, logout }) {
     saved: saved.length,
     showSaved: () => go(true),
   };
+  const campus = useCampus(session.token, basket.enabled);
+  const picks = recommendations(items, campus?.favourites || [], saved);
   basket.orders = orders;
   const [toast, notify] = useState("");
   useEffect(() => {
@@ -178,12 +182,16 @@ function Menu({ session, logout }) {
         />
       </Top>
       <main className="menu-page">
-        {basket.enabled && <Service token={session.token} />}
+        {basket.enabled && (
+          <Service token={session.token}>
+            <CampusHub data={campus} owner={storageKey} orders={orders} />
+          </Service>
+        )}
         {basket.enabled && (
           <Activity token={session.token} orders={orders} logout={logout} />
         )}
         {basket.enabled && !active && !loading && (
-          <Featured items={items} basket={basket} />
+          <Featured items={items} basket={basket} picksForYou={picks} />
         )}
         <div className="menu-heading">
           <h2>

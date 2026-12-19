@@ -75,7 +75,7 @@ export function ChooseTime({ plan, value, choose, disabled }) {
   );
 }
 
-export function Service({ token, queue, staff = false }) {
+export function Service({ token, queue, children, staff = false }) {
   const [plan, set] = useState(null),
     [error, warn] = useState(""),
     [busy, wait] = useState(false);
@@ -153,7 +153,7 @@ export function Service({ token, queue, staff = false }) {
                 ? "Existing orders continue"
                 : staff
                   ? "Accepting orders · Break pickup enabled"
-                  : "Order now or choose a break at checkout"}
+                  : "Break pickup available"}
           </small>
         </div>
         {staff ? (
@@ -168,6 +168,7 @@ export function Service({ token, queue, staff = false }) {
             </span>
           )
         )}
+        {children}
       </div>
       {staff && queue && (
         <details className="prep-totals">

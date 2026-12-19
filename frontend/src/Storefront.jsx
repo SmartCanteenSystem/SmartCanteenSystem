@@ -151,22 +151,27 @@ export function Top({ logout, basket, children, account }) {
   );
 }
 
-export function Featured({ items, basket }) {
+export function Featured({ items, basket, picksForYou = [] }) {
   const [slide, setSlide] = useState(0);
-  const picks = ["Nashik Misal Pav", "Maharashtrian Thali", "Kanda Poha"]
-    .map((name) => items.find((row) => row.name === name && row.available))
-    .filter(Boolean);
+  const picks = picksForYou.length
+    ? picksForYou
+    : ["Nashik Misal Pav", "Maharashtrian Thali", "Kanda Poha"]
+        .map((name) => items.find((row) => row.name === name && row.available))
+        .filter(Boolean);
   if (!picks.length) return null;
   const pos = slide % picks.length;
   const row = picks[pos];
   return (
-    <section className="feature" aria-label="Campus pick · MET Nashiks">
+    <section className="feature" aria-label="Featured dishes">
       <div className="feature-image" key={row.id}>
         <Photo name={row.name} hero />
       </div>
       <div className="feature-text">
         <span className="feature-tag">
-          <Flame fill="currentColor" size={16} /> Campus pick · MET Nashik
+          <Flame fill="currentColor" size={16} />{" "}
+          {picksForYou.length
+            ? "For you · MET Nashik"
+            : "Campus pick · MET Nashik"}
         </span>
         <h1>{row.name}</h1>
         <p>{row.description}</p>

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · v0.0.225 candidate
+
+[Campus rewards and updates](docs/campus.md) include student coupons, private dish ratings, personalised picks and the order inbox. See [issue #37](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/37).
+
 ## Unreleased · v0.0.210 candidate
 
 [Break pickup and kitchen controls](docs/breaks.md) include pickup targets, pause and resume, portion totals and a refreshed custom cursor. See [issue #35](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/35).

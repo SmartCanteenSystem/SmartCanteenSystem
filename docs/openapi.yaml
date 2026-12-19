@@ -1,12 +1,56 @@
 openapi: 3.0.3
 info:
   title: Smart Canteen API
-  version: 0.0.210-rc.1
+  version: 0.0.225-rc.1
   description: All admin operations require an ADMIN bearer token. Prices are in INR.
     Error responses may be empty. Use the status code for recovery.
 security:
 - bearerAuth: []
 paths:
+  /api/orders/campus:
+    get:
+      summary: Read personal reward balance, recent updates and preferred menu IDs
+      responses:
+        '200':
+          description: Current customer overview
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [wallet, updates, favourites]
+                properties:
+                  wallet: {$ref: '#/components/schemas/Wallet'}
+                  favourites: {type: array, items: {type: integer, format: int64}}
+                  updates:
+                    type: array
+                    maxItems: 20
+                    items:
+                      type: object
+                      properties:
+                        id: {type: string, format: uuid}
+                        at: {type: string, format: date-time}
+                        status: {type: string}
+                        refund: {type: string, nullable: true}
+        '403': {description: Customer role required}
+  /api/orders/{id}/ratings/{line}:
+    put:
+      summary: Set or replace the owner's private rating for one collected dish
+      parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: line, required: true, schema: {type: integer, format: int64}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stars]
+              properties:
+                stars: {type: integer, minimum: 1, maximum: 5}
+      responses:
+        '204': {description: Rating saved}
+        '400': {description: Invalid rating}
+        '404': {description: No matching owned and collected line}
   /api/orders/service:
     get:
       summary: Read kitchen availability at checkout
@@ -1410,6 +1454,7 @@ components:
       - cart
       - reviewId
       properties:
+        wallet: {$ref: '#/components/schemas/Wallet'}
         cart:
           $ref: '#/components/schemas/Cart'
         reviewId:
@@ -1422,6 +1467,7 @@ components:
       - requestId
       - reviewId
       properties:
+        coupon: {type: string, nullable: true, pattern: '^CAMPUS10$'}
         pickupAt: {type: string, format: date-time, nullable: true}
         requestId:
           type: string
@@ -1429,6 +1475,13 @@ components:
         reviewId:
           type: string
           pattern: ^[0-9a-f]{64}$
+    Wallet:
+      type: object
+      required: [student, pickups, coupons]
+      properties:
+        student: {type: boolean}
+        pickups: {type: integer, format: int64}
+        coupons: {type: integer, format: int64}
     ServicePlan:
       type: object
       required: [accepting, revision, slots]
@@ -1468,6 +1521,7 @@ components:
       - paymentStatus
       - createdAt
       properties:
+        coupon: {type: string, nullable: true, pattern: '^CAMPUS10$'}
         pickupAt: {type: string, format: date-time, nullable: true}
         method: {type: string, nullable: true}
         firstDish: {type: string, nullable: true}
@@ -1495,6 +1549,8 @@ components:
       - unitPrice
       - quantity
       properties:
+        lineId: {type: integer, format: int64}
+        stars: {type: integer, nullable: true, minimum: 1, maximum: 5}
         name:
           type: string
         unitPrice:

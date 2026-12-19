@@ -73,7 +73,11 @@ export function Care({ order, state, onUpdate, onCart, busy }) {
       }
     }
     load();
-    const timer = setInterval(load, 8000);
+    const timer =
+      status === "COLLECTED" ||
+      (status === "CANCELLED" && !order.summary.refundStatus)
+        ? null
+        : setInterval(load, 8000);
     return () => {
       active = false;
       clearInterval(timer);

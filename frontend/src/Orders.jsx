@@ -1,3 +1,5 @@
+import { Stars, Offer, changed } from "./Campus";
+import { payable } from "./campus";
 import { ChooseTime, PickupTime } from "./Planner";
 import { Tracker } from "./Pickup";
 import { Receipt } from "./Receipt";
@@ -72,6 +74,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
       }
       setScreen({
         review: data.cart,
+        wallet: data.wallet,
         plan,
         payload: { requestId: crypto.randomUUID(), reviewId: data.reviewId },
       });
@@ -90,10 +93,21 @@ export function Orders({ state, review = false, closeCart, openCart }) {
   const order = screen?.order;
   const trackingId = order?.summary.id;
   const stage = order?.summary.status;
+  useEffect(() => {
+    if (stage) changed();
+  }, [trackingId, stage, order?.summary.refundStatus]);
   const [trackingError, report] = useState(false);
   useEffect(() => {
     report(false);
-    if (busy || !trackingId || stage === "COLLECTED") return;
+    if (
+      busy ||
+      !trackingId ||
+      stage === "COLLECTED" ||
+      (stage === "CANCELLED" &&
+        (!order.summary.refundStatus ||
+          order.summary.refundStatus === "PROCESSED"))
+    )
+      return;
     let active = true,
       running = false;
     const timer = setInterval(async () => {
@@ -116,7 +130,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
       active = false;
       clearInterval(timer);
     };
-  }, [trackingId, stage, token, busy]);
+  }, [trackingId, stage, token, busy, order?.summary.refundStatus]);
   async function pay() {
     if (busy) return;
     setBusy(true);
@@ -194,8 +208,8 @@ export function Orders({ state, review = false, closeCart, openCart }) {
         )}
         {screen?.changed && (
           <p className="my-4">
-            Your cart or menu changed. Close this review to check prices and
-            availability before trying again.
+            Your cart, coupon or menu changed. Close this review to check prices
+            and availability before trying again.
           </p>
         )}
         {screen?.review && (
@@ -215,6 +229,20 @@ export function Orders({ state, review = false, closeCart, openCart }) {
                 })
               }
             />
+            {screen.plan.accepting && (
+              <Offer
+                wallet={screen.wallet}
+                subtotal={screen.review.subtotal}
+                selected={!!screen.payload.coupon}
+                disabled={busy || !!error}
+                choose={(coupon) =>
+                  setScreen({
+                    ...screen,
+                    payload: { ...screen.payload, coupon },
+                  })
+                }
+              />
+            )}
             {screen.review.lines.map((line) => (
               <div
                 key={line.id}
@@ -226,6 +254,11 @@ export function Orders({ state, review = false, closeCart, openCart }) {
                 <strong>{formatPrice(line.amount)}</strong>
               </div>
             ))}
+            {screen.payload.coupon && (
+              <p className="discount-line">
+                CAMPUS10 <b>−₹10</b>
+              </p>
+            )}
             <button
               className="primary w-full mt-5"
               disabled={busy || !screen.plan.accepting}
@@ -233,7 +266,10 @@ export function Orders({ state, review = false, closeCart, openCart }) {
             >
               {error
                 ? "Retry same order"
-                : "Place order · " + formatPrice(screen.review.subtotal)}
+                : "Place order · " +
+                  formatPrice(
+                    payable(screen.review.subtotal, screen.payload.coupon),
+                  )}
             </button>
           </>
         )}
@@ -316,12 +352,28 @@ export function Orders({ state, review = false, closeCart, openCart }) {
                 </li>
               ))}
             </ol>
+            {stage === "COLLECTED" && <h3>Rate your food</h3>}
             {order.lines.map((line, i) => (
-              <p className="py-2" key={i}>
-                {line.quantity} × {line.name} · {formatPrice(line.unitPrice)}{" "}
-                each
-              </p>
+              <div key={line.lineId ?? i}>
+                <p className="py-2">
+                  {line.quantity} × {line.name} · {formatPrice(line.unitPrice)}{" "}
+                  each
+                </p>
+                {stage === "COLLECTED" && line.lineId != null && (
+                  <Stars
+                    line={line}
+                    token={token}
+                    id={trackingId}
+                    logout={logout}
+                  />
+                )}
+              </div>
             ))}
+            {order.summary.coupon && (
+              <p className="discount-line">
+                CAMPUS10 <b>−₹10</b>
+              </p>
+            )}
             <strong>Total {formatPrice(order.summary.total)}</strong>
             <Care
               key={trackingId}
