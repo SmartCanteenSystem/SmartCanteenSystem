@@ -156,6 +156,11 @@ try {
   await click(student, "Review order");
   await click(student, "Place order · ₹55");
   await student.getByText("Awaiting payment", { exact: true }).waitFor();
+  await click(student, "Pay with Razorpay · Test mode");
+  await student
+    .getByText("Test payments are disabled on this server.")
+    .waitFor();
+  assert.equal(await student.locator('script[src*="razorpay"]').count(), 0);
   const reference = await student
     .locator("dialog[open] .break-all")
     .innerText();

@@ -1,3 +1,4 @@
+import { payInTestMode } from "./checkout";
 import { ReceiptText } from "lucide-react";
 import React, { useRef, useState, useEffect } from "react";
 import { formatPrice } from "./menu";
@@ -67,7 +68,8 @@ export function Orders({ state, review = false, closeCart }) {
   const [trackingError, report] = useState(false);
   useEffect(() => {
     report(false);
-    if (!trackingId || ["CANCELLED", "COLLECTED"].includes(stage)) return;
+    if (busy || !trackingId || ["CANCELLED", "COLLECTED"].includes(stage))
+      return;
     let active = true,
       running = false;
     const timer = setInterval(async () => {
@@ -90,7 +92,33 @@ export function Orders({ state, review = false, closeCart }) {
       active = false;
       clearInterval(timer);
     };
-  }, [trackingId, stage, token]);
+  }, [trackingId, stage, token, busy]);
+  async function pay() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await payInTestMode(trackingId, token, () => {
+        ref.current.close();
+        closeCart?.();
+      });
+      const latest = await request("orders/" + trackingId, token);
+      setScreen({ order: latest });
+    } catch (e) {
+      if (e.status === 401) {
+        logout(e.message);
+        return;
+      }
+      setError(
+        e.status === 503
+          ? "Test payments are disabled on this server."
+          : "Payment could not be confirmed. Check My orders before retrying.",
+      );
+    } finally {
+      if (ref.current && !ref.current.open) ref.current.showModal();
+      setBusy(false);
+    }
+  }
   const title = order
     ? "Order details"
     : screen?.changed
@@ -205,9 +233,21 @@ export function Orders({ state, review = false, closeCart }) {
                   : order.summary.status.replaceAll("_", " ")}
               </strong>
               {order.summary.paymentStatus === "PENDING" && (
-                <p>No payment taken. This order has not entered the kitchen.</p>
+                <p>
+                  Waiting for verification before sending this order to the
+                  kitchen.
+                </p>
               )}
             </div>
+            {stage === "AWAITING_PAYMENT" && (
+              <button
+                disabled={busy}
+                className="primary mb-4 w-full"
+                onClick={pay}
+              >
+                Pay with Razorpay · Test mode
+              </button>
+            )}
             {trackingError && (
               <p role="alert">Tracking is temporarily offline. Retrying…</p>
             )}
