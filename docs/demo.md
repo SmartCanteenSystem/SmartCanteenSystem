@@ -4,7 +4,7 @@ Allow five minutes after [setup](../README.md). Use an empty demo database, two 
 
 | Elapsed | Action | Expected result |
 | --- | --- | --- |
-| 0–1 min | In the phone window create a Student account. Sign out and sign in again. | Eight demo dishes appear. Vada Pav is sold out. The customer has no editing controls. |
+| 0–1 min | In the phone window create a Student account. Sign out and sign in again. | Forty demo dishes appear. Vada Pav is sold out. The customer has no editing controls. |
 | 1–2 min | Search for Misal, select Snacks and Available. Open the dish link and use browser Back. | Only Nashik Misal Pav at ₹55 matches. Back keeps the search and filters. |
 | 2–3 min | Sign in as the operator in the other window. Mark Misal sold out. Refresh the first window and then clear its availability filter. | The filtered result disappears and then returns with a Sold out label. Restore availability. |
 | 3–4 min | Create the Specials category and add Lime Soda at ₹23.50. Edit its price to ₹24.50. Refresh and search from the customer window after clearing filters. | The customer sees the new price. Copy the dish link. |

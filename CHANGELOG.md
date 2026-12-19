@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · v0.0.165 candidate
+
+[Issue #29](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/29) expands the demo menu to 40 items, adds a masonry layout and a saved light or dark theme with a reduced-motion fallback. Counter payments add independent UPI review and customer-entered cash codes.
+
 ## Unreleased · v0.0.150 candidate
 
 [Issue #27](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/27) adds a mobile menu with illustrated dishes, favourites, category filters and inline cart controls. Server-verified Razorpay Test Mode checkout awaits provider testing.

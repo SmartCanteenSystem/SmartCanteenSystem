@@ -6,7 +6,7 @@ A solo, Codex-assisted academic project for C-DAC PGCP-AC at MET Nashik. The goa
 
 ## Run the catalog demo
 
-Customers can browse dishes, add to a [persistent cart](docs/cart.md) and confirm updated prices. Operators manage the catalog. Customers can [review and place unpaid orders](docs/orders.md). [Kitchen staff](docs/kitchen.md) can process verified orders. The responsive menu includes campus picks, browser-local favourites and quick quantity changes. [Razorpay Test Mode](docs/test-payments.md) is disabled by default. Pickup is planned. Track [issue #15](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/15) for acceptance evidence.
+Customers can browse dishes, add to a [persistent cart](docs/cart.md) and confirm updated prices. Operators manage the catalog. Customers can [review and place unpaid orders](docs/orders.md). [Kitchen staff](docs/kitchen.md) can process verified orders. The responsive menu includes campus picks, browser-local favourites and quick quantity changes. [Razorpay Test Mode](docs/test-payments.md) is disabled by default. [Cash codes and staff-reviewed UPI](docs/counter.md) are available. Pickup is planned. Track [issue #15](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/15) for acceptance evidence.
 
 Use JDK 21, Node 24, PostgreSQL 16 and a Bash shell. Create empty databases named `canteen` and `canteen_test` owned by a local login named `canteen`. Use a separate database for tests because they insert accounts. The Maven wrapper downloads Maven on first use. Windows users can use Git Bash or set the same variables in PowerShell and run `mvnw.cmd`.
 
@@ -24,7 +24,7 @@ read -rsp 'New administrator password ' ADMIN_PASSWORD && export ADMIN_PASSWORD
 SPRING_PROFILES_ACTIVE=demo sh mvnw spring-boot:run
 ```
 
-The API defaults to `jdbc:postgresql://localhost:5432/canteen`. Override with `DB_URL` and `DB_USER`. Check `http://localhost:8080/actuator/health` for UP. Flyway installs the schema and, with the demo profile, eight dishes once. Keep using the same profile on that database. Omit both admin variables after provisioning. Setup never resets an existing password or promotes an existing customer.
+The API defaults to `jdbc:postgresql://localhost:5432/canteen`. Override with `DB_URL` and `DB_USER`. Check `http://localhost:8080/actuator/health` for UP. Flyway installs the schema and, with the demo profile, 40 dishes once. Keep using the same profile on that database. Omit both admin variables after provisioning. Setup never resets an existing password or promotes an existing customer.
 
 ### Terminal 2 · Web
 

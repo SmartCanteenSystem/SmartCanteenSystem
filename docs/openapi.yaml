@@ -1,12 +1,124 @@
 openapi: 3.0.3
 info:
   title: Smart Canteen API
-  version: 0.0.150-rc.1
+  version: 0.0.165-rc.1
   description: All admin operations require an ADMIN bearer token. Prices are in INR.
     Error responses may be empty. Use the status code for recovery.
 security:
 - bearerAuth: []
 paths:
+  /api/payments/{order}/counter:
+    parameters:
+    - {in: path, name: order, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: Read the owner's latest attempt, or an empty list
+      responses:
+        '200':
+          description: At most one payment
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 1
+                items: {$ref: '#/components/schemas/CounterTicket'}
+    post:
+      summary: Choose cash or submit a 12-digit UPI reference as the owner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [method]
+              properties:
+                method: {type: string, enum: [UPI, CASH]}
+                reference: {type: string, pattern: '^[0-9]{12}$', description: Required for UPI and omitted for cash}
+      responses:
+        '204': {description: Submitted for review}
+        '400': {description: Invalid payment details}
+        '404': {description: Unknown order or wrong owner}
+        '409': {description: Method already selected or duplicate reference}
+  /api/payments/{id}/confirm-cash:
+    post:
+      summary: Confirm the owner's cash attempt using the staff-issued code
+      parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: {type: string, writeOnly: true, pattern: '^[0-9]{6}$'}
+      responses:
+        '204': {description: Settled}
+        '400': {description: Invalid or unavailable code}
+        '404': {description: Unknown attempt or wrong owner}
+        '409': {description: No longer eligible}
+  /api/counter:
+    get:
+      summary: Staff queue of pending counter payments
+      responses:
+        '200':
+          description: No codes or hashes
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/CounterTicket'}
+        '403': {description: Staff only}
+  /api/counter/{id}/review:
+    post:
+      summary: Staff review of UPI credit
+      parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [approved]
+              properties:
+                approved: {type: boolean}
+                creditMatched: {type: boolean, description: Must be true on approval}
+                reason: {type: string, maxLength: 160, description: Required on rejection}
+      responses:
+        '204': {description: Review recorded}
+        '400': {description: Missing review evidence}
+        '403': {description: Staff only}
+        '404': {description: Unknown UPI attempt}
+        '409': {description: Already reviewed}
+  /api/counter/{id}/issue:
+    post:
+      summary: Staff issue or replace a code after receiving cash
+      parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cashReceived]
+              properties:
+                cashReceived: {type: boolean, enum: [true]}
+      responses:
+        '200':
+          description: Tell the customer in person
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: {type: string}
+                  expiresAt: {type: string, format: date-time}
+        '403': {description: Staff only}
+        '404': {description: Unknown cash attempt}
+        '409': {description: Already verified}
+        '429': {description: Wait 60 seconds between issues}
   /api/payments/{id}/checkout:
     post:
       summary: Start or resume an owner-only INR test payment
@@ -749,6 +861,18 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    CounterTicket:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        orderId: {type: string, format: uuid}
+        method: {type: string, enum: [CASH, UPI, RAZORPAY]}
+        paise: {type: integer, format: int64}
+        reference: {type: string, nullable: true}
+        status: {type: string, enum: [PENDING, FAILED, VERIFIED, REFUNDED]}
+        reason: {type: string, nullable: true}
+        expiresAt: {type: string, format: date-time, nullable: true}
+        attempts: {type: integer}
     Signup:
       type: object
       additionalProperties: false
