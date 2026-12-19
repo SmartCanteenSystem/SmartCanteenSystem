@@ -15,6 +15,7 @@ export const stamp = (value) =>
   }) + " IST";
 export function totals(receipt) {
   return [
+    ...(receipt.summary?.coupon === "CAMPUS10" ? [["CAMPUS10", -10]] : []),
     ["Paid", receipt.paid],
     ["Refunded", receipt.refunded],
     ["Net paid", receipt.net],
@@ -83,7 +84,7 @@ export async function downloadReceipt(receipt) {
     row(line.quantity + " × " + rupees(line.unitPrice), "", 11);
     y += 8;
   }
-  if (y + 100 > 790) {
+  if (y + 140 > 790) {
     await close();
     page();
   }

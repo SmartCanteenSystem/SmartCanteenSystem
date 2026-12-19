@@ -46,7 +46,7 @@
   color: var(--green);
   background: color-mix(in srgb, var(--green) 12%, transparent);
 }
-.service-row button,
+.service-row > button,
 .next-break {
   margin-left: auto;
   flex: none;
@@ -107,11 +107,11 @@
     gap: 8px;
     flex-wrap: wrap;
   }
-  .service-row > div {
+  .service-row > div:nth-child(2) {
     flex: 1;
     min-width: 150px;
   }
-  .service-row button {
+  .service-row > button {
     padding: 8px;
     font-size: 12px;
   }

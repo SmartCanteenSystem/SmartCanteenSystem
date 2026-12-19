@@ -50,9 +50,11 @@ export function Activity({ token, orders, logout }) {
       }
     }
     load();
+    window.addEventListener("campus-refresh", load);
     const timer = setInterval(load, 12000);
     document.addEventListener("visibilitychange", load);
     return () => {
+      window.removeEventListener("campus-refresh", load);
       active = false;
       clearInterval(timer);
       document.removeEventListener("visibilitychange", load);

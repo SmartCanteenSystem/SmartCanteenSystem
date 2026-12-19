@@ -1,0 +1,230 @@
+.campus-hub,
+.campus-hub button,
+.hub-head,
+.stamp-card > div,
+.dish-rating,
+.coupon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.campus-hub {
+  margin-left: auto;
+}
+.campus-hub .reward-chip,
+.campus-hub .bell,
+.hub-head button,
+.coupon {
+  border-radius: 32px;
+  min-height: 39px;
+  padding: 9px 13px;
+  background: var(--tint);
+  font-size: 13px;
+  color: var(--ink);
+  font-weight: 700;
+}
+.reward-chip svg,
+.coupon svg {
+  color: var(--orange);
+}
+.campus-hub .bell {
+  position: relative;
+  background: var(--canvas);
+  padding: 10px;
+}
+.bell i {
+  position: absolute;
+  right: -5px;
+  top: -6px;
+  background: #cf4110;
+  color: white;
+  font-size: 11px;
+  font-style: normal;
+  min-width: 18px;
+  padding: 1px 4px;
+  border-radius: 20px;
+}
+:root dialog.campus-panel {
+  width: min(450px, 94vw);
+  border-radius: 28px;
+  padding: 21px;
+  background: var(--paper);
+  color: var(--ink);
+  max-height: 85dvh;
+  overflow: auto;
+}
+.hub-head {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.hub-head h2 {
+  font-size: 23px;
+  letter-spacing: -0.9px;
+}
+.hub-head h3,
+.stamp-card h3 {
+  font-weight: 700;
+}
+.hub-head button {
+  background: var(--canvas);
+  font-size: 12px;
+}
+.stamp-card {
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 106% 0, #af521e 0%, transparent 62%), #282320;
+  padding: 20px;
+  color: white;
+  margin: 15px 0 24px;
+}
+.stamp-card > div {
+  font-size: 13px;
+  color: #ffd2ad;
+  font-weight: 650;
+}
+.stamp-card h3 {
+  font-size: 22px;
+  letter-spacing: -0.7px;
+  margin-top: 10px;
+}
+.stamps {
+  margin: 14px 0;
+}
+.stamps span {
+  display: grid;
+  place-items: center;
+  border-radius: 100%;
+  width: 38px;
+  height: 38px;
+  border: 1px dashed #ffffff87;
+}
+.stamps .earned {
+  background: #ffb269;
+  color: #2d1905;
+  border: 0;
+}
+.stamps:after {
+  content: "";
+  flex: 1;
+  border-top: 1px dashed #ffffff5c;
+}
+.stamps svg {
+  order: 1;
+}
+.stamp-card p {
+  color: #fff3e7;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.campus-panel .notice {
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+}
+.notice i {
+  height: 8px;
+  width: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.notice i.unread {
+  background: var(--orange);
+}
+.notice svg,
+.coupon b {
+  margin-left: auto;
+}
+:root .notice small,
+:root .coupon small,
+.service-strip .service-row > div > small {
+  display: block;
+  font-weight: 450;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+.coupon {
+  width: 100%;
+  border-radius: 16px;
+  text-align: left;
+  margin-bottom: 16px;
+  padding: 14px;
+}
+.coupon[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--green) 13%, var(--paper));
+}
+.dish-rating {
+  flex-wrap: wrap;
+  gap: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.dish-rating button {
+  color: var(--orange);
+  padding: 9px;
+}
+@media (max-width: 760px) {
+  .service-row .next-break {
+    display: none;
+  }
+  .campus-hub {
+    gap: 5px;
+  }
+  .campus-hub .reward-chip {
+    padding: 8px 10px;
+    gap: 5px;
+  }
+  .service-strip:not(.staff-strip) .service-row > div:nth-child(2) {
+    min-width: 70px;
+  }
+  :root .service-strip:not(.staff-strip) .service-row > div > small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 370px) {
+  .service-strip:not(.staff-strip) .chef-icon {
+    display: none;
+  }
+}
+.discount-line {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+  color: var(--green);
+  padding: 10px 0;
+}
+:root .campus-panel .notice {
+  background: transparent;
+  border-radius: 0;
+  min-height: 62px;
+}
+:root .campus-panel .notice:hover {
+  background: var(--canvas);
+}
+:root .time-picker small {
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 450;
+}
+:root .campus-panel .notice b {
+  display: block;
+  font-size: 14px;
+}
+:root .campus-panel .notice small {
+  font-size: 11px;
+  margin-top: 3px;
+}
+.service-row .campus-hub {
+  margin-left: auto;
+}
+.service-row .next-break {
+  margin-left: auto;
+}
+@media (min-width: 761px) {
+  .next-break + .campus-hub {
+    margin-left: 6px;
+  }
+}

@@ -43,7 +43,7 @@ function Paper({ bill }) {
         {totals(bill).map(([label, value]) => (
           <div key={label}>
             <span>{label}</span>
-            <b>{formatPrice(value)}</b>
+            <b>{value < 0 ? "−" + formatPrice(-value) : formatPrice(value)}</b>
           </div>
         ))}
       </div>
@@ -52,25 +52,28 @@ function Paper({ bill }) {
   );
 }
 export function Receipt({ order, token, logout }) {
-  const dialog = useRef(null);
+  const dialog = useRef(null),
+    sequence = useRef(0);
   const [bill, set] = useState(null),
     [busy, wait] = useState(false),
     [error, report] = useState("");
   const { id, paymentStatus, refundStatus, status } = order.summary;
   async function open() {
+    const ticket = ++sequence.current;
     wait(true);
     report("");
     try {
       const b = await request("orders/" + id + "/receipt", token);
-      if (dialog.current) {
+      if (ticket === sequence.current && dialog.current) {
         set(b);
         if (!dialog.current.open) dialog.current.showModal();
       }
     } catch (e) {
+      if (ticket !== sequence.current) return;
       if (e.status === 401) logout(e.message);
       else report("Receipt unavailable. Reopen to try again.");
     } finally {
-      wait(false);
+      if (ticket === sequence.current) wait(false);
     }
   }
   useEffect(() => {
@@ -101,6 +104,8 @@ export function Receipt({ order, token, logout }) {
         ref={dialog}
         aria-label="Digital receipt"
         onClose={() => {
+          sequence.current++;
+          wait(false);
           set(null);
           report("");
         }}

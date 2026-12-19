@@ -214,8 +214,11 @@ try {
   assert.match(reference, /^[0-9a-f-]{36}$/);
   await student.reload();
   await signIn(student, email, password);
-  await click(student, "My orders");
-  await student.getByText("#" + reference.slice(0, 8), { exact: true }).click();
+  await click(student, "Notifications");
+  await student
+    .locator(".notice")
+    .filter({ hasText: reference.slice(0, 8) })
+    .click();
   await student.getByText(reference, { exact: true }).waitFor();
   await student.getByText("Total ₹55", { exact: true }).waitFor();
   await click(modal(student), "Close");
