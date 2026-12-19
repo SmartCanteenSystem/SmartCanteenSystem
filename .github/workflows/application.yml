@@ -95,8 +95,8 @@ jobs:
     needs: [backend, frontend, smoke]
     if: >-
       github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-      github.event.before == '0f84b99df3d72b9f8b9e0918cf4fc895b583992a' &&
-      startsWith(github.event.head_commit.message, 'Release v0.0.120 ')
+      github.event.before == '003e73e0b93949850172126180c07b778b6b6434' &&
+      startsWith(github.event.head_commit.message, 'Release v0.0.135 ')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -111,6 +111,13 @@ jobs:
             if ! gh api "$api/ref/tags/$name" --silent 2>/dev/null; then
               gh api --method POST "$api/refs" -f ref="refs/tags/$name" -f sha="$sha" --silent
             fi
-            test "$(gh api "$api/ref/tags/$name" --jq .object.sha)" = "$sha"
+            for delay in 1 2 4 8 16; do
+              if actual=$(gh api "$api/ref/tags/$name" --jq .object.sha); then
+                test "$actual" = "$sha" || return 1
+                return 0
+              fi
+              sleep "$delay"
+            done
+            return 1
           }
-          tag_commit v0.0.120 "$GITHUB_SHA"
+          tag_commit v0.0.135 "$GITHUB_SHA"

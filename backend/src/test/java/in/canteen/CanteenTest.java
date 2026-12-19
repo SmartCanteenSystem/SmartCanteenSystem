@@ -20,12 +20,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @AutoConfigureMockMvc(print = org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint.NONE)
 class CanteenTest {
     static final String password = UUID.randomUUID().toString();
+    static final String staffEmail = UUID.randomUUID()+"@example.test";
     static final String admin = UUID.randomUUID()+"@example.test";
 
     @DynamicPropertySource
     static void settings(DynamicPropertyRegistry registry) {
         registry.add("FRONTEND_ORIGIN", () -> "https://menu.example.test");
         registry.add("JWT_SECRET", () -> password);
+        registry.add("STAFF_EMAIL", () -> staffEmail);
+        registry.add("STAFF_PASSWORD", () -> password);
         registry.add("ADMIN_EMAIL", () -> admin);
         registry.add("ADMIN_PASSWORD", () -> password);
     }
@@ -247,5 +250,61 @@ class CanteenTest {
         call("DELETE",path,manager,null,204,3);
         call("DELETE","admin/categories/"+category,manager,null,204,0);
         assertEquals(order,call("GET","orders/"+id,login(email),null,200));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings={"RAZORPAY","UPI","CASH"})
+    void kitchenRequiresVerifiedPayment(String method) throws Exception {
+        var email = UUID.randomUUID()+"@example.test";
+        call("POST","register",null,Map.of("email",email,"password",password,"role","STUDENT"),201);
+        String customer = login(email), staff = login(staffEmail);
+        var owner = db.queryForObject("select id from users where email=?",Long.class,email);
+        UUID id = UUID.randomUUID();
+        db.update("""
+            insert into orders(id,user_id,request_id,review_id,total,payment_method)
+            values (?,?,?,?,?,?)
+            """,id,owner,UUID.randomUUID(),"0".repeat(64),60,method);
+        db.update("""
+            insert into order_items(order_id,name,unit_price,quantity)
+            values (?,'Chai',10,2),(?,'Poha',40,1)
+            """,id,id);
+        db.update("insert into order_status_history(order_id,status,actor_id) values (?,'AWAITING_PAYMENT',?)",id,owner);
+        String command="kitchen/"+id+"/advance";
+        var accept = Map.of("expected","PAID");
+        var prepare = Map.of("expected","ACCEPTED");
+        call("GET","kitchen",customer,null,403);
+        call("POST",command,customer,accept,403);
+        call("GET","kitchen",login(admin),null,403);
+        call("GET","orders/"+id,staff,null,403);
+        for (String payment : List.of("PENDING","FAILED")) {
+            db.update("update orders set payment_status=? where id=?",payment,id);
+            assertFalse(call("GET","kitchen",staff,null,200).toString().contains(id.toString()));
+            call("POST",command,staff,accept,409);
+            call("POST",command,staff,prepare,409);
+        }
+        // Synthetic payment fixture only. No customer or kitchen endpoint can set this.
+        db.update("update orders set status='PAID',payment_status='VERIFIED' where id=?",id);
+        db.update("insert into order_status_history(order_id,status,actor_id) values (?,'PAID',?)",id,owner);
+        var queue = call("GET","kitchen?status=PAID",staff,null,200);
+        var ticket = queue.findParents("id").stream().filter(n->n.get("id").asText().equals(id.toString())).findFirst().orElseThrow();
+        assertEquals(2,ticket.get("lines").size());
+        assertEquals(2,ticket.at("/lines/0/quantity").asInt());
+        assertFalse(ticket.has("userId"));
+        call("POST",command,staff,prepare,409);
+        try (var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            java.util.concurrent.Callable<Integer> task = () -> mvc.perform(post("/api/"+command)
+                .header("Authorization","Bearer "+staff).contentType("application/json")
+                .content(json.writeValueAsBytes(accept))).andReturn().getResponse().getStatus();
+            var first=pool.submit(task);
+            var second=pool.submit(task);
+            assertEquals(Set.of(204,409),Set.of(first.get(),second.get()));
+        }
+        call("POST",command,staff,prepare,204);
+        call("POST",command,staff,Map.of("expected","PREPARING"),204);
+        assertFalse(call("GET","kitchen",staff,null,200).toString().contains(id.toString()));
+        var order = call("GET","orders/"+id,customer,null,200);
+        assertEquals("READY",order.at("/summary/status").asText());
+        assertEquals(List.of("AWAITING_PAYMENT","PAID","ACCEPTED","PREPARING","READY"),
+            order.get("history").findValuesAsText("status"));
     }
 }

@@ -19,7 +19,8 @@ class Checkout {
     record Review(Cart cart, String reviewId) {}
     record Line(String name, BigDecimal unitPrice, int quantity) {}
     record Summary(UUID id, BigDecimal total, String status, String paymentStatus, Instant createdAt) {}
-    record Order(Summary summary, List<Line> lines) {}
+    record Milestone(String status, Instant at) {}
+    record Order(Summary summary, List<Line> lines, List<Milestone> history) {}
     private record Prior(UUID id, String reviewId) {}
     private final CartService carts;
     private final JdbcTemplate db;
@@ -89,6 +90,9 @@ class Checkout {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         var lines = db.query("select name,unit_price,quantity from order_items where order_id=? order by id",
             (rs,n) -> new Line(rs.getString(1),rs.getBigDecimal(2),rs.getInt(3)),id);
-        return new Order(summary,lines);
+        var history = db.query("""
+            select status,changed_at from order_status_history where order_id=? order by id
+            """,(rs,n) -> new Milestone(rs.getString(1),rs.getTimestamp(2).toInstant()),id);
+        return new Order(summary,lines,history);
     }
 }

@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 : "${DB_PASSWORD:?Set DB_PASSWORD}"
 [[ "${SMOKE_TEST_DB:-}" == yes ]] || { echo "Set SMOKE_TEST_DB=yes for a disposable database"; exit 1; }
 export SPRING_PROFILES_ACTIVE=demo FRONTEND_ORIGIN=http://127.0.0.1:5173
+export STAFF_EMAIL="staff-$(openssl rand -hex 8)@example.test" STAFF_PASSWORD="$(openssl rand -hex 24)"
 export ADMIN_EMAIL="smoke-$(openssl rand -hex 8)@example.test"
 export ADMIN_PASSWORD="$(openssl rand -hex 24)" JWT_SECRET="$(openssl rand -hex 32)"
 logs=$(mktemp -d)

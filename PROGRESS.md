@@ -31,7 +31,11 @@ See [CHANGELOG.md](CHANGELOG.md) for what each version delivered.
 
 ## Checkout
 
-[Issue #22](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/22) covers checkout through v0.0.120. Ten backend tests and Chromium passed locally. Check the issue for release evidence before the paid kitchen queue milestone.
+[Issue #22](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/22) covers checkout through v0.0.120. Ten backend tests and Chromium passed locally. The v0.0.120 tag resolved to `003e73e0b93949850172126180c07b778b6b6434` from PR #25. [Checkout checks](https://github.com/SmartCanteenSystem/SmartCanteenSystem/actions/runs/50364856563).
+
+## Kitchen and tracking
+
+[Issue #24](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/24) covers the v0.0.121–135 kitchen increment. Thirteen backend tests include method-specific fixtures, staff restrictions, transition races and owner tracking. The Chromium smoke test confirms the unpaid order stays outside the staff queue. No provider verification is simulated in the application API.
 
 | Pending decision | When to resolve it |
 | --- | --- |

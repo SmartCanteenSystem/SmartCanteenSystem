@@ -1,6 +1,10 @@
 # Changelog
 
-## v0.0.120 checkout candidate
+## v0.0.135 kitchen candidate
+
+[Issue #24](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/24) adds private staff access, verified kitchen stages and owner-only order timelines.
+
+## v0.0.120 checkout
 
 [Issue #22](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/22) adds reviewed checkout, deduplicated placement, historical line prices and customer order details.
 

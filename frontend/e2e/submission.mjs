@@ -162,6 +162,19 @@ try {
   console.log("Order reference, pending payment and reload passed");
   await click(student, "Sign out");
   await student.getByRole("button", { name: "Sign in", exact: true }).waitFor();
+  const staff = await page(true);
+  await staff.getByLabel("Email").fill(process.env.STAFF_EMAIL);
+  await staff.getByLabel("Password").fill(process.env.STAFF_PASSWORD);
+  await click(staff, "Sign in");
+  await staff.getByText("No orders in this queue.").waitFor();
+  assert.equal(await staff.getByText("#" + reference.slice(0, 8)).count(), 0);
+  assert.equal(
+    await staff.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    true,
+  );
+  console.log("Private staff login and pending order exclusion passed");
   assert.deepEqual(errors, []);
   console.log("Simulated expiry, sign-in recovery and sign-out passed");
 } finally {

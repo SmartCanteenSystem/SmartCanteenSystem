@@ -1,3 +1,4 @@
+import Kitchen from "./Kitchen";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import Auth from "./Auth";
@@ -303,7 +304,9 @@ function App() {
         </div>
         {session && <button onClick={() => logout()}>Sign out</button>}
       </header>
-      {session ? (
+      {session?.user.role === "STAFF" ? (
+        <Kitchen session={session} logout={logout} />
+      ) : session ? (
         <Menu session={session} logout={logout} />
       ) : (
         <Auth notice={notice} onLogin={setSession} />
