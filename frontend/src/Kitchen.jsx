@@ -1,3 +1,4 @@
+import { Refunds } from "./OrderCare";
 import { Counter } from "./Counter";
 import React, { useEffect, useState, useRef } from "react";
 import { request } from "./api";
@@ -14,6 +15,32 @@ export default function Kitchen({ session, logout }) {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState("");
+  const [revision, bump] = useState(0);
+  async function cancel(ticket) {
+    if (
+      !window.confirm(
+        "Cancel paid order #" +
+          ticket.id.slice(0, 8) +
+          "? This removes the ticket and creates a full refund due. Money is returned separately.",
+      )
+    )
+      return;
+    setBusy(true);
+    try {
+      await request("kitchen/" + ticket.id + "/cancel", session.token, "POST");
+      bump((v) => v + 1);
+      setNotice("Order cancelled. Open Refunds to complete the return.");
+    } catch (e) {
+      if (e.status === 401) logout(e.message);
+      else
+        setNotice(
+          "Cancellation could not be confirmed. Check the kitchen and refund queues.",
+        );
+    } finally {
+      await load();
+      setBusy(false);
+    }
+  }
   const seq = useRef(0);
   async function load() {
     const id = ++seq.current;
@@ -79,6 +106,7 @@ export default function Kitchen({ session, logout }) {
         <button onClick={load}>Refresh queue</button>
       </div>
       <Counter {...{ session, logout, load }} />
+      <Refunds token={session.token} logout={logout} revision={revision} />
       <div className="tools mb-6">
         {["", ...Object.keys(stages)].map((stage) => (
           <button
@@ -135,6 +163,15 @@ export default function Kitchen({ session, logout }) {
               >
                 {stages[ticket.status][1]}
               </button>
+              {ticket.status !== "PREPARING" && (
+                <button
+                  className="danger mt-2"
+                  disabled={busy || !!error}
+                  onClick={() => cancel(ticket)}
+                >
+                  Cancel &amp; refund
+                </button>
+              )}
             </article>
           ))}
         </section>
