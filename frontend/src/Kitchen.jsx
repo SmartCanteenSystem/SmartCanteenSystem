@@ -1,3 +1,4 @@
+import { Counter } from "./Counter";
 import React, { useEffect, useState, useRef } from "react";
 import { request } from "./api";
 
@@ -77,6 +78,7 @@ export default function Kitchen({ session, logout }) {
         </h1>
         <button onClick={load}>Refresh queue</button>
       </div>
+      <Counter {...{ session, logout, load }} />
       <div className="tools mb-6">
         {["", ...Object.keys(stages)].map((stage) => (
           <button

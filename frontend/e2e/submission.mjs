@@ -200,6 +200,24 @@ try {
     true,
   );
   console.log("Private staff login and pending order exclusion passed");
+  await signIn(student, email, password);
+  await click(student, "My orders");
+  await student.getByText("#" + reference.slice(0, 8), { exact: true }).click();
+  await click(student, "Pay at counter");
+  await student.getByLabel("Counter code").waitFor();
+  await staff.locator("summary").click();
+  await click(staff, "Refresh payments");
+  await staff.getByLabel("I received the full cash amount.").check();
+  await click(staff, "Issue cash code");
+  const code = await staff.locator(".otp").innerText();
+  await student.getByLabel("Counter code").fill(code);
+  await click(student, "Confirm cash payment");
+  await student.getByText("PAID", { exact: true }).first().waitFor();
+  await click(staff, "Refresh queue");
+  await staff
+    .getByRole("heading", { name: "#" + reference.slice(0, 8), exact: true })
+    .waitFor();
+  console.log("Staff receipt and customer OTP admission passed");
   assert.deepEqual(errors, []);
   console.log("Simulated expiry, sign-in recovery and sign-out passed");
 } finally {
