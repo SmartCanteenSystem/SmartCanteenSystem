@@ -1,3 +1,4 @@
+import { History, Care } from "./OrderCare";
 import { PaymentChoice } from "./Counter";
 import { payInTestMode } from "./checkout";
 import { ReceiptText } from "lucide-react";
@@ -5,7 +6,7 @@ import React, { useRef, useState, useEffect } from "react";
 import { formatPrice } from "./menu";
 import { request } from "./api";
 
-export function Orders({ state, review = false, closeCart }) {
+export function Orders({ state, review = false, closeCart, openCart }) {
   const { token, logout, refresh, cart } = state;
   const ref = useRef(null);
   const [screen, setScreen] = useState(null),
@@ -33,14 +34,22 @@ export function Orders({ state, review = false, closeCart }) {
       setBusy(false);
     }
   }
-  async function recent() {
-    setScreen({ list: await request("orders", token) });
+  async function recent(refunds = false, existing = []) {
+    const next = await request(
+      "orders?offset=" + existing.length + "&refunds=" + refunds,
+      token,
+    );
+    const list = Array.from(
+      new Map([...existing, ...next].map((row) => [row.id, row])).values(),
+    );
+    setScreen({ list, refunds, more: next.length === 10 });
   }
-  function start() {
+  React.useImperativeHandle(review ? null : state.orders, () => start);
+  function start(refunds = false) {
     setScreen(null);
     ref.current.showModal();
     run(async () => {
-      if (!review) return recent();
+      if (!review) return recent(refunds);
       const data = await request("orders/review", token);
       if (!data.cart.ready) {
         setScreen({ changed: true });
@@ -69,8 +78,7 @@ export function Orders({ state, review = false, closeCart }) {
   const [trackingError, report] = useState(false);
   useEffect(() => {
     report(false);
-    if (busy || !trackingId || ["CANCELLED", "COLLECTED"].includes(stage))
-      return;
+    if (busy || !trackingId || stage === "COLLECTED") return;
     let active = true,
       running = false;
     const timer = setInterval(async () => {
@@ -126,7 +134,9 @@ export function Orders({ state, review = false, closeCart }) {
       ? "Review your cart"
       : review
         ? "Review order"
-        : "My orders";
+        : screen?.refunds
+          ? "My refunds"
+          : "My orders";
   return (
     <>
       <button
@@ -134,7 +144,7 @@ export function Orders({ state, review = false, closeCart }) {
         className={review ? "primary mt-4 w-full" : "orders-trigger"}
         aria-label={review ? "Review order" : "My orders"}
         disabled={review && (!cart?.ready || state.busy || !!state.error)}
-        onClick={start}
+        onClick={() => start(false)}
       >
         {review ? (
           "Review order"
@@ -196,32 +206,16 @@ export function Orders({ state, review = false, closeCart }) {
           </>
         )}
         {screen?.list && (
-          <>
-            <p className="mt-3">
-              {screen.list.length ? "Latest 10 orders" : "No orders yet."}
-            </p>
-            {screen.list.map((item) => (
-              <button
-                className="w-full mt-3 text-left"
-                key={item.id}
-                disabled={busy}
-                onClick={() =>
-                  run(async () =>
-                    setScreen({
-                      order: await request("orders/" + item.id, token),
-                    }),
-                  )
-                }
-              >
-                <div className="flex justify-between">
-                  <span>#{item.id.slice(0, 8)}</span>
-                  <strong>{formatPrice(item.total)}</strong>
-                </div>
-                {item.status.replaceAll("_", " ")} ·{" "}
-                {new Date(item.createdAt).toLocaleString("en-IN")}
-              </button>
-            ))}
-          </>
+          <History
+            screen={screen}
+            busy={busy}
+            more={() => run(() => recent(screen.refunds, screen.list))}
+            open={(id) =>
+              run(async () =>
+                setScreen({ order: await request("orders/" + id, token) }),
+              )
+            }
+          />
         )}
         {order && (
           <section className="mt-5">
@@ -233,12 +227,13 @@ export function Orders({ state, review = false, closeCart }) {
                   ? "Awaiting payment"
                   : order.summary.status.replaceAll("_", " ")}
               </strong>
-              {order.summary.paymentStatus === "PENDING" && (
-                <p>
-                  Waiting for verification before sending this order to the
-                  kitchen.
-                </p>
-              )}
+              {stage === "AWAITING_PAYMENT" &&
+                order.summary.paymentStatus === "PENDING" && (
+                  <p>
+                    Waiting for verification before sending this order to the
+                    kitchen.
+                  </p>
+                )}
             </div>
             {stage === "AWAITING_PAYMENT" && (
               <PaymentChoice
@@ -288,6 +283,21 @@ export function Orders({ state, review = false, closeCart }) {
               </p>
             ))}
             <strong>Total {formatPrice(order.summary.total)}</strong>
+            <Care
+              key={trackingId}
+              order={order}
+              state={state}
+              busy={busy}
+              onUpdate={async () =>
+                setScreen({
+                  order: await request("orders/" + trackingId, token),
+                })
+              }
+              onCart={() => {
+                close();
+                openCart();
+              }}
+            />
             {!review && (
               <button className="block mt-5" onClick={() => run(recent)}>
                 All recent orders

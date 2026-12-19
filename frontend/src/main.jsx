@@ -11,6 +11,8 @@ import "@fontsource-variable/dm-sans/index.css";
 import { Top, Featured, SearchBox, Filters, FoodCard } from "./Storefront";
 import "./style.css";
 import "./board.css";
+import "./island.css";
+import { Dock, Shortcuts } from "./Discover";
 
 function Menu({ session, logout }) {
   const [categories, setCategories] = useState([]),
@@ -99,10 +101,48 @@ function Menu({ session, logout }) {
       localStorage.setItem(storageKey, JSON.stringify(next));
     } catch {}
   }
+  const [price, setPrice] = useState(0),
+    [veg, setVeg] = useState(false),
+    [sort, setSort] = useState("");
+  const orders = useRef(null),
+    profile = useRef(null);
   const results = filterMenu(items, q, category, status).filter(
-    (item) => !onlySaved || saved.includes(item.id),
+    (item) =>
+      (!onlySaved || saved.includes(item.id)) &&
+      (!price || item.price <= price) &&
+      (!veg || item.vegetarian),
   );
-  const active = !!(q || category || status || onlySaved);
+  if (sort)
+    results.sort((a, b) =>
+      sort === "az"
+        ? a.name.localeCompare(b.name)
+        : sort === "asc"
+          ? a.price - b.price
+          : b.price - a.price,
+    );
+  const active = !!(
+    q ||
+    category ||
+    status ||
+    onlySaved ||
+    price ||
+    veg ||
+    sort
+  );
+  function go(saved) {
+    clear();
+    showSaved(saved);
+    window.scrollTo({ top: 0 });
+  }
+  const account = {
+    user: session.user,
+    profile,
+    logout,
+    orders,
+    saved: saved.length,
+    showSaved: () => go(true),
+  };
+  basket.orders = orders;
   const [toast, notify] = useState("");
   useEffect(() => {
     notify(basket.message);
@@ -110,6 +150,9 @@ function Menu({ session, logout }) {
     return () => clearTimeout(timer);
   }, [basket.cart?.version, basket.message]);
   function clear() {
+    setPrice(0);
+    setSort("");
+    setVeg(false);
     showSaved(false);
     search("");
     select("");
@@ -117,11 +160,13 @@ function Menu({ session, logout }) {
   }
   return (
     <>
-      <Top logout={logout} basket={basket}>
+      <Top logout={logout} basket={basket} account={account}>
         <SearchBox
           q={q}
           onSearch={(value) => {
             search(value);
+            if (window.scrollY > 160)
+              window.scrollTo({ top: 0, behavior: "instant" });
           }}
         />
       </Top>
@@ -177,6 +222,11 @@ function Menu({ session, logout }) {
           </div>
         )}
         <Filters
+          quick={
+            !admin && (
+              <Shortcuts {...{ price, setPrice, veg, setVeg, sort, setSort }} />
+            )
+          }
           {...{ categories, category, status, onlySaved }}
           onCategory={(v) => {
             select(v);
@@ -277,6 +327,15 @@ function Menu({ session, logout }) {
           />
         )}
       </main>
+      {basket.enabled && (
+        <Dock
+          home={() => go(false)}
+          saved={onlySaved}
+          showSaved={() => go(true)}
+          orders={orders}
+          profile={profile}
+        />
+      )}
     </>
   );
 }

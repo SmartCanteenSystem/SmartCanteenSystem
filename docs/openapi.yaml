@@ -1,12 +1,120 @@
 openapi: 3.0.3
 info:
   title: Smart Canteen API
-  version: 0.0.165-rc.1
+  version: 0.0.180-rc.1
   description: All admin operations require an ADMIN bearer token. Prices are in INR.
     Error responses may be empty. Use the status code for recovery.
 security:
 - bearerAuth: []
 paths:
+  /api/orders/{id}/care:
+    get:
+      summary: Owner cancellation eligibility and refund details
+      parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Available actions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  allowed: {type: boolean}
+                  reason: {type: string}
+                  refund:
+                    nullable: true
+                    allOf:
+                    - {$ref: '#/components/schemas/Refund'}
+        '404': {description: Unknown order or wrong owner}
+  /api/orders/{id}/cancel:
+    post:
+      summary: Owner cancels before initiating a payment
+      parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204': {description: Cancelled or already cancelled}
+        '404': {description: Unknown order or wrong owner}
+        '409': {description: Not eligible}
+  /api/orders/{id}/reorder:
+    post:
+      summary: Add purchased quantities to the current cart atomically
+      parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cartVersion]
+              properties:
+                cartVersion: {type: integer, format: int64, minimum: 0}
+      responses:
+        '204': {description: Added to cart}
+        '404': {description: Unknown order or wrong owner}
+        '409': {description: Dish unavailable or quantity limit reached}
+        '412': {description: Cart changed}
+  /api/kitchen/{order}/cancel:
+    post:
+      summary: Staff cancel a verified order before preparation
+      parameters:
+      - {in: path, name: order, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204': {description: Cancelled with a single refund obligation or already cancelled}
+        '403': {description: Staff only}
+        '409': {description: Not eligible}
+  /api/kitchen/refunds:
+    get:
+      summary: Staff queue of open refunds
+      responses:
+        '200':
+          description: Outstanding refunds
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Refund'}
+        '403': {description: Staff only}
+  /api/kitchen/refunds/{id}/record:
+    post:
+      summary: Staff record completed cash or UPI return
+      parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [returned, reference]
+              properties:
+                returned: {type: boolean, enum: [true]}
+                reference: {type: string, minLength: 3, maxLength: 40}
+      responses:
+        '204': {description: Evidence recorded}
+        '400': {description: Invalid evidence}
+        '403': {description: Staff only}
+        '409': {description: Already settled or evidence conflict}
+  /api/kitchen/refunds/{id}/gateway:
+    post:
+      summary: Staff submit once or reconcile Razorpay Test Mode refund
+      parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reference: {type: string, pattern: '^rfnd_[A-Za-z0-9]{1,59}$'}
+      responses:
+        '204': {description: Refresh queue for current outcome}
+        '403': {description: Staff only}
+        '409': {description: Wrong method or unresolved previous submission}
+        '502': {description: Provider unavailable or facts do not match}
+        '503': {description: Test Mode disabled}
   /api/payments/{order}/counter:
     parameters:
     - {in: path, name: order, required: true, schema: {type: string, format: uuid}}
@@ -759,7 +867,10 @@ paths:
             schema:
               $ref: '#/components/schemas/PlaceOrder'
     get:
-      summary: List the latest ten orders
+      summary: List ten owned orders per page
+      parameters:
+      - {in: query, name: offset, schema: {type: integer, minimum: 0, default: 0}}
+      - {in: query, name: refunds, schema: {type: boolean, default: false}}
       tags:
       - Customer orders
       responses:
@@ -861,6 +972,17 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    Refund:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        orderId: {type: string, format: uuid}
+        method: {type: string, enum: [UPI, CASH, RAZORPAY]}
+        paise: {type: integer, minimum: 1}
+        status: {type: string, enum: [DUE, SUBMITTED, PENDING, FAILED, PROCESSED]}
+        evidence: {type: string, nullable: true}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
     CounterTicket:
       type: object
       properties:
@@ -991,6 +1113,7 @@ components:
       - price
       - available
       properties:
+        vegetarian: {type: boolean, default: false}
         name:
           type: string
           minLength: 1
@@ -1021,6 +1144,7 @@ components:
       - price
       - available
       properties:
+        vegetarian: {type: boolean, default: false}
         id:
           type: integer
           format: int64
@@ -1190,6 +1314,10 @@ components:
       - paymentStatus
       - createdAt
       properties:
+        method: {type: string, nullable: true}
+        firstDish: {type: string, nullable: true}
+        quantity: {type: integer}
+        refundStatus: {type: string, nullable: true}
         id:
           type: string
           format: uuid

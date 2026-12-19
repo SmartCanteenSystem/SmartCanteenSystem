@@ -1,0 +1,738 @@
+:root {
+  --canvas: #f5f5f7;
+  --paper: #fff;
+  --sub: #65656d;
+  --glass: rgba(255, 255, 255, 0.84);
+  --ink: #1d1d20;
+  --line: #0000000d;
+  --muted: var(--sub);
+  --orange: #ed4e16;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family:
+    -apple-system, BlinkMacSystemFont, "DM Sans Variable", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+:root[data-theme="dark"] {
+  --canvas: #101012;
+  --paper: #202023;
+  --sub: #bcbcc3;
+  --glass: #202023d9;
+  --surface: var(--paper);
+  --ink: #f5f5f7;
+  --orange: #ff925e;
+  background: var(--canvas);
+}
+:root .site-head,
+:root .dock {
+  background: var(--glass);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+}
+.site-head {
+  border-bottom: 1px solid var(--line);
+}
+.site-head .inner {
+  min-height: 74px;
+}
+.inner .brand {
+  letter-spacing: -1.1px;
+  font-weight: 800;
+}
+.inner .logo {
+  border-radius: 13px;
+  background: linear-gradient(135deg, #ff8a44, #f0440b);
+  color: white;
+  box-shadow: 0 5px 12px #ff662325;
+}
+.inner .location {
+  color: var(--sub);
+  font-size: 14px;
+}
+.inner .searchbox {
+  border-radius: 30px;
+  max-width: 500px;
+  position: relative;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+}
+.inner .searchbox input {
+  font-size: 15px;
+}
+:root .mic {
+  padding: 5px;
+  background: none;
+  border: none;
+  color: var(--orange);
+}
+.mic[aria-pressed="true"] {
+  outline: 2px solid var(--orange);
+}
+.voice-error {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 3;
+}
+.inner .actions > button {
+  border-radius: 30px;
+}
+:root .actions > .avatar,
+.person > span {
+  background: linear-gradient(145deg, #ffd7b3, #ffad83);
+  color: #6c2910;
+  font-weight: 800;
+  border: 1px solid #ffffff61;
+  border-radius: 50%;
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 17px;
+}
+:root .actions > .cart-trigger,
+:root .reorder {
+  background: var(--ink);
+  color: var(--canvas);
+  border: none;
+}
+:root .cart-trigger b {
+  background: #f65a20;
+  color: white;
+}
+:root .actions > .orders-trigger {
+  background: none;
+}
+main.menu-page {
+  padding-top: 24px;
+  padding-bottom: 104px;
+}
+:root .feature {
+  min-height: 275px;
+  border-radius: 32px;
+  color: white;
+  background: linear-gradient(115deg, #251410, #49200e);
+  box-shadow: 0 12px 28px #4525080c;
+}
+.feature .feature-image {
+  width: 69%;
+  mask-image: linear-gradient(to right, transparent, black 46%);
+}
+.feature .feature-image:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #34160988, transparent 72%),
+    linear-gradient(0deg, #17080045, transparent 32%);
+}
+.feature .feature-text {
+  padding: 34px 0 34px 4.3%;
+  width: 58%;
+}
+:root .feature .feature-tag {
+  display: inline-flex;
+  width: fit-content;
+  letter-spacing: 0.07em;
+  font-size: 0.72rem;
+  background: #ffffff1c;
+  border: 1px solid #ffffff29;
+  color: #fff5e5;
+  padding: 6px 11px;
+  border-radius: 26px;
+  backdrop-filter: blur(14px);
+}
+.feature .feature-tag svg {
+  color: #ffad71;
+}
+.feature .feature-text h1 {
+  font-size: clamp(36px, 4.6vw, 69px);
+  letter-spacing: -0.058em;
+  line-height: 1.03;
+  font-weight: 800;
+  margin: 14px 0 8px;
+}
+:root .feature p {
+  color: #ffe8d8;
+  letter-spacing: -0.012em;
+}
+:root .feature .hero-actions > button {
+  background: white;
+  color: #201613;
+  border-radius: 28px;
+  box-shadow: none;
+  padding: 12px 20px;
+}
+:root .feature .arrows button {
+  border: 1px solid #ffffff52;
+  background: #17120a50;
+  color: white;
+  backdrop-filter: blur(18px);
+}
+:root .feature .pages button {
+  background: #fff7;
+}
+:root .feature .pages button[aria-pressed="true"] {
+  background: white;
+}
+.menu-page .menu-heading {
+  margin: 28px 0 14px;
+  gap: 9px;
+}
+.menu-heading h2 {
+  letter-spacing: -0.05em;
+  font-weight: 800;
+}
+.menu-heading > span {
+  border-radius: 20px;
+  background: var(--paper);
+  padding: 5px 10px;
+  font-size: 13px;
+}
+.shortcuts,
+.shortcuts button,
+.shortcuts label,
+.dock,
+.dock button,
+.sheet-head,
+.person,
+.account-links button,
+.account-links summary,
+.signout,
+.reorder {
+  display: flex;
+  align-items: center;
+}
+.shortcuts {
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 10px;
+}
+:root .shortcuts :is(button, label),
+:root .chips button,
+:root .filter-options button,
+:root .picker {
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 24px;
+  gap: 7px;
+  padding: 9px 14px;
+  min-height: 39px;
+  font-size: 14px;
+  border: 1px solid var(--line);
+  font-weight: 600;
+}
+.shortcuts label select {
+  margin: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: inherit;
+  min-height: 0;
+  width: auto;
+}
+.shortcuts button:first-child svg {
+  color: var(--green);
+}
+:root .shortcuts [aria-pressed="true"]:first-child {
+  background: #18774d;
+  color: white;
+}
+:root .shortcuts [aria-pressed="true"]:first-child svg {
+  color: white;
+}
+:root .chips [aria-pressed="true"],
+:root .shortcuts [aria-pressed="true"],
+:root .filter-options [aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--canvas);
+}
+:root .filterbar {
+  background: none;
+  margin-bottom: 18px;
+}
+:root .filter-options button {
+  padding: 10px;
+}
+:root .picker {
+  padding: 0 12px;
+}
+:root .picker select {
+  padding: 7px 0;
+  background: none;
+}
+:root .dish {
+  background: var(--paper);
+  box-shadow: 0 4px 17px #10102006;
+  border: 0;
+  border-radius: 24px;
+}
+:root .dish .save-button {
+  background: #ffffffdd;
+  color: #292529;
+  backdrop-filter: blur(12px);
+  border: 0;
+}
+:root .dish .save-button[aria-pressed="true"] {
+  color: #e53419;
+}
+:root .dish h3 {
+  letter-spacing: -0.034em;
+}
+:root .dish .add-dish {
+  background: var(--canvas);
+  color: var(--orange);
+  border: none;
+  border-radius: 26px;
+}
+:root .dish .stepper {
+  border-radius: 25px;
+}
+:root .dish .dish-meta {
+  font-size: 12px;
+}
+:root .dish .dish-meta b {
+  font-size: 11px;
+}
+.dock {
+  display: none;
+}
+:root dialog {
+  border-radius: 28px;
+  background: var(--paper);
+  box-shadow: 0 26px 70px #10101433;
+}
+dialog::backdrop {
+  backdrop-filter: blur(14px);
+}
+dialog .break-all {
+  font-size: 13px;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+dialog h2 {
+  letter-spacing: -0.05em;
+}
+.sheet-head {
+  justify-content: space-between;
+}
+.sheet-head button,
+.person button {
+  padding: 9px;
+  border-radius: 50%;
+}
+.person {
+  gap: 12px;
+  margin: 20px 0;
+  padding: 20px 16px;
+  border-radius: 22px;
+  background: linear-gradient(122deg, #fb74351f, #e8976a0d);
+}
+.person > span {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  font-size: 22px;
+}
+.person > div {
+  flex: 1;
+  min-width: 0;
+}
+.person h3 {
+  margin: 0;
+  font-size: 21px;
+  letter-spacing: -0.04em;
+}
+.person p,
+.account-links p,
+.history p,
+.care p {
+  font-size: 14px;
+  color: var(--sub);
+  line-height: 1.48;
+}
+.account-links {
+  margin-block: 18px;
+  border-radius: 18px;
+  overflow: hidden;
+}
+:root .account-links button,
+:root .account-links summary {
+  gap: 12px;
+  width: 100%;
+  background: var(--canvas);
+  padding: 16px;
+  font-size: 15px;
+  cursor: pointer;
+  font-weight: 600;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+.account-links svg:first-child {
+  color: var(--orange);
+}
+.account-links svg:last-child {
+  margin-left: auto;
+  color: var(--sub);
+}
+.account-links p {
+  padding: 12px;
+}
+.account-links summary::-webkit-details-marker {
+  display: none;
+}
+.signout,
+.reorder {
+  gap: 8px;
+  justify-content: center;
+  width: 100%;
+}
+.history,
+.care,
+.counter-ticket form,
+.counter article form {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+:root .history button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  min-width: 0;
+  background: var(--canvas);
+  border: 0;
+  padding: 13px;
+  border-radius: 20px;
+  font-size: 13px;
+}
+.history button > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.history h3 {
+  margin: 4px 0;
+  font-size: 16px;
+}
+.history p {
+  font-size: 12px;
+}
+.thumb {
+  position: relative;
+  overflow: hidden;
+  width: 74px;
+  height: 80px;
+  border-radius: 15px;
+  flex: none;
+}
+.thumb .photo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 122px;
+}
+.thumb .square {
+  width: 82px;
+}
+.badge {
+  color: var(--orange);
+  text-transform: capitalize;
+  font-weight: 750;
+}
+.care section,
+.care > div {
+  background: var(--canvas);
+  padding: 14px;
+  border-radius: 16px;
+}
+.care p[role="alert"] {
+  color: var(--orange);
+}
+@media (max-width: 880px) {
+  .site-head .inner {
+    min-height: 58px;
+    gap: 10px;
+  }
+  .inner .searchbox {
+    max-width: none;
+  }
+  .feature .feature-text {
+    width: 66%;
+  }
+  :root .filterbar {
+    gap: 7px;
+  }
+  .filterbar .filter-options {
+    width: 100%;
+  }
+  .filter-options .reload {
+    margin-left: auto;
+  }
+}
+@media (max-width: 700px) {
+  .site-head .inner {
+    padding: 10px 0;
+  }
+  .inner .brand {
+    font-size: 18px;
+  }
+  .inner .actions > .orders-trigger {
+    display: none;
+  }
+  :root .actions > .avatar {
+    width: 33px;
+    height: 33px;
+    font-size: 15px;
+  }
+  .inner .actions {
+    gap: 7px;
+  }
+  .dock {
+    position: fixed;
+    display: flex;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 5px 6px;
+    z-index: 20;
+    width: min(92%, 410px);
+    border: 1px solid #93939930;
+    box-shadow: 0 7px 28px #0002;
+    border-radius: 38px;
+    justify-content: space-between;
+  }
+  :root .dock button {
+    border-radius: 30px;
+    border: none;
+    background: none;
+    width: 25%;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    color: var(--sub);
+    padding: 8px;
+    font-size: 11px;
+  }
+  .dock button svg {
+    width: 20px;
+    height: 20px;
+  }
+  :root .dock button[aria-pressed="true"] {
+    background: var(--tint);
+    color: var(--orange);
+  }
+  .snack {
+    bottom: 98px;
+  }
+  main.menu-page {
+    padding-top: 13px;
+  }
+  :root .feature {
+    min-height: 198px;
+    border-radius: 24px;
+  }
+  .feature .feature-image {
+    width: 69%;
+    mask-image: linear-gradient(to right, transparent, black 66%);
+  }
+  .feature .feature-text {
+    padding: 20px 0 20px 17px;
+    width: 63%;
+  }
+  :root .feature .feature-tag {
+    font-size: 9px;
+    padding: 5px 7px;
+    letter-spacing: 0.035em;
+  }
+  .feature .feature-text h1 {
+    font-size: clamp(26px, 7.7vw, 40px);
+    margin: 12px 0 17px;
+    text-wrap: balance;
+  }
+  :root .feature .hero-actions > button {
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+  .feature .feature-text p {
+    display: none;
+  }
+  .menu-page .menu-heading {
+    margin: 20px 0 11px;
+  }
+  .shortcuts {
+    flex-wrap: nowrap;
+    overflow: auto;
+    scrollbar-width: none;
+    margin-bottom: 5px;
+  }
+  :root .shortcuts :is(button, label),
+  :root .chips button,
+  :root .filter-options button,
+  :root .picker {
+    font-size: 13px;
+    min-height: 35px;
+    padding: 7px 11px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  :root .picker {
+    padding: 0 10px;
+  }
+  .shortcuts select {
+    max-width: 98px;
+  }
+  :root .filterbar {
+    margin-bottom: 13px;
+  }
+  :root .pins .dish {
+    border-radius: 18px;
+  }
+  :root .dish .dish-meta,
+  :root .dish .dish-meta b {
+    font-size: 10px;
+  }
+  .dock + * {
+    scroll-margin-bottom: 100px;
+  }
+  .thumb {
+    width: 58px;
+    height: 72px;
+  }
+  .history button > svg {
+    display: none;
+  }
+}
+:root .feature .pages button {
+  background: none;
+}
+:root .feature .pages button[aria-pressed="true"] {
+  background: none;
+}
+.feature .pages button:after {
+  background: #fff7;
+}
+.feature .pages button[aria-pressed="true"]:after {
+  background: white;
+}
+:root .filterbar {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+:root .filter-options {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-block: 3px;
+  gap: 8px;
+}
+:root .shortcuts {
+  margin: 0;
+  display: contents;
+}
+:root .shortcuts :is(label, button) {
+  flex-shrink: 0;
+}
+:root .shortcuts button {
+  padding-inline: 13px;
+}
+:root .shortcuts label {
+  padding-block: 0;
+  min-height: 39px;
+}
+:root .shortcuts select {
+  width: fit-content;
+  field-sizing: content;
+  background: transparent;
+  color: inherit;
+}
+:root .shortcuts .has-price {
+  color: var(--orange);
+}
+:root .shortcuts option {
+  background: var(--paper);
+  color: var(--ink);
+}
+.filter-options > .favfilter {
+  order: 3;
+}
+.filter-options > .reload {
+  order: 4;
+}
+.filter-options > .picker {
+  flex: none;
+}
+:root .pins .dish {
+  scroll-margin-bottom: 106px;
+}
+@media (max-width: 700px) {
+  :root .shortcuts label {
+    min-height: 36px;
+  }
+  :root .filter-options button {
+    min-height: 36px;
+  }
+  :root .shortcuts select {
+    max-width: 110px;
+  }
+  .filterbar .chips {
+    gap: 7px;
+  }
+  .filterbar .chips::-webkit-scrollbar,
+  .filter-options::-webkit-scrollbar {
+    display: none;
+  }
+  :root .menu-page .filterbar {
+    gap: 4px;
+  }
+  .site-head .inner .searchbox input {
+    font-size: 16px;
+  }
+}
+:root .shortcuts label {
+  margin: 0;
+}
+:root .shortcuts select {
+  margin: 0;
+  font-weight: 600;
+}
+.filter-options .reload {
+  margin-left: 0;
+}
+:root .filter-options label {
+  align-items: center;
+}
+:root .filter-options .picker {
+  margin: 0;
+}
+@media (min-width: 1060px) {
+  .filterbar .filter-options {
+    margin-left: auto;
+  }
+  .filterbar .chips {
+    gap: 6px;
+  }
+  :root .chips button,
+  :root .filter-options button,
+  :root .shortcuts label {
+    font-size: 13px;
+    padding-inline: 11px;
+  }
+  .filterbar .filter-options {
+    gap: 6px;
+  }
+}
+@media (max-width: 700px) {
+  .dock button {
+    touch-action: manipulation;
+  }
+  .menu-page .filter-options {
+    max-width: 100%;
+  }
+  .pins .dish button {
+    scroll-margin-bottom: 110px;
+  }
+}

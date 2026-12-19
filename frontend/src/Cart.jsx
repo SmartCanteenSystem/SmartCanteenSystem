@@ -109,7 +109,7 @@ export function CartButton({ state }) {
   }
   return (
     <>
-      <Orders state={state} />
+      <Orders openCart={() => ref.current.showModal()} state={state} />
       <button
         className="primary cart-trigger"
         aria-label={"Cart (" + (cart?.count ?? 0) + ")"}
@@ -218,7 +218,12 @@ export function CartButton({ state }) {
             </p>
           </>
         )}
-        <Orders state={state} review closeCart={() => ref.current.close()} />
+        <Orders
+          openCart={() => ref.current.showModal()}
+          state={state}
+          review
+          closeCart={() => ref.current.close()}
+        />
       </dialog>
     </>
   );

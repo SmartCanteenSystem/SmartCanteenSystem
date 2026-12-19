@@ -27,12 +27,20 @@ class OrdersController {
     }
 
     @GetMapping
-    List<Checkout.Summary> recent(@AuthenticationPrincipal Jwt jwt) {
-        return checkout.recent(Long.parseLong(jwt.getSubject()));
+    List<Checkout.Summary> recent(@AuthenticationPrincipal Jwt jwt, @RequestParam(defaultValue="0") int offset, @RequestParam(defaultValue="false") boolean refunds) {
+        return checkout.recent(Long.parseLong(jwt.getSubject()),offset,refunds);
     }
 
     @GetMapping("/{id}")
     Checkout.Order find(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         return checkout.find(Long.parseLong(jwt.getSubject()),id);
+    }
+
+    record Reorder(@NotNull @PositiveOrZero Long cartVersion) {}
+
+    @PostMapping("/{id}/reorder")
+    @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    void reorder(@AuthenticationPrincipal Jwt jwt,@PathVariable UUID id,@Valid @RequestBody Reorder input){
+        checkout.reorder(Long.parseLong(jwt.getSubject()),id,input.cartVersion);
     }
 }

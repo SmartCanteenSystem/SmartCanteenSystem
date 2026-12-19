@@ -43,6 +43,25 @@ try {
   await click(student, "New here? Create account");
   await signIn(student, email, password, "Register");
   assert.equal(await student.locator("article").count(), 40);
+  await click(student, "Veg only");
+  assert.equal(await student.locator("article").count(), 39);
+  await student.getByLabel("Budget").selectOption("30");
+  assert.ok((await student.locator("article").count()) > 0);
+  await student.getByLabel("Sort menu").selectOption("asc");
+  const prices = await student.locator(".dish-bottom strong").allInnerTexts();
+  const numbers = prices.map((v) => Number(v.slice(1)));
+  assert.ok(numbers.every((v) => v <= 30));
+  assert.deepEqual(
+    numbers,
+    [...numbers].sort((a, b) => a - b),
+  );
+  await click(student, "Clear filters");
+  await click(student, "Profile");
+  await click(student, "Edit display name");
+  await student.getByLabel("Display name on this device").fill("Student demo");
+  await click(student, "Save name");
+  await student.getByText("Student demo", { exact: true }).waitFor();
+  await click(student, "Close account");
   await click(student, "Desserts");
   await card(student, "Brownie Sundae").waitFor();
   assert.equal(await student.locator("article").count(), 4);
@@ -185,6 +204,7 @@ try {
   await modal(student).getByText("Your cart is empty.").waitFor();
   await click(modal(student), "Close");
   console.log("Order reference, pending payment and reload passed");
+  await click(student, "Profile");
   await click(student, "Sign out");
   await student.getByRole("button", { name: "Sign in", exact: true }).waitFor();
   const staff = await page(true);
@@ -205,7 +225,7 @@ try {
   await student.getByText("#" + reference.slice(0, 8), { exact: true }).click();
   await click(student, "Pay at counter");
   await student.getByLabel("Counter code").waitFor();
-  await staff.locator("summary").click();
+  await staff.locator(".counter summary").first().click();
   await click(staff, "Refresh payments");
   await staff.getByLabel("I received the full cash amount.").check();
   await click(staff, "Issue cash code");
@@ -218,6 +238,31 @@ try {
     .getByRole("heading", { name: "#" + reference.slice(0, 8), exact: true })
     .waitFor();
   console.log("Staff receipt and customer OTP admission passed");
+  staff.once("dialog", (dialog) => dialog.accept());
+  await click(staff, "Cancel & refund");
+  await staff.getByText(/Order cancelled. Open Refunds/).waitFor();
+  await staff.locator("summary").filter({ hasText: "Refunds" }).click();
+  await staff.getByLabel("Cash receipt number").fill("RCPT-001");
+  await staff.getByLabel("I already returned the full amount.").check();
+  await click(staff, "Record refund");
+  await staff.getByText("No outstanding refunds.").waitFor();
+  await click(modal(student), "Close");
+  await click(student, "Profile");
+  await click(student, "My refunds");
+  await student.getByText("#" + reference.slice(0, 8), { exact: true }).click();
+  await student.getByText("Refunded · ₹55").waitFor();
+  await click(student, "Reorder at current prices");
+  await student.getByText("Subtotal", { exact: true }).waitFor();
+  await click(student, "Review order");
+  await click(student, "Place order · ₹55");
+  await click(student, "Cancel order");
+  await click(student, "Keep order");
+  await click(student, "Cancel order");
+  await click(student, "Confirm cancellation");
+  await student.getByText("CANCELLED", { exact: true }).first().waitFor();
+  console.log(
+    "Paid staff cancellation, manual refund, profile history, reorder and unpaid cancellation passed",
+  );
   assert.deepEqual(errors, []);
   console.log("Simulated expiry, sign-in recovery and sign-out passed");
 } finally {

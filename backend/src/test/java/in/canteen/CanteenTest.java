@@ -250,9 +250,18 @@ class CanteenTest {
         call("POST","orders",customer,first,409);
         call("GET","orders/"+id,second,null,404);
         assertTrue(call("GET","cart",customer,null,200).get("lines").isEmpty());
+        var reorder=Map.of("cartVersion",call("GET","cart",customer,null,200).get("version").asLong());
+        call("POST","orders/"+id+"/reorder",second,Map.of("cartVersion",call("GET","cart",second,null,200).get("version").asLong()),404);
+        call("POST","orders/"+id+"/reorder",customer,reorder,204);
+        call("POST","orders/"+id+"/reorder",customer,reorder,412);
+        assertEquals(2,call("GET","cart",customer,null,200).get("count").asInt());
         call("DELETE",path,manager,null,204,3);
         call("DELETE","admin/categories/"+category,manager,null,204,0);
         assertEquals(order,call("GET","orders/"+id,login(email),null,200));
+        call("POST","orders/"+id+"/cancel",second,null,404);
+        call("POST","orders/"+id+"/cancel",customer,null,204);
+        call("POST","orders/"+id+"/cancel",customer,null,204);
+        assertEquals("CANCELLED",call("GET","orders/"+id,customer,null,200).at("/summary/status").asText());
     }
 
     @ParameterizedTest
@@ -462,5 +471,83 @@ class CanteenTest {
         }
         assertEquals("PAID",db.queryForObject("select status from orders where id=?",String.class,order));
         assertEquals(1,db.queryForObject("select count(*) from order_status_history where order_id=? and status='PAID'",Integer.class,order));
+    }
+    @ParameterizedTest
+    @ValueSource(strings={"UPI","CASH","RAZORPAY"})
+    void staffRefundRequiresProof(String method) throws Exception {
+        String email=UUID.randomUUID()+"@example.test";
+        call("POST","register",null,Map.of("email",email,"password",password,"role","STUDENT"),201);
+        String customer=login(email),staff=login(staffEmail);
+        UUID order=UUID.randomUUID(),payment=UUID.randomUUID();
+        db.update("""
+            insert into orders(id,user_id,request_id,review_id,total,status,payment_status,payment_method)
+            select ?,id,?,?,55,'ACCEPTED','VERIFIED',? from users where email=?
+            """,order,UUID.randomUUID(),"d".repeat(64),method,email);
+        db.update("""
+            insert into payments(id,order_id,method,amount_paise,currency,status,provider_order,
+            provider_payment,upi_reference,verified_at) values(?,?,?,5500,'INR','VERIFIED',?,?,?,now())
+            """,payment,order,method,"order_"+payment,"pay_"+payment,method.equals("UPI")?"923456789012":null);
+        String path="orders/"+order, cancel="kitchen/"+order+"/cancel";
+        assertFalse(call("GET",path+"/care",customer,null,200).get("allowed").asBoolean());
+        call("POST",path+"/cancel",customer,null,409);
+        call("POST",cancel,customer,null,403);
+        call("POST",cancel,staff,null,204);
+        call("POST",cancel,staff,null,204);
+        call("POST","kitchen/"+order+"/advance",staff,Map.of("expected","ACCEPTED"),409);
+        call("GET","kitchen/refunds",customer,null,403);
+        var refund=call("GET",path+"/care",customer,null,200).get("refund");
+        assertEquals(5500,refund.get("paise").asLong());
+        String id=refund.get("id").asText(), url="kitchen/refunds/"+id;
+        assertTrue(call("GET","kitchen/refunds",staff,null,200).toString().contains(id));
+        if(method.equals("RAZORPAY")){
+            when(gateway.publicKey()).thenReturn("rzp_test_fixture");
+            var result=json.createObjectNode().put("payment_id","pay_"+payment).put("amount",5500)
+                .put("currency","INR").put("id","rfnd_Test123").put("receipt",id).put("status","pending");
+            when(gateway.refund("pay_"+payment,id,5500,null)).thenReturn(result);
+            call("POST",url+"/gateway",staff,Map.of(),204);
+            when(gateway.refund("pay_"+payment,id,5500,"rfnd_Test123")).thenReturn(result);
+            result.put("status","processed").put("amount",1);
+            call("POST",url+"/gateway",staff,Map.of(),502);
+            result.put("amount",5500);
+            call("POST",url+"/gateway",staff,Map.of(),204);
+            call("POST",url+"/gateway",staff,Map.of(),204);
+            verify(gateway,times(1)).refund("pay_"+payment,id,5500,null);
+        } else {
+            String ref=method.equals("CASH")?"CASH-510":"123444567891";
+            var body=Map.of("reference",ref,"returned",true);
+            call("POST",url+"/record",staff,Map.of("reference",ref,"returned",false),400);
+            if(method.equals("UPI"))call("POST",url+"/record",staff,Map.of("reference","923456789012","returned",true),409);
+            try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)){
+                var one=pool.submit(()->call("POST",url+"/record",staff,body,204));
+                var two=pool.submit(()->call("POST",url+"/record",staff,body,204));
+                one.get(); two.get();
+            }
+        }
+        assertEquals("PROCESSED",call("GET",path+"/care",customer,null,200).at("/refund/status").asText());
+        assertEquals("REFUNDED",call("GET","orders?refunds=true",customer,null,200).at("/0/paymentStatus").asText());
+        assertEquals(1,db.queryForObject("select count(*) from refunds where order_id=?",Integer.class,order));
+    }
+
+    @Test void preparationAndCancellationExcludeEachOther() throws Exception {
+        String staff=login(staffEmail);
+        UUID id=UUID.randomUUID();
+        db.update("""
+            insert into orders(id,user_id,request_id,review_id,total,status,payment_status,payment_method)
+            select ?,id,?,?,55,'ACCEPTED','VERIFIED','CASH' from users where email=?
+            """,id,UUID.randomUUID(),"c".repeat(64),staffEmail);
+        db.update("insert into payments(id,order_id,method,amount_paise,currency,status,verified_at) values(?,?,'CASH',5500,'INR','VERIFIED',now())",UUID.randomUUID(),id);
+        var gate=new java.util.concurrent.CyclicBarrier(2);
+        try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)){
+            var attempts=List.of("advance","cancel").stream().map(action->pool.submit(()->{
+                gate.await(10,java.util.concurrent.TimeUnit.SECONDS);
+                return mvc.perform(post("/api/kitchen/"+id+"/"+action).header("Authorization","Bearer "+staff)
+                    .contentType("application/json").content(json.writeValueAsBytes(Map.of("expected","ACCEPTED"))))
+                    .andReturn().getResponse().getStatus();
+            })).toList();
+            assertEquals(Set.of(204,409),Set.of(attempts.get(0).get(),attempts.get(1).get()));
+        }
+        boolean cancelled="CANCELLED".equals(db.queryForObject("select status from orders where id=?",String.class,id));
+        assertEquals(cancelled?1:0,db.queryForObject("select count(*) from refunds where order_id=?",Integer.class,id));
+        assertEquals(1,db.queryForObject("select count(*) from order_status_history where order_id=?",Integer.class,id));
     }
 }

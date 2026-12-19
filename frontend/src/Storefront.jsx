@@ -1,3 +1,4 @@
+import { Account, Voice } from "./Discover";
 import React, { useState } from "react";
 import {
   Soup,
@@ -110,7 +111,7 @@ function Theme() {
     </button>
   );
 }
-export function Top({ logout, basket, children }) {
+export function Top({ logout, basket, children, account }) {
   return (
     <header className="site-head">
       <div className="inner">
@@ -130,15 +131,19 @@ export function Top({ logout, basket, children }) {
         <div className="actions">
           <Theme />
           {basket?.enabled && <CartButton state={basket} />}
-          {logout && (
-            <button
-              aria-label="Sign out"
-              title="Sign out"
-              className="exit"
-              onClick={() => logout()}
-            >
-              <LogOut size={19} />
-            </button>
+          {basket?.enabled ? (
+            <Account {...account} />
+          ) : (
+            logout && (
+              <button
+                aria-label="Sign out"
+                title="Sign out"
+                className="exit"
+                onClick={() => logout()}
+              >
+                <LogOut size={19} />
+              </button>
+            )
           )}
         </div>
       </div>
@@ -155,13 +160,13 @@ export function Featured({ items, basket }) {
   const pos = slide % picks.length;
   const row = picks[pos];
   return (
-    <section className="feature" aria-label="Campus picks">
+    <section className="feature" aria-label="Campus pick · MET Nashiks">
       <div className="feature-image" key={row.id}>
         <Photo name={row.name} hero />
       </div>
       <div className="feature-text">
         <span className="feature-tag">
-          <Flame fill="currentColor" size={16} /> Campus pick
+          <Flame fill="currentColor" size={16} /> Campus pick · MET Nashik
         </span>
         <h1>{row.name}</h1>
         <p>{row.description}</p>
@@ -206,7 +211,7 @@ export function Featured({ items, basket }) {
 export function SearchBox({ q, onSearch }) {
   return (
     <div className="searchbox">
-      <Search size={21} />
+      <Search size={19} />
       <input
         aria-label="Search menu"
         type="search"
@@ -214,11 +219,13 @@ export function SearchBox({ q, onSearch }) {
         value={q}
         onChange={(e) => onSearch(e.target.value)}
       />
+      <Voice onSearch={onSearch} />
     </div>
   );
 }
 
 export function Filters({
+  quick,
   categories,
   category,
   onCategory,
@@ -246,6 +253,7 @@ export function Filters({
         })}
       </div>
       <div className="filter-options">
+        {quick}
         {onSaved && (
           <button
             aria-label="Favourites"

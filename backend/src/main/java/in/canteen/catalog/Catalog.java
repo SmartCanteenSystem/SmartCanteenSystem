@@ -37,6 +37,7 @@ class Dish {
     @Column(precision=8, scale=2)
     public BigDecimal price;
     public boolean available;
+    public boolean vegetarian;
 }
 
 interface Categories extends JpaRepository<Category, Long> {
@@ -62,7 +63,7 @@ class Catalog {
     record DishInput(@NotBlank @Size(max=100) String name,
                      @NotNull @Size(max=300) String description,
                      @NotNull @Positive @Digits(integer=6, fraction=2) BigDecimal price,
-                     @NotNull Long categoryId, @NotNull Boolean available) {}
+                     @NotNull Long categoryId, @NotNull Boolean available, boolean vegetarian) {}
     record Availability(@NotNull Boolean available) {}
 
     private ResponseStatusException missing() {
@@ -137,6 +138,7 @@ class Catalog {
         dish.description = input.description.strip();
         dish.price = input.price;
         dish.available = input.available;
+        dish.vegetarian = input.vegetarian;
         return dishes.save(dish);
     }
 
