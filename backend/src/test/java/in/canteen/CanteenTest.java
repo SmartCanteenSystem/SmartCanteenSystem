@@ -234,13 +234,30 @@ class CanteenTest {
         call("PATCH",path+"/availability",manager,Map.of("available",true),200,2);
         var current=call("GET","orders/review",customer,null,200);
         var place=Map.of("requestId",key,"reviewId",current.get("reviewId"));
+        String chef=login(staffEmail);
+        var plan=call("GET","orders/service",customer,null,200);
+        var change=Map.of("revision",plan.get("revision"),"accepting",false);
+        call("PUT","kitchen/service",customer,change,403);
+        var paused=call("PUT","kitchen/service",chef,change,200);
+        try {
+            call("PUT","kitchen/service",chef,change,409);
+            call("POST","orders",customer,place,422);
+        } finally {
+            call("PUT","kitchen/service",chef,Map.of("revision",paused.get("revision"),"accepting",true),200);
+        }
+        call("POST","orders",customer,Map.of("requestId",key,"reviewId",current.get("reviewId"),
+            "pickupAt","2020-01-01T00:00:00Z"),422);
+        var slot=plan.at("/slots/3").asText();
+        var timed=Map.of("requestId",key,"reviewId",current.get("reviewId"),"pickupAt",slot);
         JsonNode order;
         try (var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
-            var one=pool.submit(()->call("POST","orders",customer,place,200));
-            var two=pool.submit(()->call("POST","orders",customer,place,200));
+            var one=pool.submit(()->call("POST","orders",customer,timed,200));
+            var two=pool.submit(()->call("POST","orders",customer,timed,200));
             order=one.get();
             assertEquals(order,two.get());
         }
+        assertEquals(slot,order.at("/summary/pickupAt").asText());
+        call("POST","orders",customer,place,409);
         assertEquals(30,order.at("/summary/total").asDouble());
         assertEquals("PENDING",order.at("/summary/paymentStatus").asText());
         assertEquals("AWAITING_PAYMENT",order.at("/summary/status").asText());
@@ -311,6 +328,9 @@ class CanteenTest {
             var second=pool.submit(task);
             assertEquals(Set.of(204,409),Set.of(first.get(),second.get()));
         }
+        db.update("update orders set pickup_at=now()+interval '45 minutes' where id=?",id);
+        call("POST",command,staff,prepare,409);
+        db.update("update orders set pickup_at=now()+interval '14 minutes' where id=?",id);
         call("POST",command,staff,prepare,204);
         call("POST",command,staff,Map.of("expected","PREPARING"),204);
         assertFalse(call("GET","kitchen",staff,null,200).toString().contains(id.toString()));

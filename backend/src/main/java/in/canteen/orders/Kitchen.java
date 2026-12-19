@@ -18,7 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 class Kitchen {
     enum Stage { PAID, ACCEPTED, PREPARING }
     record Portion(String name, int quantity) {}
-    record Ticket(UUID id, String status, Instant createdAt, List<Portion> lines) {}
+    record Ticket(UUID id, String status, Instant createdAt, Instant pickupAt, List<Portion> lines) {}
     record Advance(@NotNull Stage expected) {}
     private final JdbcTemplate db;
     Kitchen(JdbcTemplate db) { this.db = db; }
@@ -27,16 +27,16 @@ class Kitchen {
     List<Ticket> queue(@RequestParam(required=false) Stage status) {
         var tickets = new LinkedHashMap<UUID, Ticket>();
         db.query("""
-            select o.id,o.status,o.created_at,i.name,i.quantity
+            select o.id,o.status,o.created_at,o.pickup_at,i.name,i.quantity
               from orders o join order_items i on i.order_id=o.id
              where o.payment_status='VERIFIED' and o.status in ('PAID','ACCEPTED','PREPARING')
                and (?='' or o.status=?)
-             order by o.created_at,o.id,i.id
+             order by coalesce(o.pickup_at - interval '15 minutes',o.created_at),o.created_at,o.id,i.id
             """, rs -> {
                 UUID id = rs.getObject("id",UUID.class);
                 if (!tickets.containsKey(id)) {
                     tickets.put(id,new Ticket(id,rs.getString("status"),
-                        rs.getTimestamp("created_at").toInstant(),new ArrayList<>()));
+                        rs.getTimestamp("created_at").toInstant(),Checkout.instant(rs,"pickup_at"),new ArrayList<>()));
                 }
                 tickets.get(id).lines.add(new Portion(rs.getString("name"),rs.getInt("quantity")));
             }, status==null?"":status.name(),status==null?"":status.name());
@@ -55,6 +55,7 @@ class Kitchen {
         int changed = db.update("""
             update orders set status=?
              where id=? and status=? and payment_status='VERIFIED'
+               and (status='PAID' or pickup_at is null or pickup_at<=now()+interval '15 minutes')
             """,next,id,input.expected.name());
         if (changed!=1) throw new ResponseStatusException(HttpStatus.CONFLICT);
         db.update("""
