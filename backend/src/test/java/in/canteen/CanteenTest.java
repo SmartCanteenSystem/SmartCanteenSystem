@@ -643,4 +643,47 @@ class CanteenTest {
         assertEquals(2,next.size());
         assertTrue(Collections.disjoint(first.findValuesAsText("id"),next.findValuesAsText("id")));
     }
+    @Test void studentRewardsAndPrivateDishRatings() throws Exception {
+        String email=UUID.randomUUID()+"@example.test";
+        for (String address : List.of(email,"other"+email))
+            call("POST","register",null,Map.of("email",address,"password",password,"role","STUDENT"),201);
+        String token=login(email),other=login("other"+email),manager=login(admin);
+        var category=call("POST","admin/categories",manager,Map.of("name",UUID.randomUUID().toString()),201).get("id").asLong();
+        long dish=call("POST","admin/items",manager,Map.of("name","Campus poha","categoryId",category,
+            "price",55,"available",true,"description","Fresh"),201).get("id").asLong();
+        call("POST","cart/items",token,Map.of("itemId",dish,"quantity",1),200);
+        var review=call("GET","orders/review",token,null,200);
+        String key=UUID.randomUUID().toString();
+        var input=Map.of("requestId",key,"reviewId",review.get("reviewId"),"coupon","CAMPUS10");
+        call("POST","orders",token,input,409);
+        for(int i=0;i<3;i++){
+            UUID id=UUID.randomUUID();
+            db.update("""
+                insert into orders(id,user_id,request_id,review_id,total,status,payment_status,payment_method)
+                select ?,id,?,?,55,'COLLECTED','VERIFIED','CASH' from users where email=?
+                """,id,UUID.randomUUID(),"a".repeat(64),email);
+            long line=db.queryForObject("""
+                insert into order_items(order_id,menu_item_id,name,quantity,unit_price)
+                values (?,?,'Campus poha',1,55) returning id
+                """,Long.class,id,dish);
+            String path="orders/"+id+"/ratings/"+line;
+            call("PUT",path,other,Map.of("stars",5),404);
+            call("PUT",path,token,Map.of("stars",6),400);
+            call("PUT",path,token,Map.of("stars",2),204);
+            call("PUT",path,token,Map.of("stars",5),204);
+        }
+        var campus=call("GET","orders/campus",token,null,200);
+        assertEquals(1,campus.at("/wallet/coupons").asInt());
+        assertEquals(dish,campus.at("/favourites/0").asLong());
+        assertTrue(call("GET","orders/campus",other,null,200).get("updates").isEmpty());
+        var order=call("POST","orders",token,input,200);
+        assertEquals(45,order.at("/summary/total").asInt());
+        assertEquals(order,call("POST","orders",token,input,200));
+        call("POST","orders",token,Map.of("requestId",key,"reviewId",review.get("reviewId")),409);
+        var path="orders/"+order.at("/summary/id").asText();
+        call("PUT",path+"/ratings/"+order.at("/lines/0/lineId").asLong(),token,Map.of("stars",3),404);
+        assertEquals(0,call("GET","orders/campus",token,null,200).at("/wallet/coupons").asInt());
+        call("POST",path+"/cancel",token,null,204);
+        assertEquals(1,call("GET","orders/campus",token,null,200).at("/wallet/coupons").asInt());
+    }
 }
