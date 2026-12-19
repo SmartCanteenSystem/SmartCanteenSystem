@@ -48,6 +48,7 @@ export default function Admin({ categories, edit, setEdit, mutate, load }) {
     if (dish) {
       data.categoryId = Number(data.categoryId);
       data.available = !!data.available;
+      data.vegetarian = !!data.vegetarian;
       data.price = Number(data.price);
     }
     save(row.id ? "PUT" : "POST", data);
@@ -106,6 +107,14 @@ export default function Admin({ categories, edit, setEdit, mutate, load }) {
                 defaultChecked={row.available ?? true}
               />{" "}
               Available
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                name="vegetarian"
+                defaultChecked={!!row.vegetarian}
+              />{" "}
+              Vegetarian
             </label>
           </>
         )}
