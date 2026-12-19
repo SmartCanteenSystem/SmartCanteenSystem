@@ -1,3 +1,5 @@
+import { Pointer, LayoutControl, Spotlight } from "./Experience";
+import { Activity } from "./Pickup";
 import Kitchen from "./Kitchen";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -12,6 +14,7 @@ import { Top, Featured, SearchBox, Filters, FoodCard } from "./Storefront";
 import "./style.css";
 import "./board.css";
 import "./island.css";
+import "./finish.css";
 import { Dock, Shortcuts } from "./Discover";
 
 function Menu({ session, logout }) {
@@ -162,6 +165,9 @@ function Menu({ session, logout }) {
     <>
       <Top logout={logout} basket={basket} account={account}>
         <SearchBox
+          quick={
+            basket.enabled && <Spotlight items={items} account={account} />
+          }
           q={q}
           onSearch={(value) => {
             search(value);
@@ -171,6 +177,9 @@ function Menu({ session, logout }) {
         />
       </Top>
       <main className="menu-page">
+        {basket.enabled && (
+          <Activity token={session.token} orders={orders} logout={logout} />
+        )}
         {basket.enabled && !active && !loading && (
           <Featured items={items} basket={basket} />
         )}
@@ -187,6 +196,7 @@ function Menu({ session, logout }) {
           <span aria-live="polite">
             {results.length} {results.length === 1 ? "dish" : "dishes"}
           </span>
+          {!admin && <LayoutControl />}
           {active && (
             <button className="link" onClick={clear}>
               Clear filters
@@ -349,6 +359,7 @@ function App() {
   }
   return (
     <>
+      <Pointer />
       {(!session || session.user.role === "STAFF") && (
         <Top logout={session ? logout : null} />
       )}

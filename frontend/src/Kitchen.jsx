@@ -1,3 +1,4 @@
+import { Scanner } from "./Pickup";
 import { Refunds } from "./OrderCare";
 import { Counter } from "./Counter";
 import React, { useEffect, useState, useRef } from "react";
@@ -106,6 +107,7 @@ export default function Kitchen({ session, logout }) {
         <button onClick={load}>Refresh queue</button>
       </div>
       <Counter {...{ session, logout, load }} />
+      <Scanner token={session.token} logout={logout} load={load} />
       <Refunds token={session.token} logout={logout} revision={revision} />
       <div className="tools mb-6">
         {["", ...Object.keys(stages)].map((stage) => (
