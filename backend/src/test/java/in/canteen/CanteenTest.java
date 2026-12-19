@@ -393,4 +393,74 @@ class CanteenTest {
         assertEquals(1,db.queryForObject("select count(*) from order_status_history where order_id=? and status='PAID'",Integer.class,id));
         assertEquals(1,db.queryForObject("select count(*) from payment_events where event_id=?",Integer.class,provider));
     }
+    @ParameterizedTest
+    @ValueSource(strings={"CASH","UPI"})
+    void counterRequiresStaffAndSingleSettlement(String method) throws Exception {
+        String email=UUID.randomUUID()+"@example.test";
+        for(String address:List.of(email,"other"+email))
+            call("POST","register",null,Map.of("email",address,"password",password,"role","STUDENT"),201);
+        String customer=login(email), other=login("other"+email), staff=login(staffEmail);
+        UUID order=UUID.randomUUID();
+        db.update("insert into orders(id,user_id,request_id,review_id,total) select ?,id,?,?,55 from users where email=?",
+            order,UUID.randomUUID(),"b".repeat(64),email);
+        String path="payments/"+order+"/counter";
+        var selection=new HashMap<>(Map.of("method",method));
+        if(method.equals("UPI")) selection.put("reference","123456789000");
+        call("GET","counter",customer,null,403);
+        call("POST",path,other,selection,404);
+        call("POST",path,staff,selection,403);
+        call("POST",path,customer,selection,204);
+        call("POST",path,customer,selection,409);
+        assertTrue(call("GET",path,other,null,200).isEmpty());
+        var id=call("GET",path,customer,null,200).get(0).get("id").asText();
+        assertTrue(call("GET","counter",staff,null,200).toString().contains(id));
+        when(gateway.publicKey()).thenReturn("rzp_test_fixture");
+        call("POST","payments/"+order+"/checkout",customer,null,409);
+        String action,actor;
+        Map<String,?> body;
+        if(method.equals("CASH")){
+            String issue="counter/"+id+"/issue";
+            var cash=Map.of("cashReceived",true);
+            call("POST",issue,customer,cash,403);
+            call("POST",issue,staff,Map.of("cashReceived",false),400);
+            String code=call("POST",issue,staff,cash,200).get("code").asText();
+            assertFalse(call("GET","counter",staff,null,200).get(0).has("code"));
+            call("POST",issue,staff,cash,429);
+            action="payments/"+id+"/confirm-cash";
+            actor=customer;
+            call("POST",action,other,Map.of("code",code),404);
+            for(int i=0;i<5;i++) call("POST",action,customer,Map.of("code","000000"),400);
+            call("POST",action,customer,Map.of("code",code),400);
+            db.update("update verification_otps set issued_at=now()-interval '6 min', expires_at=now()-interval '1 min', attempts=0 where payment_id=?",UUID.fromString(id));
+            call("POST",action,customer,Map.of("code",code),400);
+            body=Map.of("code",call("POST",issue,staff,cash,200).get("code").asText());
+        } else {
+            var reject=Map.of("approved",false,"reason","Amount mismatch");
+            call("POST","counter/"+id+"/review",customer,reject,403);
+            call("POST","counter/"+id+"/review",staff,Map.of("approved",false),400);
+            call("POST","counter/"+id+"/review",staff,reject,204);
+            assertEquals("Amount mismatch",call("GET",path,customer,null,200).get(0).get("reason").asText());
+            call("POST",path,customer,selection,409);
+            selection.put("reference","123456789001");
+            call("POST",path,customer,selection,204);
+            id=call("GET",path,customer,null,200).get(0).get("id").asText();
+            action="counter/"+id+"/review";
+            actor=staff;
+            call("POST",action,staff,Map.of("approved",true),400);
+            body=Map.of("approved",true,"creditMatched",true);
+        }
+        assertEquals("AWAITING_PAYMENT",db.queryForObject("select status from orders where id=?",String.class,order));
+        var gate=new java.util.concurrent.CyclicBarrier(2);
+        java.util.concurrent.Callable<Integer> confirm=()->{
+            gate.await(10,java.util.concurrent.TimeUnit.SECONDS);
+            return mvc.perform(post("/api/"+action).header("Authorization","Bearer "+actor)
+                .contentType("application/json").content(json.writeValueAsBytes(body))).andReturn().getResponse().getStatus();
+        };
+        try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)){
+            var attempts=pool.invokeAll(List.of(confirm,confirm));
+            assertEquals(Set.of(204,409),Set.of(attempts.get(0).get(),attempts.get(1).get()));
+        }
+        assertEquals("PAID",db.queryForObject("select status from orders where id=?",String.class,order));
+        assertEquals(1,db.queryForObject("select count(*) from order_status_history where order_id=? and status='PAID'",Integer.class,order));
+    }
 }
