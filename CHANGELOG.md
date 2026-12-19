@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · v0.0.180 candidate
+
+[Issue #31](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/31) adds campus discovery, mobile navigation, profile shortcuts, order history, reorder and [refund tracking](docs/order-care.md).
+
 ## Unreleased · v0.0.165 candidate
 
 [Issue #29](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/29) expands the demo menu to 40 items, adds a masonry layout and a saved light or dark theme with a reduced-motion fallback. Counter payments add independent UPI review and customer-entered cash codes.

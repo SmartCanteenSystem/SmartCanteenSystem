@@ -2,6 +2,8 @@
 
 ## Current checkpoint
 
+[Issue #31](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/31) implements staff-only paid cancellation, refund evidence and mobile discovery. See the [walkthrough](docs/order-care.md) for the policy and provider limitations.
+
 [Counter verification and menu board](docs/counter.md) are tracked in [issue #29](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/29). The owner confirmed staff issue the cash code in person after collecting cash. The customer enters it within five minutes. Razorpay provider verification remains separate.
 
 [v0.0.135](https://github.com/SmartCanteenSystem/SmartCanteenSystem/tree/v0.0.135) was verified at bf2d012620815f181dbb07464f884fd4896066b7 after [PR #26](https://github.com/SmartCanteenSystem/SmartCanteenSystem/pull/26). The responsive menu and [test checkout](docs/test-payments.md) are under [issue #27](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/27). Keep the issue open pending provider evidence.

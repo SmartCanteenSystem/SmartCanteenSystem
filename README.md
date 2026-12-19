@@ -2,7 +2,7 @@
 
 A solo, Codex-assisted academic project for C-DAC PGCP-AC at MET Nashik. The goal is a responsive canteen application where students, teachers, and general customers can find available food and staff can manage orders through pickup.
 
-[Five-minute evaluator walkthrough](docs/demo.md) · [OpenAPI contract](docs/openapi.yaml)
+[Order history and refund guide](docs/order-care.md) · [Five-minute evaluator walkthrough](docs/demo.md) · [OpenAPI contract](docs/openapi.yaml)
 
 ## Run the catalog demo
 
