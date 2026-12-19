@@ -4,9 +4,11 @@ import { createRoot } from "react-dom/client";
 import Auth from "./Auth";
 import Admin from "./Admin";
 import { request } from "./api";
-import { CartButton, useCart } from "./Cart";
+import { useCart } from "./Cart";
 import { DishDialog } from "./DishDialog";
-import { filterMenu, dishId, formatPrice } from "./menu";
+import { filterMenu, dishId } from "./menu";
+import "@fontsource-variable/dm-sans/index.css";
+import { Top, Featured, SearchBox, Filters, FoodCard } from "./Storefront";
 import "./style.css";
 
 function Menu({ session, logout }) {
@@ -77,212 +79,228 @@ function Menu({ session, logout }) {
       throw e;
     }
   }
-  const results = filterMenu(items, q, category, status);
+  const [onlySaved, showSaved] = useState(false);
+  const storageKey =
+    "canteen-favourites-" + (session.user.email || session.user.role);
+  const [saved, remember] = useState(() => {
+    try {
+      const data = JSON.parse(localStorage.getItem(storageKey));
+      return Array.isArray(data) ? data : [];
+    } catch {
+      return [];
+    }
+  });
+  function toggle(id) {
+    const next = saved.includes(id)
+      ? saved.filter((x) => x !== id)
+      : [...saved, id];
+    remember(next);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {}
+  }
+  const results = filterMenu(items, q, category, status).filter(
+    (item) => !onlySaved || saved.includes(item.id),
+  );
+  const active = !!(q || category || status || onlySaved);
+  const [toast, notify] = useState("");
+  useEffect(() => {
+    notify(basket.message);
+    const timer = setTimeout(() => notify(""), 2000);
+    return () => clearTimeout(timer);
+  }, [basket.cart?.version, basket.message]);
   const current = Math.min(page, Math.max(1, Math.ceil(results.length / 9)));
   function clear() {
+    showSaved(false);
     search("");
     select("");
     filter("");
     setPage(1);
   }
   return (
-    <main>
-      <small>
-        {admin ? "CATALOG MANAGEMENT" : "MET NASHIK  /  CAMPUS MENU"}
-      </small>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1>
-          Today’s menu<span>.</span>
-        </h1>
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => {
-              load();
-              basket.refresh();
-            }}
-          >
-            ↻ Refresh
-          </button>
-          {basket.enabled && <CartButton state={basket} />}
-        </div>
-      </div>
-      {basket.enabled && (
-        <div aria-live="polite" className="mt-2">
-          {basket.error || basket.message}
-        </div>
-      )}
-      {admin && (
-        <div className="tools">
-          <button
-            className="primary"
-            disabled={!categories.length}
-            onClick={() => setEdit({ type: "items" })}
-          >
-            + Add item
-          </button>
-          <button onClick={() => setEdit({ type: "categories" })}>
-            + Add category
-          </button>
-          {categories.map((row) => (
-            <button
-              key={row.id}
-              onClick={() => setEdit({ type: "categories", row })}
-            >
-              Edit {row.name}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="grid gap-3 my-7 sm:grid-cols-[2fr_1fr_1fr]">
-        <input
-          type="search"
-          aria-label="Search menu"
-          placeholder="Search dishes or ingredients"
-          value={q}
-          onChange={(e) => {
-            search(e.target.value);
+    <>
+      <Top logout={logout} basket={basket}>
+        <SearchBox
+          q={q}
+          onSearch={(value) => {
+            search(value);
             setPage(1);
           }}
         />
-        <select
-          aria-label="Category"
-          value={category}
-          onChange={(e) => {
-            select(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="">All categories</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Availability"
-          value={status}
-          onChange={(e) => {
-            filter(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="">All availability</option>
-          <option value="true">Available</option>
-          <option value="false">Sold out</option>
-        </select>
-      </div>
-      {error && <p role="alert">{error}</p>}
-      {loading ? (
-        <p>Loading menu…</p>
-      ) : !results.length ? (
-        <p>
-          No dishes found. <button onClick={clear}>Clear filters</button>
-        </p>
-      ) : (
-        <>
-          <div className="flex justify-between items-center mb-4">
-            <p aria-live="polite">
-              {results.length} {results.length === 1 ? "dish" : "dishes"}
-            </p>
+      </Top>
+      <main className="menu-page">
+        {basket.enabled && !active && !loading && (
+          <Featured items={items} basket={basket} />
+        )}
+        <div className="menu-heading">
+          <h2>
+            {admin
+              ? "Manage menu"
+              : onlySaved
+                ? "Favourites"
+                : q
+                  ? "Search results"
+                  : "Today’s menu"}
+          </h2>
+          <span aria-live="polite">
+            {results.length} {results.length === 1 ? "dish" : "dishes"}
+          </span>
+          {active && (
             <button className="link" onClick={clear}>
               Clear filters
             </button>
-          </div>
-          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {results.slice((current - 1) * 9, current * 9).map((row) => (
-              <article key={row.id}>
-                <div className="flex items-center justify-between gap-2">
-                  <small>
-                    {categories.find((c) => c.id === row.categoryId)?.name}
-                  </small>
-                  <b className={row.available ? "available" : "sold"}>
-                    {row.available ? "Available" : "Sold out"}
-                  </b>
-                </div>
-                <h3>{row.name}</h3>
-                <div className="flex items-center justify-between gap-2">
-                  <strong>{formatPrice(row.price)}</strong>
-                  {basket.enabled && (
-                    <button
-                      className="primary"
-                      disabled={!row.available || basket.busy}
-                      onClick={() => basket.add(row)}
-                    >
-                      Add to cart
-                    </button>
-                  )}
-                </div>
-                <a
-                  className="block mt-4 border-t border-stone-200 pt-3 font-semibold text-green-800 underline underline-offset-4"
-                  href={"#/items/" + row.id}
-                  aria-label={"Dish details for " + row.name}
-                >
-                  Dish details
-                </a>
-                {admin && (
-                  <div className="tools">
-                    <button onClick={() => setEdit({ type: "items", row })}>
-                      Edit
-                    </button>
-                    <button
-                      onClick={() =>
-                        mutate(
-                          "items/" + row.id + "/availability",
-                          "PATCH",
-                          {
-                            available: !row.available,
-                          },
-                          row.version,
-                        ).catch(async (e) => {
-                          if (e.status === 412 || e.status === 404)
-                            await load();
-                          setError(e.message);
-                        })
-                      }
-                    >
-                      {row.available ? "Mark sold out" : "Make available"}
-                    </button>
-                  </div>
-                )}
-              </article>
-            ))}
-          </section>
-          {results.length > 9 && (
-            <div className="tools">
-              <button
-                disabled={current === 1}
-                onClick={() => setPage(current - 1)}
-              >
-                Previous
-              </button>{" "}
-              Page {current}
-              <button
-                disabled={current * 9 >= results.length}
-                onClick={() => setPage(current + 1)}
-              >
-                Next
-              </button>
-            </div>
           )}
-        </>
-      )}
-      {selected && !edit && (
-        <DishDialog
-          key={selected}
-          id={selected}
-          token={session.token}
-          logout={logout}
-          onClose={closeDish}
+        </div>
+        {basket.error && <p role="alert">{basket.error}</p>}
+        {toast && (
+          <div className="snack" role="status">
+            {toast}
+          </div>
+        )}
+        {admin && (
+          <div className="tools">
+            <button
+              className="primary"
+              disabled={!categories.length}
+              onClick={() => setEdit({ type: "items" })}
+            >
+              + Add item
+            </button>
+            <button onClick={() => setEdit({ type: "categories" })}>
+              + Add category
+            </button>
+            {categories.map((row) => (
+              <button
+                key={row.id}
+                onClick={() => setEdit({ type: "categories", row })}
+              >
+                Edit {row.name}
+              </button>
+            ))}
+          </div>
+        )}
+        <Filters
+          {...{ categories, category, status, onlySaved }}
+          onCategory={(v) => {
+            select(v);
+            setPage(1);
+          }}
+          onStatus={(v) => {
+            filter(v);
+            setPage(1);
+          }}
+          onSaved={
+            admin
+              ? null
+              : () => {
+                  showSaved(!onlySaved);
+                  setPage(1);
+                }
+          }
+          load={() => {
+            load();
+            basket.refresh();
+          }}
         />
-      )}
-      {edit && (
-        <Admin
-          key={edit.row?.version}
-          {...{ edit, setEdit, categories, mutate, load }}
-        />
-      )}
-    </main>
+        {error && <p role="alert">{error}</p>}
+        {loading ? (
+          <div className="catalog" aria-label="Loading menu">
+            {[1, 2, 3, 4].map((x) => (
+              <div className="skeleton" key={x} />
+            ))}
+          </div>
+        ) : !results.length ? (
+          <div className="empty">
+            <h3>
+              {onlySaved && !saved.length
+                ? "No favourites yet"
+                : "No dishes found"}
+            </h3>
+            <p>
+              {onlySaved && !saved.length
+                ? "Tap the heart on a dish to save it here."
+                : "Try another dish or clear your filters."}
+            </p>
+            <button onClick={clear}>Show all dishes</button>
+          </div>
+        ) : (
+          <>
+            <section className="catalog">
+              {results.slice((current - 1) * 9, current * 9).map((row) => (
+                <FoodCard
+                  key={row.id}
+                  row={row}
+                  category={
+                    categories.find((c) => c.id === row.categoryId)?.name
+                  }
+                  basket={basket}
+                  liked={saved.includes(row.id)}
+                  onLike={() => toggle(row.id)}
+                >
+                  {admin && (
+                    <div className="tools">
+                      <button onClick={() => setEdit({ type: "items", row })}>
+                        Edit
+                      </button>
+                      <button
+                        onClick={() =>
+                          mutate(
+                            "items/" + row.id + "/availability",
+                            "PATCH",
+                            {
+                              available: !row.available,
+                            },
+                            row.version,
+                          ).catch(async (e) => {
+                            if (e.status === 412 || e.status === 404)
+                              await load();
+                            setError(e.message);
+                          })
+                        }
+                      >
+                        {row.available ? "Mark sold out" : "Make available"}
+                      </button>
+                    </div>
+                  )}
+                </FoodCard>
+              ))}
+            </section>
+            {results.length > 9 && (
+              <div className="tools">
+                <button
+                  disabled={current === 1}
+                  onClick={() => setPage(current - 1)}
+                >
+                  Previous
+                </button>{" "}
+                Page {current}
+                <button
+                  disabled={current * 9 >= results.length}
+                  onClick={() => setPage(current + 1)}
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </>
+        )}
+        {selected && !edit && (
+          <DishDialog
+            key={selected}
+            id={selected}
+            token={session.token}
+            logout={logout}
+            onClose={closeDish}
+          />
+        )}
+        {edit && (
+          <Admin
+            key={edit.row?.version}
+            {...{ edit, setEdit, categories, mutate, load }}
+          />
+        )}
+      </main>
+    </>
   );
 }
 
@@ -295,15 +313,9 @@ function App() {
   }
   return (
     <>
-      <header>
-        <div className="flex items-center gap-3">
-          <div className="logo" aria-hidden="true">
-            ♨
-          </div>
-          Smart Canteen
-        </div>
-        {session && <button onClick={() => logout()}>Sign out</button>}
-      </header>
+      {(!session || session.user.role === "STAFF") && (
+        <Top logout={session ? logout : null} />
+      )}
       {session?.user.role === "STAFF" ? (
         <Kitchen session={session} logout={logout} />
       ) : session ? (

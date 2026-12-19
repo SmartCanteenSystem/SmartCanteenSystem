@@ -1,0 +1,67 @@
+package in.canteen.payments;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.server.ResponseStatusException;
+
+@Component
+public class Razorpay {
+    private final RestClient api;
+    private final String key;
+
+    Razorpay(@Value("${RAZORPAY_TEST_ENABLED:false}") boolean enabled,
+             @Value("${RAZORPAY_KEY_ID:}") String key,
+             @Value("${RAZORPAY_KEY_SECRET:}") String secret,
+             @Value("${RAZORPAY_WEBHOOK_SECRET:}") String webhook) {
+        if (enabled && (!key.matches("rzp_test_[A-Za-z0-9]+") || secret.isBlank() ||
+                webhook.isBlank() || secret.equals(webhook)))
+            throw new IllegalArgumentException("Use a test key and distinct checkout and webhook secrets");
+        this.key = enabled ? key : null;
+        if (!enabled) { api=null; return; }
+        var http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4)).build();
+        var factory = new JdkClientHttpRequestFactory(http);
+        factory.setReadTimeout(Duration.ofSeconds(8));
+        api=RestClient.builder().baseUrl("https://api.razorpay.com/v1")
+            .requestFactory(factory).defaultHeaders(headers -> headers.setBasicAuth(key,secret)).build();
+    }
+
+    public String publicKey() {
+        if (key==null) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        return key;
+    }
+
+    public String create(String receipt, long amount) {
+        publicKey();
+        try {
+            var order = api.post().uri("/orders").body(Map.of("receipt",receipt,"amount",amount,"currency","INR"))
+                .retrieve().body(JsonNode.class);
+            if (order==null || !order.path("id").asText().matches("order_[A-Za-z0-9]+") ||
+                !order.path("amount").isIntegralNumber() || order.path("amount").asLong()!=amount ||
+                !"INR".equals(order.path("currency").asText()) || !receipt.equals(order.path("receipt").asText()))
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
+            return order.get("id").asText();
+        } catch (RestClientException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
+        }
+    }
+
+    public JsonNode fetch(String payment) {
+        publicKey();
+        if (!payment.matches("pay_[A-Za-z0-9]+")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        try {
+            var result=api.get().uri("/payments/{id}",payment).retrieve().body(JsonNode.class);
+            if (result==null) throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
+            return result;
+        } catch (RestClientException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
+        }
+    }
+}

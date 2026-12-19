@@ -50,11 +50,19 @@ try {
     ),
     true,
   );
+  await click(student, "Next pick");
+  await student
+    .getByRole("heading", { level: 1, name: "Maharashtrian Thali" })
+    .waitFor();
+  await click(misal, "Favourite Nashik Misal Pav");
+  await click(student, "Favourites");
+  assert.equal(await student.locator("article").count(), 1);
+  await click(misal, "Favourite Nashik Misal Pav");
+  await student.getByText("No favourites yet").waitFor();
+  await click(student, "Show all dishes");
   const search = student.getByLabel("Search menu");
   await search.fill("MiSaL");
-  await student
-    .getByLabel("Category", { exact: true })
-    .selectOption({ label: "Snacks" });
+  await click(student, "Snacks");
   await student.getByLabel("Availability").selectOption("true");
   assert.equal(await student.locator("article").count(), 1);
   await misal.getByRole("link").click();
@@ -66,6 +74,9 @@ try {
   await student.getByLabel("Availability").selectOption("");
   console.log("Customer signup, menu display, filters and navigation passed");
   await click(misal, "Add to cart");
+  await click(misal, "Add one Nashik Misal Pav");
+  await student.getByRole("button", { name: "Cart (2)" }).waitFor();
+  await click(misal, "Remove one Nashik Misal Pav");
   await click(student, "Cart (1)");
   await click(modal(student), "Increase Nashik Misal Pav");
   await modal(student).getByText("₹110", { exact: true }).first().waitFor();
@@ -74,9 +85,9 @@ try {
   await signIn(admin, process.env.ADMIN_EMAIL, process.env.ADMIN_PASSWORD);
   const entry = card(admin, "Nashik Misal Pav");
   await click(entry, "Mark sold out");
-  await entry.getByText("Sold out").waitFor();
+  await entry.getByText("Sold out", { exact: true }).waitFor();
   await click(student, "↻ Refresh");
-  await misal.getByText("Sold out").waitFor();
+  await misal.getByText("Sold out", { exact: true }).waitFor();
   await click(student, "Cart (2)");
   await modal(student).getByText("Unavailable", { exact: true }).waitFor();
   await click(modal(student), "Close");
@@ -103,7 +114,7 @@ try {
   await modal(admin).getByLabel("Price in rupees").fill("24.50");
   await click(admin, "Save");
   await soda.getByText("₹24.50").waitFor();
-  await student.getByLabel("Category", { exact: true }).selectOption("");
+  await click(student, "All");
   await search.fill("lime soda");
   await click(student, "↻ Refresh");
   const link = card(student, "Test lime soda").getByRole("link");
@@ -145,6 +156,11 @@ try {
   await click(student, "Review order");
   await click(student, "Place order · ₹55");
   await student.getByText("Awaiting payment", { exact: true }).waitFor();
+  await click(student, "Pay with Razorpay · Test mode");
+  await student
+    .getByText("Test payments are disabled on this server.")
+    .waitFor();
+  assert.equal(await student.locator('script[src*="razorpay"]').count(), 0);
   const reference = await student
     .locator("dialog[open] .break-all")
     .innerText();

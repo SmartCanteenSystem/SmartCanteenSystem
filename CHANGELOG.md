@@ -1,6 +1,10 @@
 # Changelog
 
-## v0.0.135 kitchen candidate
+## Unreleased · v0.0.150 candidate
+
+[Issue #27](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/27) adds a mobile menu with illustrated dishes, favourites, category filters and inline cart controls. Server-verified Razorpay Test Mode checkout awaits provider testing.
+
+## v0.0.135 kitchen
 
 [Issue #24](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/24) adds private staff access, verified kitchen stages and owner-only order timelines.
 

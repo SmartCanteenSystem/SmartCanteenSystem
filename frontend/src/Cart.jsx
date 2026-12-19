@@ -1,3 +1,4 @@
+import { ShoppingBag } from "lucide-react";
 import React, { useEffect, useState, useRef } from "react";
 import { Orders } from "./Orders";
 import { request } from "./api";
@@ -110,13 +111,16 @@ export function CartButton({ state }) {
     <>
       <Orders state={state} />
       <button
-        className="primary"
+        className="primary cart-trigger"
+        aria-label={"Cart (" + (cart?.count ?? 0) + ")"}
         onClick={() => {
           refresh();
           ref.current.showModal();
         }}
       >
-        Cart ({cart?.count ?? 0})
+        <ShoppingBag size={19} />
+        <span>Cart</span>
+        {!!cart?.count && <b>{cart.count}</b>}
       </button>
       <dialog ref={ref} aria-labelledby="cart-heading" className="cart-panel">
         <div className="flex items-center justify-between gap-2">

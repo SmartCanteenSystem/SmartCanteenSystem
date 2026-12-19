@@ -1,6 +1,10 @@
 # Smart Canteen development progress
 
-## Release checkpoint
+## Current checkpoint
+
+[v0.0.135](https://github.com/SmartCanteenSystem/SmartCanteenSystem/tree/v0.0.135) was verified at bf2d012620815f181dbb07464f884fd4896066b7 after [PR #26](https://github.com/SmartCanteenSystem/SmartCanteenSystem/pull/26). The responsive menu and [test checkout](docs/test-payments.md) are under [issue #27](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/27). Keep the issue open pending provider evidence.
+
+## Historical release checkpoint
 
 | Checkpoint | Version and tag | Commit | Evidence |
 | --- | --- | --- | --- |

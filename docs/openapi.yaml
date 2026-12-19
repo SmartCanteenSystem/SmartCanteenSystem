@@ -1,12 +1,76 @@
 openapi: 3.0.3
 info:
   title: Smart Canteen API
-  version: 0.0.135
+  version: 0.0.150-rc.1
   description: All admin operations require an ADMIN bearer token. Prices are in INR.
     Error responses may be empty. Use the status code for recovery.
 security:
 - bearerAuth: []
 paths:
+  /api/payments/{id}/checkout:
+    post:
+      summary: Start or resume an owner-only INR test payment
+      parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Test key and server-calculated amount in paise
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [key, providerOrder, amount, currency]
+                properties:
+                  key: {type: string, pattern: '^rzp_test_[A-Za-z0-9]+$'}
+                  providerOrder: {type: string}
+                  amount: {type: integer, format: int64, minimum: 1}
+                  currency: {type: string, enum: [INR]}
+        '404': {description: Unknown order or wrong owner}
+        '409': {description: Order no longer pending}
+        '502': {description: Provider unavailable}
+        '503': {description: Test payments disabled}
+  /api/payments/{id}/verify:
+    post:
+      summary: Verify signed callback and reconcile provider capture
+      parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [providerOrder, payment, signature]
+              properties:
+                providerOrder: {type: string, pattern: '^order_[A-Za-z0-9]{1,74}$'}
+                payment: {type: string, pattern: '^pay_[A-Za-z0-9]{1,75}$'}
+                signature: {type: string, pattern: '^[0-9a-fA-F]{64}$'}
+      responses:
+        '204': {description: Verified or previously processed}
+        '400': {description: Invalid proof}
+        '404': {description: Unknown payment or wrong owner}
+        '409': {description: Capture not confirmed}
+        '502': {description: Provider unavailable}
+        '503': {description: Test payments disabled}
+  /api/payments/webhook:
+    post:
+      summary: Authenticate exact webhook bytes and deduplicate events
+      security: []
+      parameters:
+      - {in: header, name: X-Razorpay-Signature, required: true, schema: {type: string}}
+      - {in: header, name: x-razorpay-event-id, required: true, schema: {type: string, maxLength: 160}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        '204': {description: Accepted or ignored}
+        '400': {description: Invalid event or signature}
+        '404': {description: Unknown payment}
+        '409': {description: Capture not confirmed}
+        '502': {description: Provider unavailable}
+        '503': {description: Test payments disabled}
   /api/register:
     post:
       summary: Register a customer

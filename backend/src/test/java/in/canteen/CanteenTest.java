@@ -2,6 +2,7 @@ package in.canteen;
 
 import com.fasterxml.jackson.databind.*;
 import java.util.*;
+import static org.mockito.Mockito.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -26,6 +27,8 @@ class CanteenTest {
     @DynamicPropertySource
     static void settings(DynamicPropertyRegistry registry) {
         registry.add("FRONTEND_ORIGIN", () -> "https://menu.example.test");
+        registry.add("RAZORPAY_KEY_SECRET", () -> checkoutSecret);
+        registry.add("RAZORPAY_WEBHOOK_SECRET", () -> webhookSecret);
         registry.add("JWT_SECRET", () -> password);
         registry.add("STAFF_EMAIL", () -> staffEmail);
         registry.add("STAFF_PASSWORD", () -> password);
@@ -306,5 +309,88 @@ class CanteenTest {
         assertEquals("READY",order.at("/summary/status").asText());
         assertEquals(List.of("AWAITING_PAYMENT","PAID","ACCEPTED","PREPARING","READY"),
             order.get("history").findValuesAsText("status"));
+    }
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    in.canteen.payments.Razorpay gateway;
+    static final String checkoutSecret = UUID.randomUUID().toString();
+    static final String webhookSecret = UUID.randomUUID().toString();
+
+    String sign(String key, byte[] data) throws Exception {
+        var mac = javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(new javax.crypto.spec.SecretKeySpec(key.getBytes(java.nio.charset.StandardCharsets.UTF_8),"HmacSHA256"));
+        return HexFormat.of().formatHex(mac.doFinal(data));
+    }
+
+    int webhook(String event, byte[] body, String signature) throws Exception {
+        return mvc.perform(post("/api/payments/webhook").contentType("application/json").content(body)
+            .header("x-razorpay-event-id",event).header("X-Razorpay-Signature",signature))
+            .andReturn().getResponse().getStatus();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans={true,false})
+    void captureRequiresVerifiedProviderFacts(boolean webhookFirst) throws Exception {
+        String email = UUID.randomUUID()+"@example.test";
+        for (String address: List.of(email,"other"+email))
+            call("POST","register",null,Map.of("email",address,"password",password,"role","STUDENT"),201);
+        String customer=login(email), other=login("other"+email);
+        Long owner=db.queryForObject("select id from users where email=?",Long.class,email);
+        UUID id=UUID.randomUUID();
+        db.update("insert into orders(id,user_id,request_id,review_id,total) values (?,?,?,?,?)",
+            id,owner,UUID.randomUUID(),"a".repeat(64),60);
+        String provider="order_"+id.toString().replace("-","");
+        String payment="pay_"+provider.substring(6);
+        String path="payments/"+id;
+        when(gateway.publicKey()).thenReturn("rzp_test_fixture");
+        when(gateway.create(id.toString(),6000L)).thenReturn(provider);
+        call("POST",path+"/checkout",null,null,401);
+        call("POST",path+"/checkout",login(staffEmail),null,403);
+        call("POST",path+"/checkout",other,null,404);
+        var checkout=call("POST",path+"/checkout",customer,Map.of("amount",1),200);
+        assertEquals(6000,checkout.get("amount").asInt());
+        assertEquals(checkout,call("POST",path+"/checkout",customer,null,200));
+        verify(gateway,times(1)).create(id.toString(),6000L);
+
+        var proof=new HashMap<>(Map.of("providerOrder",provider,"payment",payment,"signature","0".repeat(64)));
+        call("POST",path+"/verify",customer,proof,400);
+        proof.put("signature",sign(checkoutSecret,(provider+"|"+payment).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        call("POST",path+"/verify",other,proof,404);
+        var facts=json.createObjectNode().put("id",payment).put("order_id",provider).put("amount",1)
+            .put("currency","INR").put("captured",true).put("status","captured").put("amount_refunded",0);
+        when(gateway.fetch(payment)).thenReturn(facts);
+        call("POST",path+"/verify",customer,proof,409);
+        facts.put("amount",6000).put("amount_refunded",1);
+        call("POST",path+"/verify",customer,proof,409);
+        facts.put("amount_refunded",0).put("captured",false);
+        call("POST",path+"/verify",customer,proof,409);
+        facts.put("captured",true).put("currency","USD");
+        call("POST",path+"/verify",customer,proof,409);
+        facts.put("currency","INR").put("order_id","order_other");
+        call("POST",path+"/verify",customer,proof,409);
+        facts.put("order_id",provider);
+
+        var failure = Map.of("event","payment.failed","payload",Map.of("payment",Map.of("entity",
+            Map.of("order_id",provider,"id","pay_declined"))));
+        byte[] declined=json.writeValueAsBytes(failure);
+        String signedFailure=sign(webhookSecret,declined);
+        assertEquals(204,webhook(provider+"-failed",declined,signedFailure));
+        assertEquals(204,webhook(provider+"-failed",declined,signedFailure));
+        assertEquals(checkout,call("POST",path+"/checkout",customer,null,200));
+        verify(gateway,times(1)).create(id.toString(),6000L);
+
+        var event=Map.of("event","payment.captured","payload",Map.of("payment",Map.of("entity",facts)));
+        byte[] body=json.writeValueAsBytes(event);
+        String signature=sign(webhookSecret,body);
+        assertEquals(400,webhook(provider,body,sign(checkoutSecret,body)));
+        assertEquals(400,webhook(provider,body,signedFailure));
+        assertEquals("AWAITING_PAYMENT",db.queryForObject("select status from orders where id=?",String.class,id));
+        if(webhookFirst) assertEquals(204,webhook(provider,body,signature));
+        call("POST",path+"/verify",customer,proof,204);
+        assertEquals(204,webhook(provider,body,signature));
+        assertEquals(204,webhook(provider,body,signature));
+        call("POST",path+"/checkout",customer,null,409);
+        assertEquals("PAID",db.queryForObject("select status from orders where id=?",String.class,id));
+        assertEquals(1,db.queryForObject("select count(*) from order_status_history where order_id=? and status='PAID'",Integer.class,id));
+        assertEquals(1,db.queryForObject("select count(*) from payment_events where event_id=?",Integer.class,provider));
     }
 }
