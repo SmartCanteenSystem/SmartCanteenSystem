@@ -85,9 +85,9 @@ try {
   await signIn(admin, process.env.ADMIN_EMAIL, process.env.ADMIN_PASSWORD);
   const entry = card(admin, "Nashik Misal Pav");
   await click(entry, "Mark sold out");
-  await entry.getByText("Sold out").waitFor();
+  await entry.getByText("Sold out", { exact: true }).waitFor();
   await click(student, "↻ Refresh");
-  await misal.getByText("Sold out").waitFor();
+  await misal.getByText("Sold out", { exact: true }).waitFor();
   await click(student, "Cart (2)");
   await modal(student).getByText("Unavailable", { exact: true }).waitFor();
   await click(modal(student), "Close");
