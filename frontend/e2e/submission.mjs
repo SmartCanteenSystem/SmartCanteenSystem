@@ -101,15 +101,20 @@ try {
   const search = student.getByLabel("Search menu");
   await search.fill("MiSaL");
   await click(student, "Snacks");
-  await student.getByLabel("Availability").selectOption("true");
+  await student
+    .getByLabel("Availability", { exact: true })
+    .selectOption("true");
   assert.equal(await student.locator("article").count(), 1);
   await misal.getByRole("link").click();
   await modal(student).getByText("Nashik Misal Pav").waitFor();
   await student.goBack();
   await modal(student).waitFor({ state: "hidden" });
   assert.equal(await search.inputValue(), "MiSaL");
-  assert.equal(await student.getByLabel("Availability").inputValue(), "true");
-  await student.getByLabel("Availability").selectOption("");
+  assert.equal(
+    await student.getByLabel("Availability", { exact: true }).inputValue(),
+    "true",
+  );
+  await student.getByLabel("Availability", { exact: true }).selectOption("");
   console.log("Customer signup, menu display, filters and navigation passed");
   await click(misal, "Add to cart");
   await click(misal, "Add one Nashik Misal Pav");
