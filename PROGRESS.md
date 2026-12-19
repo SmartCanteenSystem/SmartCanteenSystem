@@ -2,6 +2,8 @@
 
 ## Current checkpoint
 
+[Campus rewards and updates](docs/campus.md) include student coupons, private dish ratings, personalised picks and the order inbox. See [issue #37](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/37).
+
 [Break pickup and kitchen controls](docs/breaks.md) include pickup targets, pause and resume, portion totals and a refreshed custom cursor. See [issue #35](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/35).
 
 [Issue #33](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/33) adds [QR pickup and receipts](docs/pickup.md), ready-first order updates, stable history pagination, quick search, a desktop cursor switch and grid or list layouts.
