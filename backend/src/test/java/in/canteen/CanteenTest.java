@@ -524,6 +524,10 @@ class CanteenTest {
             }
         }
         assertEquals("PROCESSED",call("GET",path+"/care",customer,null,200).at("/refund/status").asText());
+        db.update("insert into order_status_history(order_id,status,actor_id) select id,'PAID',user_id from orders where id=?",order);
+        var receipt=call("GET",path+"/receipt",customer,null,200);
+        assertEquals(55,receipt.get("refunded").asInt());
+        assertEquals(0,receipt.get("net").asInt());
         assertEquals("REFUNDED",call("GET","orders?refunds=true",customer,null,200).at("/0/paymentStatus").asText());
         assertEquals(1,db.queryForObject("select count(*) from refunds where order_id=?",Integer.class,order));
     }
@@ -549,5 +553,58 @@ class CanteenTest {
         boolean cancelled="CANCELLED".equals(db.queryForObject("select status from orders where id=?",String.class,id));
         assertEquals(cancelled?1:0,db.queryForObject("select count(*) from refunds where order_id=?",Integer.class,id));
         assertEquals(1,db.queryForObject("select count(*) from order_status_history where order_id=?",Integer.class,id));
+    }
+    @Test void singleUsePickupAndReceipt() throws Exception {
+        var email=UUID.randomUUID()+"@example.test";
+        for(var address:List.of(email,"other"+email))
+            call("POST","register",null,Map.of("email",address,"password",password,"role","STUDENT"),201);
+        String customer=login(email), other=login("other"+email), staff=login(staffEmail);
+        UUID id=UUID.randomUUID();
+        db.update("""
+            insert into orders(id,user_id,request_id,review_id,total)
+            select ?,id,?,?,55.25 from users where email=?
+            """,id,UUID.randomUUID(),"f".repeat(64),email);
+        db.update("insert into order_items(order_id,name,quantity,unit_price) values (?,'Poha',1,55.25)",id);
+        String issue="orders/"+id+"/pickup", receipt="orders/"+id+"/receipt";
+        String check="kitchen/pickup/check", collect="kitchen/pickup/collect";
+        call("POST",issue,customer,null,409);
+        call("GET",receipt,customer,null,409);
+        call("POST",issue,staff,null,403);
+        call("POST",issue,other,null,404);
+        db.update("update orders set status='PREPARING',payment_method='CASH',payment_status='VERIFIED' where id=?",id);
+        db.update("insert into order_status_history(order_id,status,actor_id) select id,'PAID',user_id from orders where id=?",id);
+        call("POST",issue,customer,null,409);
+        db.update("update orders set status='READY' where id=?",id);
+        call("GET",receipt,other,null,404);
+        call("GET",receipt,staff,null,403);
+        var old=Map.of("code",call("POST",issue,customer,null,200).get("code").asText());
+        call("POST",check,customer,old,403);
+        call("POST",check,staff,old,200);
+        db.update("update pickup_qr set issued_at=now()-interval '10 minutes',expires_at=now()-interval '5 minutes' where order_id=?",id);
+        call("POST",collect,staff,old,410);
+        var revoked=Map.of("code",call("POST",issue,customer,null,200).get("code").asText());
+        call("POST",check,staff,old,404);
+        db.update("update orders set status='CANCELLED' where id=?",id);
+        call("POST",collect,staff,revoked,404);
+        db.update("update orders set status='READY' where id=?",id);
+        var code=Map.of("code",call("POST",issue,customer,null,200).get("code").asText());
+        assertEquals("Poha",call("POST",check,staff,code,200).at("/lines/0/name").asText());
+        var gate=new java.util.concurrent.CyclicBarrier(2);
+        try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            java.util.concurrent.Callable<Integer> attempt=()->{
+                gate.await(10,java.util.concurrent.TimeUnit.SECONDS);
+                return mvc.perform(post("/api/"+collect).header("Authorization","Bearer "+staff)
+                    .contentType("application/json").content(json.writeValueAsBytes(code))).andReturn().getResponse().getStatus();
+            };
+            var both=pool.invokeAll(List.of(attempt,attempt));
+            assertEquals(Set.of(200,409),Set.of(both.get(0).get(),both.get(1).get()));
+        }
+        call("POST",issue,customer,null,409);
+        call("POST",check,staff,code,409);
+        assertEquals(1,db.queryForObject("select count(*) from order_status_history where order_id=? and status='COLLECTED'",Integer.class,id));
+        var bill=call("GET",receipt,customer,null,200);
+        assertEquals("COLLECTED",bill.at("/summary/status").asText());
+        assertEquals(55.25,bill.get("net").asDouble());
+        assertEquals(55.25,bill.at("/lines/0/unitPrice").asDouble());
     }
 }
