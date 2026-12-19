@@ -577,6 +577,7 @@ class CanteenTest {
         db.update("update orders set status='READY' where id=?",id);
         call("GET",receipt,other,null,404);
         call("GET",receipt,staff,null,403);
+        assertEquals(id.toString(),call("GET","orders?active=true",customer,null,200).at("/0/id").asText());
         var old=Map.of("code",call("POST",issue,customer,null,200).get("code").asText());
         call("POST",check,customer,old,403);
         call("POST",check,staff,old,200);
@@ -602,9 +603,24 @@ class CanteenTest {
         call("POST",issue,customer,null,409);
         call("POST",check,staff,code,409);
         assertEquals(1,db.queryForObject("select count(*) from order_status_history where order_id=? and status='COLLECTED'",Integer.class,id));
+        assertTrue(call("GET","orders?active=true",customer,null,200).isEmpty());
         var bill=call("GET",receipt,customer,null,200);
         assertEquals("COLLECTED",bill.at("/summary/status").asText());
         assertEquals(55.25,bill.get("net").asDouble());
         assertEquals(55.25,bill.at("/lines/0/unitPrice").asDouble());
+    }
+
+    @Test void historyCursorSurvivesNewOrders() throws Exception {
+        String email=UUID.randomUUID()+"@example.test";
+        call("POST","register",null,Map.of("email",email,"password",password,"role","STUDENT"),201);
+        String customer=login(email);
+        String insert="insert into orders(id,user_id,request_id,review_id,total) select ?,id,?,?,55 from users where email=?";
+        for(int i=0;i<12;i++)db.update(insert,UUID.randomUUID(),UUID.randomUUID(),"a".repeat(64),email);
+        var first=call("GET","orders",customer,null,200);
+        assertEquals(10,first.size());
+        db.update(insert,UUID.randomUUID(),UUID.randomUUID(),"a".repeat(64),email);
+        var next=call("GET","orders?before="+first.at("/9/id").asText(),customer,null,200);
+        assertEquals(2,next.size());
+        assertTrue(Collections.disjoint(first.findValuesAsText("id"),next.findValuesAsText("id")));
     }
 }
