@@ -1,0 +1,124 @@
+.service-strip,
+.time-picker {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface, #fff);
+  color: var(--ink);
+  box-shadow: 0 3px 16px #21180306;
+}
+.service-row,
+.chef-icon,
+.next-break,
+.prep-totals summary,
+.prep-totals > div,
+.pickup-time,
+.time-picker legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.service-row b,
+.prep-totals summary,
+.time-picker legend {
+  font-size: 14px;
+  font-weight: 700;
+}
+.service-strip small,
+.time-picker small,
+.pickup-time small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.chef-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  justify-content: center;
+  background: var(--tint);
+  color: var(--accent);
+}
+.chef-icon.open {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 12%, transparent);
+}
+.service-row button,
+.next-break {
+  margin-left: auto;
+  flex: none;
+  padding: 8px 13px;
+  border-radius: 30px;
+  background: var(--tint);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+.next-break:before {
+  content: "Next break";
+  order: -1;
+}
+.prep-totals {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.prep-totals summary,
+.prep-totals > div {
+  justify-content: space-between;
+}
+.prep-totals > div {
+  margin: 8px 0;
+  font-size: 14px;
+}
+.time-picker {
+  margin-top: 18px;
+  min-width: 0;
+}
+.time-picker select {
+  display: block;
+  width: 100%;
+  font-size: 16px;
+  background: var(--surface, #fff);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 9px;
+  border-radius: 12px;
+  margin-bottom: 6px;
+}
+.pickup-time {
+  margin: 10px 0;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--tint);
+  font-size: 13px;
+  font-weight: 650;
+}
+@media (max-width: 650px) {
+  .service-strip {
+    padding: 10px 12px;
+    border-radius: 18px;
+    margin-bottom: 12px;
+  }
+  .service-row {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .service-row > div {
+    flex: 1;
+    min-width: 150px;
+  }
+  .service-row button {
+    padding: 8px;
+    font-size: 12px;
+  }
+  .next-break {
+    display: none;
+  }
+  .service-strip small {
+    font-size: 11px;
+  }
+}

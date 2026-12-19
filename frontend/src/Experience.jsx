@@ -41,6 +41,7 @@ export function Pointer() {
       last = null;
     function hide() {
       node.hidden = true;
+      node.classList.remove("pressing");
       last = null;
     }
     function prefs() {
@@ -88,6 +89,7 @@ export function Pointer() {
       [window, "pointermove", move],
       [window, "pointerdown", press],
       [window, "pointerup", release],
+      [window, "pointercancel", hide],
       [window, "blur", hide],
       [root, "pointerleave", hide],
     ];

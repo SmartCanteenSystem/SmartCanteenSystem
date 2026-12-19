@@ -18,10 +18,10 @@ import org.springframework.web.server.ResponseStatusException;
 class Checkout {
     record Review(Cart cart, String reviewId) {}
     record Line(String name, BigDecimal unitPrice, int quantity) {}
-    record Summary(UUID id, BigDecimal total, String status, String paymentStatus, Instant createdAt, String method, String firstDish, int quantity, String refundStatus) {}
+    record Summary(UUID id, BigDecimal total, String status, String paymentStatus, Instant createdAt, String method, String firstDish, int quantity, String refundStatus, Instant pickupAt) {}
     record Milestone(String status, Instant at) {}
     record Order(Summary summary, List<Line> lines, List<Milestone> history) {}
-    private record Prior(UUID id, String reviewId) {}
+    private record Prior(UUID id, String reviewId, Instant pickupAt) {}
     private final CartService carts;
     private final JdbcTemplate db;
     private final ObjectMapper mapper;
@@ -42,13 +42,13 @@ class Checkout {
         }
     }
 
-    Order place(long owner, UUID requestId, String reviewId) {
+    Order place(long owner, UUID requestId, String reviewId, Instant pickupAt) {
         // Serialize retries before inspecting a possibly cleared cart.
         carts.lockForPlacement(owner);
-        var prior = db.query("select id,review_id from orders where user_id=? and request_id=?",
-            (rs,n) -> new Prior(rs.getObject(1,UUID.class),rs.getString(2)),owner,requestId);
+        var prior = db.query("select id,review_id,pickup_at from orders where user_id=? and request_id=?",
+            (rs,n) -> new Prior(rs.getObject(1,UUID.class),rs.getString(2),instant(rs,"pickup_at")),owner,requestId);
         if (!prior.isEmpty()) {
-            if (!prior.getFirst().reviewId.equals(reviewId))
+            if (!prior.getFirst().reviewId.equals(reviewId) || !Objects.equals(prior.getFirst().pickupAt,pickupAt))
                 throw new ResponseStatusException(HttpStatus.CONFLICT);
             return find(owner,prior.getFirst().id);
         }
@@ -57,9 +57,10 @@ class Checkout {
             throw new ResponseStatusException(HttpStatus.PRECONDITION_FAILED);
         if (!current.cart.ready()) throw new ResponseStatusException(HttpStatus.CONFLICT);
 
+        ServicePlan.validate(db,pickupAt);
         UUID id = UUID.randomUUID();
-        db.update("insert into orders(id,user_id,request_id,review_id,total) values(?,?,?,?,?)",
-            id,owner,requestId,reviewId,current.cart.subtotal());
+        db.update("insert into orders(id,user_id,request_id,review_id,total,pickup_at) values(?,?,?,?,?,?)",
+            id,owner,requestId,reviewId,current.cart.subtotal(),pickupAt==null?null:java.sql.Timestamp.from(pickupAt));
         for (var line : current.cart.lines()) {
             db.update("""
                 insert into order_items(order_id,menu_item_id,name,unit_price,quantity)
@@ -73,17 +74,22 @@ class Checkout {
     }
 
     private static final String SUMMARY = """
-        select id,total,status,payment_status,created_at,payment_method,
+        select id,total,status,payment_status,created_at,payment_method,pickup_at,
             (select name from order_items where order_id=o.id order by id limit 1) dish,
             (select sum(quantity) from order_items where order_id=o.id) quantity,
             (select status from refunds where order_id=o.id) refund_status
         from orders o where user_id=?
         """;
 
+    static Instant instant(java.sql.ResultSet rs,String field) throws java.sql.SQLException {
+        var value=rs.getTimestamp(field);
+        return value==null?null:value.toInstant();
+    }
+
     static Summary map(java.sql.ResultSet rs,int row) throws java.sql.SQLException {
         return new Summary(rs.getObject("id",UUID.class),rs.getBigDecimal("total"),
             rs.getString("status"),rs.getString("payment_status"),rs.getTimestamp("created_at").toInstant(),
-            rs.getString("payment_method"),rs.getString("dish"),rs.getInt("quantity"),rs.getString("refund_status"));
+            rs.getString("payment_method"),rs.getString("dish"),rs.getInt("quantity"),rs.getString("refund_status"),instant(rs,"pickup_at"));
     }
 
     List<Summary> recent(long owner, int offset, boolean refunds, boolean active, UUID before) {

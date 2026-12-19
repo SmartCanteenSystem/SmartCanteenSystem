@@ -1,3 +1,4 @@
+import { Service, PickupTime, waiting } from "./Planner";
 import { Scanner } from "./Pickup";
 import { Refunds } from "./OrderCare";
 import { Counter } from "./Counter";
@@ -106,6 +107,7 @@ export default function Kitchen({ session, logout }) {
         </h1>
         <button onClick={load}>Refresh queue</button>
       </div>
+      <Service staff queue={queue} token={session.token} />
       <Counter {...{ session, logout, load }} />
       <Scanner token={session.token} logout={logout} load={load} />
       <Refunds token={session.token} logout={logout} revision={revision} />
@@ -147,6 +149,7 @@ export default function Kitchen({ session, logout }) {
                 </span>
               </div>
               <h3>#{ticket.id.slice(0, 8)}</h3>
+              <PickupTime ticket={ticket} />
               <ul className="mb-6 mt-3 grow">
                 {ticket.lines.map((line, index) => (
                   <li
@@ -160,7 +163,7 @@ export default function Kitchen({ session, logout }) {
               </ul>
               <button
                 className="primary w-full"
-                disabled={busy || !!error}
+                disabled={busy || !!error || waiting(ticket)}
                 onClick={() => advance(ticket)}
               >
                 {stages[ticket.status][1]}

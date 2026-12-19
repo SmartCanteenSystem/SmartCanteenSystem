@@ -101,15 +101,20 @@ try {
   const search = student.getByLabel("Search menu");
   await search.fill("MiSaL");
   await click(student, "Snacks");
-  await student.getByLabel("Availability").selectOption("true");
+  await student
+    .getByLabel("Availability", { exact: true })
+    .selectOption("true");
   assert.equal(await student.locator("article").count(), 1);
   await misal.getByRole("link").click();
   await modal(student).getByText("Nashik Misal Pav").waitFor();
   await student.goBack();
   await modal(student).waitFor({ state: "hidden" });
   assert.equal(await search.inputValue(), "MiSaL");
-  assert.equal(await student.getByLabel("Availability").inputValue(), "true");
-  await student.getByLabel("Availability").selectOption("");
+  assert.equal(
+    await student.getByLabel("Availability", { exact: true }).inputValue(),
+    "true",
+  );
+  await student.getByLabel("Availability", { exact: true }).selectOption("");
   console.log("Customer signup, menu display, filters and navigation passed");
   await click(misal, "Add to cart");
   await click(misal, "Add one Nashik Misal Pav");
@@ -192,7 +197,11 @@ try {
   await click(misal, "Add to cart");
   await click(student, "Cart (1)");
   await click(student, "Review order");
+  await student
+    .getByLabel("Pickup time", { exact: true })
+    .selectOption({ index: 4 });
   await click(student, "Place order · ₹55");
+  await student.getByText(/Break pickup ·/).waitFor();
   await student.getByText("Awaiting payment", { exact: true }).waitFor();
   await click(student, "Pay with Razorpay · Test mode");
   await student
@@ -221,6 +230,10 @@ try {
   await staff.getByLabel("Email").fill(process.env.STAFF_EMAIL);
   await staff.getByLabel("Password").fill(process.env.STAFF_PASSWORD);
   await click(staff, "Sign in");
+  await click(staff, "Pause orders");
+  await staff.getByText("New orders paused").waitFor();
+  await click(staff, "Resume orders");
+  await staff.getByText("Kitchen open").waitFor();
   await staff.getByText("No orders in this queue.").waitFor();
   assert.equal(await staff.getByText("#" + reference.slice(0, 8)).count(), 0);
   assert.equal(

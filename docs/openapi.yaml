@@ -1,12 +1,49 @@
 openapi: 3.0.3
 info:
   title: Smart Canteen API
-  version: 0.0.195-rc.1
+  version: 0.0.210-rc.1
   description: All admin operations require an ADMIN bearer token. Prices are in INR.
     Error responses may be empty. Use the status code for recovery.
 security:
 - bearerAuth: []
 paths:
+  /api/orders/service:
+    get:
+      summary: Read kitchen availability at checkout
+      responses:
+        '200':
+          description: Current availability and pickup targets
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ServicePlan'}
+  /api/kitchen/service:
+    get:
+      summary: Read staff service settings
+      responses:
+        '200':
+          description: Current availability and pickup targets
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ServicePlan'}
+    put:
+      summary: Pause or resume new orders as staff
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accepting, revision]
+              properties:
+                accepting: {type: boolean}
+                revision: {type: integer, format: int64}
+      responses:
+        '200':
+          description: Current availability and pickup targets
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ServicePlan'}
+        '409': {description: Stale kitchen revision}
   /api/orders/{id}/pickup:
     post:
       summary: Replace the owner pickup pass for five minutes
@@ -928,6 +965,7 @@ paths:
       tags:
       - Customer orders
       responses:
+        '422': {description: Kitchen paused or pickup time unavailable}
         '200':
           description: Success
           content:
@@ -1384,12 +1422,20 @@ components:
       - requestId
       - reviewId
       properties:
+        pickupAt: {type: string, format: date-time, nullable: true}
         requestId:
           type: string
           format: uuid
         reviewId:
           type: string
           pattern: ^[0-9a-f]{64}$
+    ServicePlan:
+      type: object
+      required: [accepting, revision, slots]
+      properties:
+        accepting: {type: boolean}
+        revision: {type: integer, format: int64}
+        slots: {type: array, items: {type: string, format: date-time}}
     PickupPass:
       type: object
       required: [code, expiresAt]
@@ -1422,6 +1468,7 @@ components:
       - paymentStatus
       - createdAt
       properties:
+        pickupAt: {type: string, format: date-time, nullable: true}
         method: {type: string, nullable: true}
         firstDish: {type: string, nullable: true}
         quantity: {type: integer}
@@ -1515,6 +1562,7 @@ components:
       - createdAt
       - lines
       properties:
+        pickupAt: {type: string, format: date-time, nullable: true}
         id:
           type: string
           format: uuid

@@ -1,3 +1,4 @@
+import { ChooseTime, PickupTime } from "./Planner";
 import { Tracker } from "./Pickup";
 import { Receipt } from "./Receipt";
 import { History, Care } from "./OrderCare";
@@ -23,6 +24,10 @@ export function Orders({ state, review = false, closeCart, openCart }) {
     } catch (e) {
       if (e.status === 401) {
         logout(e.message);
+        return;
+      }
+      if (e.status === 422) {
+        setScreen({ unavailable: true });
         return;
       }
       if ([409, 412].includes(e.status)) {
@@ -56,7 +61,10 @@ export function Orders({ state, review = false, closeCart, openCart }) {
       if (!review && id)
         return setScreen({ order: await request("orders/" + id, token) });
       if (!review) return recent(refunds);
-      const data = await request("orders/review", token);
+      const [data, plan] = await Promise.all([
+        request("orders/review", token),
+        request("orders/service", token),
+      ]);
       if (!data.cart.ready) {
         setScreen({ changed: true });
         await refresh();
@@ -64,6 +72,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
       }
       setScreen({
         review: data.cart,
+        plan,
         payload: { requestId: crypto.randomUUID(), reviewId: data.reviewId },
       });
     });
@@ -177,6 +186,12 @@ export function Orders({ state, review = false, closeCart, openCart }) {
         </div>
         {busy && <p role="status">Please wait…</p>}
         {error && <p role="alert">{error}</p>}
+        {screen?.unavailable && (
+          <p role="alert">
+            Kitchen paused or pickup time expired. Your cart is saved. Close and
+            review again.
+          </p>
+        )}
         {screen?.changed && (
           <p className="my-4">
             Your cart or menu changed. Close this review to check prices and
@@ -189,6 +204,17 @@ export function Orders({ state, review = false, closeCart, openCart }) {
               Payment is separate. Preparation starts only after payment is
               verified.
             </p>
+            <ChooseTime
+              plan={screen.plan}
+              value={screen.payload.pickupAt}
+              disabled={busy || !!error}
+              choose={(pickupAt) =>
+                setScreen({
+                  ...screen,
+                  payload: { ...screen.payload, pickupAt },
+                })
+              }
+            />
             {screen.review.lines.map((line) => (
               <div
                 key={line.id}
@@ -202,7 +228,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
             ))}
             <button
               className="primary w-full mt-5"
-              disabled={busy}
+              disabled={busy || !screen.plan.accepting}
               onClick={() => run(place)}
             >
               {error
@@ -233,6 +259,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
             />
             <Receipt order={order} token={token} logout={logout} />
             <small>Order reference</small>
+            <PickupTime ticket={order.summary} />
             <p className="break-all mb-4">{order.summary.id}</p>
             <div aria-live="polite" className="rounded-xl bg-amber-50 p-4 mb-4">
               <strong>
