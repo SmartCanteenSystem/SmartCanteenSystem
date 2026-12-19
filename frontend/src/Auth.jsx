@@ -1,3 +1,4 @@
+import { Photo } from "./Storefront";
 import React, { useState } from "react";
 import { request } from "./api";
 export default function Auth({ onLogin, notice }) {
@@ -39,11 +40,7 @@ export default function Auth({ onLogin, notice }) {
           cooking<span>?</span>
         </h1>
         <p>See what’s available before your break.</p>
-        <div className="plate" aria-hidden="true">
-          <div className="dosa" />
-          <i />
-          <i />
-        </div>
+        <Photo name="Nashik Misal Pav" hero />
       </section>
       <form onSubmit={submit}>
         <h2>{signup ? "Create account" : "Welcome back"}</h2>

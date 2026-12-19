@@ -1,0 +1,311 @@
+import React, { useState } from "react";
+import {
+  Soup,
+  MapPin,
+  LogOut,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  Plus,
+  Minus,
+  Flame,
+  Utensils,
+  Coffee,
+  Sunrise,
+  Salad,
+  Sandwich,
+  LayoutGrid,
+  RefreshCw,
+  SlidersHorizontal,
+} from "lucide-react";
+import { formatPrice } from "./menu";
+import { CartButton } from "./Cart";
+const photos = [
+  "Idli Sambar",
+  "Kanda Poha",
+  "Kokum Sharbat",
+  "Maharashtrian Thali",
+  "Masala Chai",
+  "Nashik Misal Pav",
+  "Rajma Chawal",
+  "Vada Pav",
+];
+const icons = {
+  Breakfast: Sunrise,
+  Drinks: Coffee,
+  Meals: Utensils,
+  Snacks: Sandwich,
+};
+
+export function Photo({ name, hero = false }) {
+  let n = photos.indexOf(name);
+  if (n === 5 && hero) n = 8;
+  if (n < 0)
+    return (
+      <div className="photo no-photo">
+        <Salad size={50} />
+      </div>
+    );
+  return (
+    <div
+      aria-hidden="true"
+      className="photo"
+      style={{
+        backgroundPosition: (n % 3) * 50 + "% " + Math.floor(n / 3) * 50 + "%",
+      }}
+    />
+  );
+}
+
+export function Top({ logout, basket, children }) {
+  return (
+    <header className="site-head">
+      <div className="inner">
+        <div className="brand">
+          <div className="logo">
+            <Soup size={28} strokeWidth={2.3} />
+          </div>
+          <span>
+            Smart<em>Canteen</em>
+          </span>
+        </div>
+        <span className="location">
+          <MapPin size={17} />
+          MET Nashik
+        </span>
+        {children}
+        <div className="actions">
+          {basket?.enabled && <CartButton state={basket} />}
+          {logout && (
+            <button
+              aria-label="Sign out"
+              title="Sign out"
+              className="exit"
+              onClick={() => logout()}
+            >
+              <LogOut size={19} />
+            </button>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export function Featured({ items, basket }) {
+  const [slide, setSlide] = useState(0);
+  const picks = ["Nashik Misal Pav", "Maharashtrian Thali", "Kanda Poha"]
+    .map((name) => items.find((row) => row.name === name && row.available))
+    .filter(Boolean);
+  if (!picks.length) return null;
+  const pos = slide % picks.length;
+  const row = picks[pos];
+  return (
+    <section className="feature" aria-label="Campus picks">
+      <div className="feature-image" key={row.id}>
+        <Photo name={row.name} hero />
+      </div>
+      <div className="feature-text">
+        <span className="feature-tag">
+          <Flame fill="currentColor" size={16} /> Campus pick
+        </span>
+        <h1>{row.name}</h1>
+        <p>{row.description}</p>
+        <div className="hero-actions">
+          <button onClick={() => basket.add(row)} disabled={basket.busy}>
+            <Plus size={17} /> Add for {formatPrice(row.price)}
+          </button>
+          {picks.length > 1 && (
+            <div className="pages">
+              {picks.map((item, i) => (
+                <button
+                  key={item.id}
+                  aria-label={"Show " + item.name}
+                  aria-pressed={pos === i}
+                  onClick={() => setSlide(i)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+      {picks.length > 1 && (
+        <div className="arrows">
+          <button
+            aria-label="Previous pick"
+            onClick={() => setSlide((pos + picks.length - 1) % picks.length)}
+          >
+            <ChevronLeft />
+          </button>
+          <button
+            aria-label="Next pick"
+            onClick={() => setSlide((pos + 1) % picks.length)}
+          >
+            <ChevronRight />
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function SearchBox({ q, onSearch }) {
+  return (
+    <div className="searchbox">
+      <Search size={21} />
+      <input
+        aria-label="Search menu"
+        type="search"
+        placeholder="Search dishes or ingredients"
+        value={q}
+        onChange={(e) => onSearch(e.target.value)}
+      />
+    </div>
+  );
+}
+
+export function Filters({
+  categories,
+  category,
+  onCategory,
+  onlySaved,
+  onSaved,
+  status,
+  onStatus,
+  load,
+}) {
+  return (
+    <div className="filterbar">
+      <div className="chips">
+        {[{ id: "", name: "All" }, ...categories].map((c) => {
+          const Icon = c.id === "" ? LayoutGrid : icons[c.name] || Utensils;
+          return (
+            <button
+              key={c.id}
+              onClick={() => onCategory(String(c.id))}
+              aria-pressed={category === String(c.id)}
+            >
+              <Icon size={17} />
+              {c.name}
+            </button>
+          );
+        })}
+      </div>
+      <div className="filter-options">
+        {onSaved && (
+          <button
+            aria-label="Favourites"
+            aria-pressed={onlySaved}
+            className="favfilter"
+            title="Favourites"
+            onClick={onSaved}
+          >
+            <Heart size={18} fill={onlySaved ? "currentColor" : "none"} />
+          </button>
+        )}
+        <div className="picker">
+          <SlidersHorizontal size={16} />
+          <select
+            aria-label="Availability"
+            value={status}
+            onChange={(e) => onStatus(e.target.value)}
+          >
+            <option value="">Availability</option>
+            <option value="true">Available</option>
+            <option value="false">Sold out</option>
+          </select>
+        </div>
+        <button
+          className="reload"
+          aria-label="↻ Refresh"
+          title="Refresh"
+          onClick={load}
+        >
+          <RefreshCw size={17} />
+        </button>
+      </div>
+    </div>
+  );
+}
+export function FoodCard({ row, category, basket, liked, onLike, children }) {
+  const line = basket.cart?.lines.find((x) => x.itemId === row.id);
+  const id = row.id;
+  const quantity = line?.quantity ?? 0;
+  function adjust(delta) {
+    if (delta > 0) basket.add(row);
+    else
+      basket.change(
+        quantity === 1 ? "DELETE" : "PUT",
+        line,
+        quantity === 1 ? undefined : { quantity: quantity - 1 },
+        quantity === 1 ? "Removed from cart." : "Quantity updated.",
+      );
+  }
+  return (
+    <article className={"dish" + (!row.available ? " unavailable" : "")}>
+      <a
+        className="dish-link"
+        aria-label={"Dish details for " + row.name}
+        href={"#/items/" + id}
+      >
+        <div className="crop">
+          <Photo name={row.name} />
+        </div>
+        <div className="dish-body">
+          <div className="dish-meta">
+            {category}
+            <b className={row.available ? "available" : "sold"}>
+              {row.available ? "Available" : "Sold out"}
+            </b>
+          </div>
+          <h3>{row.name}</h3>
+          <p>{row.description}</p>
+        </div>
+      </a>
+      {basket.enabled && (
+        <button
+          className="save-button"
+          aria-label={"Favourite " + row.name}
+          aria-pressed={liked}
+          onClick={onLike}
+        >
+          <Heart size={18} fill={liked ? "currentColor" : "none"} />
+        </button>
+      )}
+      <div className="dish-bottom">
+        <strong>{formatPrice(row.price)}</strong>
+        {basket.enabled &&
+          (quantity && row.available ? (
+            <div className="stepper">
+              <button
+                disabled={basket.busy}
+                aria-label={"Remove one " + row.name}
+                onClick={() => adjust(-1)}
+              >
+                <Minus size={16} />
+              </button>
+              <span>{quantity}</span>
+              <button
+                disabled={basket.busy || quantity >= 20}
+                aria-label={"Add one " + row.name}
+                onClick={() => adjust(1)}
+              >
+                <Plus size={16} />
+              </button>
+            </div>
+          ) : (
+            <button
+              className="add-dish"
+              disabled={!row.available || basket.busy}
+              aria-label="Add to cart"
+              onClick={() => basket.add(row)}
+            >
+              Add <Plus size={16} />
+            </button>
+          ))}
+      </div>
+      {children}
+    </article>
+  );
+}

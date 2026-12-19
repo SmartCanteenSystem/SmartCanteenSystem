@@ -1,3 +1,4 @@
+import { ReceiptText } from "lucide-react";
 import React, { useRef, useState, useEffect } from "react";
 import { formatPrice } from "./menu";
 import { request } from "./api";
@@ -101,11 +102,19 @@ export function Orders({ state, review = false, closeCart }) {
     <>
       <button
         hidden={review && !cart?.lines.length}
-        className={review ? "primary mt-4 w-full" : ""}
+        className={review ? "primary mt-4 w-full" : "orders-trigger"}
+        aria-label={review ? "Review order" : "My orders"}
         disabled={review && (!cart?.ready || state.busy || !!state.error)}
         onClick={start}
       >
-        {review ? "Review order" : "My orders"}
+        {review ? (
+          "Review order"
+        ) : (
+          <>
+            <ReceiptText size={19} />
+            <span>My orders</span>
+          </>
+        )}
       </button>
       <dialog
         ref={ref}

@@ -1,3 +1,4 @@
+import { Photo } from "./Storefront";
 import React, { useEffect, useRef, useState } from "react";
 import { request } from "./api";
 import { formatPrice } from "./menu";
@@ -39,6 +40,11 @@ export function DishDialog({ id, token, logout, onClose }) {
   return (
     <dialog ref={dialog} aria-labelledby="dish-title" onCancel={onClose}>
       <div aria-live="polite">
+        {dish && (
+          <div className="detail-photo">
+            <Photo name={dish.name} />
+          </div>
+        )}
         <small>Dish details</small>
         <h2 id="dish-title" className="my-4">
           {dish?.name ??
