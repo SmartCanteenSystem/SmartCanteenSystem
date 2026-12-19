@@ -329,7 +329,9 @@ export function Orders({ state, review = false, closeCart, openCart }) {
                   className="primary mb-4 w-full"
                   onClick={pay}
                 >
-                  Pay with Razorpay · Test mode
+                  {import.meta.env.MODE === "demo"
+                    ? "Simulate Razorpay · No charge"
+                    : "Pay with Razorpay · Test mode"}
                 </button>
               </PaymentChoice>
             )}

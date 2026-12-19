@@ -74,7 +74,11 @@ export function PaymentChoice({
     payment?.expiresAt && Date.parse(payment.expiresAt) <= Date.now();
   return (
     <fieldset disabled={busy || paying} className="payment-box">
-      <legend>Payment</legend>
+      <legend>
+        {import.meta.env.MODE === "demo"
+          ? "Demo payments · No money charged"
+          : "Payment"}
+      </legend>
       {error && <p role="alert">{error}</p>}
       {!rows ? (
         error ? (
@@ -127,8 +131,9 @@ export function PaymentChoice({
                     />
                   </label>
                   <p>
-                    Use the UTR after paying at the canteen. Staff will verify
-                    the credit.
+                    {import.meta.env.MODE === "demo"
+                      ? "Use a made-up 12-digit number. Do not send money."
+                      : "Use the UTR after paying at the canteen. Staff will verify the credit."}
                   </p>
                   <button className="primary">Submit for review</button>
                 </form>

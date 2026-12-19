@@ -1,0 +1,346 @@
+{
+  "categories": [
+    {
+      "id": 1,
+      "name": "Breakfast"
+    },
+    {
+      "id": 2,
+      "name": "Meals"
+    },
+    {
+      "id": 3,
+      "name": "Snacks"
+    },
+    {
+      "id": 4,
+      "name": "Drinks"
+    },
+    {
+      "id": 5,
+      "name": "Desserts"
+    }
+  ],
+  "items": [
+    {
+      "id": 1,
+      "name": "Kanda Poha",
+      "description": "Flattened rice, onion, peanuts and fresh lime.",
+      "categoryId": 1,
+      "price": 25,
+      "available": true
+    },
+    {
+      "id": 2,
+      "name": "Idli Sambar",
+      "description": "Two steamed rice cakes with sambar and coconut chutney.",
+      "categoryId": 1,
+      "price": 35,
+      "available": true
+    },
+    {
+      "id": 3,
+      "name": "Maharashtrian Thali",
+      "description": "Two chapatis, seasonal sabzi, dal and rice.",
+      "categoryId": 2,
+      "price": 85,
+      "available": true
+    },
+    {
+      "id": 4,
+      "name": "Rajma Chawal",
+      "description": "Kidney bean curry with steamed basmati rice.",
+      "categoryId": 2,
+      "price": 65,
+      "available": true
+    },
+    {
+      "id": 5,
+      "name": "Nashik Misal Pav",
+      "description": "Sprouts, spicy tarri, farsan and two pav.",
+      "categoryId": 3,
+      "price": 55,
+      "available": true
+    },
+    {
+      "id": 6,
+      "name": "Vada Pav",
+      "description": "Potato fritter with garlic chutney in a soft pav.",
+      "categoryId": 3,
+      "price": 20,
+      "available": false
+    },
+    {
+      "id": 7,
+      "name": "Masala Chai",
+      "description": "Ginger and cardamom milk tea.",
+      "categoryId": 4,
+      "price": 12,
+      "available": true
+    },
+    {
+      "id": 8,
+      "name": "Kokum Sharbat",
+      "description": "Chilled kokum with cumin and black salt.",
+      "categoryId": 4,
+      "price": 25,
+      "available": true
+    },
+    {
+      "id": 9,
+      "name": "Aloo Paratha",
+      "price": 40,
+      "description": "Stuffed potato flatbread with butter and curd.",
+      "available": true,
+      "categoryId": 1
+    },
+    {
+      "id": 10,
+      "name": "Masala Dosa",
+      "price": 55,
+      "description": "Crisp dosa with potato masala and coconut chutney.",
+      "available": true,
+      "categoryId": 1
+    },
+    {
+      "id": 11,
+      "name": "Medu Vada",
+      "price": 35,
+      "description": "Two lentil fritters with sambar and chutney.",
+      "available": true,
+      "categoryId": 1
+    },
+    {
+      "id": 12,
+      "name": "Upma",
+      "price": 30,
+      "description": "Roasted semolina, cashews and curry leaves.",
+      "available": true,
+      "categoryId": 1
+    },
+    {
+      "id": 13,
+      "name": "Paneer Tikka",
+      "price": 80,
+      "description": "Charred paneer with peppers and mint chutney.",
+      "available": true,
+      "categoryId": 3
+    },
+    {
+      "id": 14,
+      "name": "French Fries",
+      "price": 45,
+      "description": "Golden potato fries with a side of ketchup.",
+      "available": true,
+      "categoryId": 3
+    },
+    {
+      "id": 15,
+      "name": "Samosa",
+      "price": 18,
+      "description": "Flaky pastry with a spiced potato filling.",
+      "available": true,
+      "categoryId": 3
+    },
+    {
+      "id": 16,
+      "name": "Bombay Grilled Sandwich",
+      "price": 55,
+      "description": "Grilled vegetables, green chutney and cheese.",
+      "available": true,
+      "categoryId": 3
+    },
+    {
+      "id": 17,
+      "name": "Pav Bhaji",
+      "price": 65,
+      "description": "Buttered pav with mashed vegetable curry.",
+      "available": true,
+      "categoryId": 2
+    },
+    {
+      "id": 18,
+      "name": "Pani Puri",
+      "price": 30,
+      "description": "Six crisp puris with tangy mint water.",
+      "available": true,
+      "categoryId": 3
+    },
+    {
+      "id": 19,
+      "name": "Veg Momos",
+      "price": 55,
+      "description": "Steamed vegetable dumplings with chilli dip.",
+      "available": true,
+      "categoryId": 3
+    },
+    {
+      "id": 20,
+      "name": "Cheese Corn Pizza",
+      "price": 95,
+      "description": "Sweet corn, mozzarella and tomato sauce.",
+      "available": true,
+      "categoryId": 3
+    },
+    {
+      "id": 21,
+      "name": "Bhel Puri",
+      "price": 30,
+      "description": "Puffed rice with sev and tamarind chutney.",
+      "available": true,
+      "categoryId": 3
+    },
+    {
+      "id": 22,
+      "name": "Dahi Papdi Chaat",
+      "price": 45,
+      "description": "Papdi with yoghurt, sev and sweet chutney.",
+      "available": true,
+      "categoryId": 3
+    },
+    {
+      "id": 23,
+      "name": "Kothimbir Vadi",
+      "price": 35,
+      "description": "Coriander and gram flour bites with green chutney.",
+      "available": true,
+      "categoryId": 3
+    },
+    {
+      "id": 24,
+      "name": "Paneer Kathi Roll",
+      "price": 65,
+      "description": "Paneer, onion and peppers wrapped in roti.",
+      "available": true,
+      "categoryId": 3
+    },
+    {
+      "id": 25,
+      "name": "Paneer Butter Masala",
+      "price": 110,
+      "description": "Creamy tomato curry with paneer and naan.",
+      "available": true,
+      "categoryId": 2
+    },
+    {
+      "id": 26,
+      "name": "Chole Bhature",
+      "price": 75,
+      "description": "Punjabi chickpea curry with two fluffy bhature.",
+      "available": true,
+      "categoryId": 2
+    },
+    {
+      "id": 27,
+      "name": "Veg Biryani",
+      "price": 85,
+      "description": "Fragrant basmati rice, vegetables and raita.",
+      "available": true,
+      "categoryId": 2
+    },
+    {
+      "id": 28,
+      "name": "Dal Khichdi",
+      "price": 55,
+      "description": "Rice and moong dal finished with ghee.",
+      "available": true,
+      "categoryId": 2
+    },
+    {
+      "id": 29,
+      "name": "Pink Sauce Pasta",
+      "price": 90,
+      "description": "Penne with creamy tomato sauce and herbs.",
+      "available": true,
+      "categoryId": 2
+    },
+    {
+      "id": 30,
+      "name": "Veg Hakka Noodles",
+      "price": 70,
+      "description": "Stir-fried noodles with cabbage and peppers.",
+      "available": true,
+      "categoryId": 2
+    },
+    {
+      "id": 31,
+      "name": "Veg Fried Rice",
+      "price": 70,
+      "description": "Rice tossed with vegetables and spring onions.",
+      "available": true,
+      "categoryId": 2
+    },
+    {
+      "id": 32,
+      "name": "Curd Rice",
+      "price": 50,
+      "description": "Yoghurt rice with mustard seeds and pomegranate.",
+      "available": true,
+      "categoryId": 2
+    },
+    {
+      "id": 33,
+      "name": "Cold Coffee",
+      "price": 50,
+      "description": "Chilled milk coffee over ice.",
+      "available": true,
+      "categoryId": 4
+    },
+    {
+      "id": 34,
+      "name": "Mint Soda",
+      "price": 30,
+      "description": "Fresh mint, lime and sparkling water.",
+      "available": true,
+      "categoryId": 4
+    },
+    {
+      "id": 35,
+      "name": "Mango Lassi",
+      "price": 45,
+      "description": "Thick yoghurt blended with mango pulp.",
+      "available": true,
+      "categoryId": 4
+    },
+    {
+      "id": 36,
+      "name": "Rose Milk",
+      "price": 35,
+      "description": "Cold milk with rose syrup over ice.",
+      "available": true,
+      "categoryId": 4
+    },
+    {
+      "id": 37,
+      "name": "Gulab Jamun",
+      "price": 30,
+      "description": "Two soft dumplings in cardamom syrup.",
+      "available": true,
+      "categoryId": 5
+    },
+    {
+      "id": 38,
+      "name": "Brownie Sundae",
+      "price": 75,
+      "description": "Chocolate brownie with ice cream and fudge.",
+      "available": true,
+      "categoryId": 5
+    },
+    {
+      "id": 39,
+      "name": "Jalebi",
+      "price": 25,
+      "description": "Golden syrup-soaked spirals.",
+      "available": true,
+      "categoryId": 5
+    },
+    {
+      "id": 40,
+      "name": "Fruit Salad",
+      "price": 45,
+      "description": "Seasonal cut fruit with fresh mint.",
+      "available": true,
+      "categoryId": 5
+    }
+  ]
+}

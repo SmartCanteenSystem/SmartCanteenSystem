@@ -1,6 +1,18 @@
+import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  resolve: {
+    alias:
+      mode === "demo"
+        ? ["api", "checkout"].map((name) => ({
+            find: new RegExp("^\\./" + name + "$"),
+            replacement: fileURLToPath(
+              new URL("./demo/" + name + ".js", import.meta.url),
+            ),
+          }))
+        : [],
+  },
   plugins: [tailwindcss()],
   server: {
     proxy: {
@@ -8,4 +20,4 @@ export default defineConfig({
       "/actuator": "http://127.0.0.1:8080",
     },
   },
-});
+}));

@@ -360,8 +360,12 @@ function Menu({ session, logout }) {
   );
 }
 
+const demo = import.meta.env.MODE === "demo";
+const Controls = demo ? React.lazy(() => import("../demo/Controls")) : null;
 function App() {
-  const [session, setSession] = useState(null),
+  const [session, setSession] = useState(
+      demo ? { token: "STUDENT", user: { role: "STUDENT" } } : null,
+    ),
     [notice, setNotice] = useState("");
   function logout(message = "") {
     setSession(null);
@@ -370,13 +374,18 @@ function App() {
   return (
     <>
       <Pointer />
+      {demo && (
+        <React.Suspense fallback={null}>
+          <Controls {...{ session, setSession, logout }} />
+        </React.Suspense>
+      )}
       {(!session || session.user.role === "STAFF") && (
         <Top logout={session ? logout : null} />
       )}
       {session?.user.role === "STAFF" ? (
         <Kitchen session={session} logout={logout} />
       ) : session ? (
-        <Menu session={session} logout={logout} />
+        <Menu key={session.token} session={session} logout={logout} />
       ) : (
         <Auth notice={notice} onLogin={setSession} />
       )}
