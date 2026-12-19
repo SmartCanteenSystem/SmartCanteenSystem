@@ -2,6 +2,8 @@
 
 ## Current checkpoint
 
+[Break pickup and kitchen controls](docs/breaks.md) include pickup targets, pause and resume, portion totals and a refreshed custom cursor. See [issue #35](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/35).
+
 [Issue #33](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/33) adds [QR pickup and receipts](docs/pickup.md), ready-first order updates, stable history pagination, quick search, a desktop cursor switch and grid or list layouts.
 
 [Issue #31](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/31) implements staff-only paid cancellation, refund evidence and mobile discovery. See the [walkthrough](docs/order-care.md) for the policy and provider limitations.

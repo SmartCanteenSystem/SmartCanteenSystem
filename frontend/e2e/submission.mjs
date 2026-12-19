@@ -224,11 +224,11 @@ try {
   const staff = await page(true);
   await staff.getByLabel("Email").fill(process.env.STAFF_EMAIL);
   await staff.getByLabel("Password").fill(process.env.STAFF_PASSWORD);
+  await click(staff, "Sign in");
   await click(staff, "Pause orders");
   await staff.getByText("New orders paused").waitFor();
   await click(staff, "Resume orders");
   await staff.getByText("Kitchen open").waitFor();
-  await click(staff, "Sign in");
   await staff.getByText("No orders in this queue.").waitFor();
   assert.equal(await staff.getByText("#" + reference.slice(0, 8)).count(), 0);
   assert.equal(
