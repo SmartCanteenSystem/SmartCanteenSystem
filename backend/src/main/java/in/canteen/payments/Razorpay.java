@@ -64,4 +64,21 @@ public class Razorpay {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
         }
     }
+
+    public JsonNode refund(String payment, String receipt, long amount, String refundId) {
+        publicKey();
+        if (!payment.matches("pay_[A-Za-z0-9]+") || (refundId!=null && !refundId.matches("rfnd_[A-Za-z0-9]+")))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        try {
+            var response = refundId==null
+                ? api.post().uri("/payments/{id}/refund",payment)
+                    .body(Map.of("amount",amount,"speed","normal","receipt",receipt)).retrieve()
+                : api.get().uri("/refunds/{id}",refundId).retrieve();
+            var result=response.body(JsonNode.class);
+            if(result==null)throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
+            return result;
+        } catch(RestClientException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
+        }
+    }
 }

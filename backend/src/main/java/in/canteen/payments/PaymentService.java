@@ -117,7 +117,7 @@ class PaymentService {
     }
 
     private void confirm(Attempt saved,String payment) {
-        if ("VERIFIED".equals(saved.status) && payment.equals(saved.providerPayment)) return;
+        if (Set.of("VERIFIED","REFUNDED").contains(saved.status) && payment.equals(saved.providerPayment)) return;
         var facts=gateway.fetch(payment);
         if (!payment.equals(facts.path("id").asText()) ||
             !saved.providerOrder.equals(facts.path("order_id").asText()) ||
@@ -134,7 +134,7 @@ class PaymentService {
             """,saved.order,saved.amount);
         if (changed==0) {
             var current=attempt(saved.providerOrder);
-            if ("VERIFIED".equals(current.status) && payment.equals(current.providerPayment)) return;
+            if (Set.of("VERIFIED","REFUNDED").contains(current.status) && payment.equals(current.providerPayment)) return;
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
         if (db.update("""

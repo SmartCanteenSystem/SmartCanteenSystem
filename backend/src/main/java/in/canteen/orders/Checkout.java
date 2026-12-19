@@ -18,7 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 class Checkout {
     record Review(Cart cart, String reviewId) {}
     record Line(String name, BigDecimal unitPrice, int quantity) {}
-    record Summary(UUID id, BigDecimal total, String status, String paymentStatus, Instant createdAt) {}
+    record Summary(UUID id, BigDecimal total, String status, String paymentStatus, Instant createdAt, String method, String firstDish, int quantity, String refundStatus) {}
     record Milestone(String status, Instant at) {}
     record Order(Summary summary, List<Line> lines, List<Milestone> history) {}
     private record Prior(UUID id, String reviewId) {}
@@ -73,16 +73,23 @@ class Checkout {
     }
 
     private static final String SUMMARY = """
-        select id,total,status,payment_status,created_at from orders where user_id=?
+        select id,total,status,payment_status,created_at,payment_method,
+            (select name from order_items where order_id=o.id order by id limit 1) dish,
+            (select sum(quantity) from order_items where order_id=o.id) quantity,
+            (select status from refunds where order_id=o.id) refund_status
+        from orders o where user_id=?
         """;
 
     static Summary map(java.sql.ResultSet rs,int row) throws java.sql.SQLException {
         return new Summary(rs.getObject("id",UUID.class),rs.getBigDecimal("total"),
-            rs.getString("status"),rs.getString("payment_status"),rs.getTimestamp("created_at").toInstant());
+            rs.getString("status"),rs.getString("payment_status"),rs.getTimestamp("created_at").toInstant(),
+            rs.getString("payment_method"),rs.getString("dish"),rs.getInt("quantity"),rs.getString("refund_status"));
     }
 
-    List<Summary> recent(long owner) {
-        return db.query(SUMMARY+" order by created_at desc,id limit 10",Checkout::map,owner);
+    List<Summary> recent(long owner, int offset, boolean refunds) {
+        if(offset<0)throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        String filter=refunds?" and exists(select 1 from refunds where order_id=o.id)":"";
+        return db.query(SUMMARY+filter+" order by created_at desc,id limit 10 offset ?",Checkout::map,owner,offset);
     }
 
     Order find(long owner, UUID id) {
@@ -94,5 +101,19 @@ class Checkout {
             select status,changed_at from order_status_history where order_id=? order by id
             """,(rs,n) -> new Milestone(rs.getString(1),rs.getTimestamp(2).toInstant()),id);
         return new Order(summary,lines,history);
+    }
+
+    void reorder(long owner,UUID id,long version) {
+        if(carts.read(owner).version()!=version) throw new ResponseStatusException(HttpStatus.PRECONDITION_FAILED);
+        record Entry(Long item,int count) {}
+        var lines=db.query("""
+            select i.menu_item_id,i.quantity from orders o join order_items i on i.order_id=o.id
+            where o.id=? and o.user_id=? order by i.menu_item_id
+            """,(rs,n)->new Entry(rs.getObject(1,Long.class),rs.getInt(2)),id,owner);
+        if(lines.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        for(var line:lines) {
+            if(line.item==null)throw new ResponseStatusException(HttpStatus.CONFLICT);
+            carts.add(owner,line.item,line.count);
+        }
     }
 }
