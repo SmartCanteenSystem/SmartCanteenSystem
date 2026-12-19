@@ -213,7 +213,9 @@ export function CartButton({ state }) {
             </div>
             <p className="mt-3">
               {cart.ready
-                ? "Saved to your account."
+                ? import.meta.env.MODE === "demo"
+                  ? "Saved in this demo browser."
+                  : "Saved to your account."
                 : "Review the highlighted items to continue."}
             </p>
           </>

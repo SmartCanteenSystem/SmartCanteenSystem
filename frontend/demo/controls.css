@@ -1,0 +1,38 @@
+.preview-tools {
+  position: relative;
+  z-index: 60;
+  font-size: 13px;
+  background: #fff5ed;
+  text-align: center;
+}
+.preview-tools summary {
+  font-size: 12px;
+  padding: 4px;
+  cursor: pointer;
+  color: #993714;
+  font-weight: 650;
+  list-style: none;
+}
+.preview-tools nav {
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 18px;
+  box-shadow: 0 4px 20px #30200a20;
+  padding: 8px 16px;
+  cursor: pointer;
+  font-weight: 700;
+  list-style: none;
+}
+.preview-tools nav {
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 8px;
+  width: 210px;
+  text-align: center;
+  padding: 16px;
+  max-height: 75dvh;
+  overflow: auto;
+}

@@ -1,0 +1,79 @@
+// Browser-only fixtures. Nothing here changes real payments.
+const key = "demo-orders-STUDENT";
+function samples() {
+  const saved = JSON.parse(localStorage.getItem(key) || "[]");
+  if (saved.some((o) => o.fixture)) return saved;
+  const mock = [
+    [
+      "a103",
+      3,
+      [
+        ["Kanda Poha", 2, 25],
+        ["Masala Chai", 2, 12],
+      ],
+    ],
+    ["b204", 2, [["Nashik Misal Pav", 1, 55]]],
+    [
+      "c305",
+      1,
+      [
+        ["Idli Sambar", 3, 35],
+        ["Kokum Sharbat", 1, 25],
+      ],
+    ],
+  ].map(([ref, minutes, dishes], i) => {
+    const time = Date.now() - minutes * 60000;
+    const lines = dishes.map(([name, quantity, unitPrice]) => ({
+      name,
+      quantity,
+      unitPrice,
+    }));
+    const history = ["AWAITING_PAYMENT", "PAID", "ACCEPTED", "PREPARING"]
+      .slice(0, i + 2)
+      .map((status, j) => ({
+        status,
+        at: new Date(time + j * 10000).toISOString(),
+      }));
+    return {
+      fixture: true,
+      summary: {
+        id: ref + "0000-0000-4000-8000-000000000000",
+        status: history.at(-1).status,
+        paymentStatus: "VERIFIED",
+        createdAt: history[0].at,
+        total: lines.reduce((n, line) => n + line.quantity * line.unitPrice, 0),
+      },
+      lines,
+      history,
+    };
+  });
+  localStorage.setItem(key, JSON.stringify([...saved, ...mock]));
+  return [...saved, ...mock];
+}
+
+export function kitchen(path, method, body) {
+  const saved = samples();
+  const next = { PAID: "ACCEPTED", ACCEPTED: "PREPARING", PREPARING: "READY" };
+  const active = saved.filter(
+    (o) =>
+      (o.fixture || o.simulation) &&
+      o.summary.paymentStatus === "VERIFIED" &&
+      next[o.summary.status],
+  );
+  if (method === "GET")
+    return active.map((o) => ({ ...o.summary, lines: o.lines }));
+  const ticket = active.find((o) => o.summary.id === path.split("/")[1]);
+  if (!ticket || ticket.summary.status !== body.expected)
+    throw Object.assign(Error(), { status: 409 });
+  if (
+    body.expected !== "PAID" &&
+    Date.parse(ticket.summary.pickupAt) > Date.now() + 900000
+  )
+    throw Object.assign(Error(), { status: 409 });
+  ticket.summary.status = next[ticket.summary.status];
+  ticket.history.push({
+    status: ticket.summary.status,
+    at: new Date().toISOString(),
+  });
+  localStorage.setItem(key, JSON.stringify(saved));
+}

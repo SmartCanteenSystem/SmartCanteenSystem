@@ -16,6 +16,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:demo": "vite build --mode demo",
     "test": "node --test",
     "contract": "node --input-type=module -e \"import Parser from '@apidevtools/swagger-parser'; await Parser.validate('../docs/openapi.yaml')\""
   },
