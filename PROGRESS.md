@@ -2,6 +2,8 @@
 
 ## Current checkpoint
 
+[Issue #33](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/33) adds [QR pickup and receipts](docs/pickup.md), ready-first order updates, stable history pagination, quick search, a desktop cursor switch and grid or list layouts.
+
 [Issue #31](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/31) implements staff-only paid cancellation, refund evidence and mobile discovery. See the [walkthrough](docs/order-care.md) for the policy and provider limitations.
 
 [Counter verification and menu board](docs/counter.md) are tracked in [issue #29](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/29). The owner confirmed staff issue the cash code in person after collecting cash. The customer enters it within five minutes. Razorpay provider verification remains separate.
