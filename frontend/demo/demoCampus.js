@@ -1,3 +1,4 @@
+import { dailyShares } from "../src/shares";
 import seed from "./seed.json";
 const read = (token) =>
   JSON.parse(localStorage.getItem("demo-orders-" + token) || "[]");
@@ -46,7 +47,15 @@ export function campus(token, student) {
     .sort(([, a], [, b]) => avg(b) - avg(a) || b.orders - a.orders)
     .map(([id]) => id)
     .slice(0, 20);
-  return { wallet, updates, favourites };
+  const tickets = Object.keys(localStorage)
+    .filter((key) => key.startsWith("demo-orders-"))
+    .flatMap((key) => JSON.parse(localStorage.getItem(key) || "[]"));
+  return {
+    wallet,
+    updates,
+    favourites,
+    today: dailyShares(tickets, seed.items),
+  };
 }
 export function rate(path, token, body) {
   const [, id, , line] = path.split("/");

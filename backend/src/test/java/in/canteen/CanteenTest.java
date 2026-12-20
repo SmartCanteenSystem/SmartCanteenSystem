@@ -675,9 +675,13 @@ class CanteenTest {
         var campus=call("GET","orders/campus",token,null,200);
         assertEquals(1,campus.at("/wallet/coupons").asInt());
         assertEquals(dish,campus.at("/favourites/0").asLong());
+        double share=campus.at("/today/"+dish).asDouble();
+        assertTrue(share>0 && share<=100);
+        assertEquals(share,call("GET","orders/campus",other,null,200).at("/today/"+dish).asDouble());
         assertTrue(call("GET","orders/campus",other,null,200).get("updates").isEmpty());
         var order=call("POST","orders",token,input,200);
         assertEquals(45,order.at("/summary/total").asInt());
+        assertEquals(share,call("GET","orders/campus",token,null,200).at("/today/"+dish).asDouble());
         assertEquals(order,call("POST","orders",token,input,200));
         call("POST","orders",token,Map.of("requestId",key,"reviewId",review.get("reviewId")),409);
         var path="orders/"+order.at("/summary/id").asText();
