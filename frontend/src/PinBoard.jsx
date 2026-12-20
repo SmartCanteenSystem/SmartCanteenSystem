@@ -4,14 +4,24 @@ import React, { useLayoutEffect, useRef } from "react";
 // leaving each card's text, price and actions at natural height.
 export function PinBoard({children, busy=false}) {
   const ref = useRef(null);
+  const order = React.Children.map(children, child=>child.key)?.join(",");
   useLayoutEffect(() => {
     const board = ref.current;
     const cards = Array.from(board.children);
+    const parts = cards.map(card=>Array.from(card.querySelectorAll(".dish-body,.dish-bottom,.tools")));
+    let lastWidth, lastSize;
     function balance() {
       const root = document.documentElement;
-      if (root.classList.contains("compact-menu")) return;
+      if (root.classList.contains("compact-menu")) {
+        lastWidth=undefined;
+        return;
+      }
+      const width=board.clientWidth;
+      const size=root.dataset.dishSize;
       // Drop old column placements before measuring a smaller grid.
-      board.removeAttribute("data-balanced");
+      if(width!==lastWidth || size!==lastSize)board.removeAttribute("data-balanced");
+      lastWidth=width;
+      lastSize=size;
       const css = getComputedStyle(board);
       const count = css.gridTemplateColumns.split(" ").length;
       const gap = parseFloat(css.columnGap);
@@ -20,7 +30,7 @@ export function PinBoard({children, busy=false}) {
       const factors = [1.12, .84, 1.04, .91, 1.2, .88, .98];
       cards.forEach((card,i) => {
         const track = tracks[i % count];
-        const text = Array.from(card.querySelectorAll(".dish-body,.dish-bottom,.tools"))
+        const text = parts[i]
           .reduce((sum, el) => sum + el.offsetHeight,0);
         const photo = card.clientWidth / ratio * (count === 1 ? 1 : factors[(i + Math.floor(i/count)) % factors.length]);
         track.pins.push({card,text,photo});
@@ -38,16 +48,37 @@ export function PinBoard({children, busy=false}) {
           top = bottom + gap;
         });
       });
-      board.dataset.balanced = "";
+      if(!board.hasAttribute("data-balanced")) board.dataset.balanced = "";
     }
-    const observer = new ResizeObserver(balance);
-    observer.observe(board);
-    board.querySelectorAll(".dish-body,.dish-bottom,.tools").forEach(el=>observer.observe(el));
-    const prefs = new MutationObserver(balance);
-    prefs.observe(document.documentElement,{attributeFilter:["class","data-dish-size"]});
+    // Observe intrinsic content dimensions, never the resulting grid height.
+    // A resize and a size preference update can arrive in the same frame.
+    let frame=0;
+    function schedule(){
+      if(!frame) frame=requestAnimationFrame(()=>{frame=0;balance()});
+    }
     balance();
-    return () => {observer.disconnect(); prefs.disconnect()};
-  }, [children]);
+    const heights=new Map();
+    const observer = new ResizeObserver(entries=>{
+      let dirty=false;
+      for(const {target} of entries){
+        if(target===board){
+          if(board.clientWidth!==lastWidth) dirty=true;
+        } else if(heights.get(target)!==target.offsetHeight){
+          heights.set(target,target.offsetHeight);
+          dirty=true;
+        }
+      }
+      if(dirty)schedule();
+    });
+    observer.observe(board);
+    for(const part of parts.flat()){
+      heights.set(part,part.offsetHeight);
+      observer.observe(part,{box:"border-box"});
+    }
+    const prefs = new MutationObserver(schedule);
+    prefs.observe(document.documentElement,{attributeFilter:["class","data-dish-size"]});
+    return () => {cancelAnimationFrame(frame);observer.disconnect();prefs.disconnect()};
+  }, [order,busy]);
   return <section ref={ref} className="catalog pins" aria-busy={busy} aria-label={busy?"Loading menu":"Dishes"}>{children}</section>
 }
 
