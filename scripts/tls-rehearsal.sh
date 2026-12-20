@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Fresh loopback container only. Ignore the caller's database and credentials.
 set -euo pipefail
+export RAZORPAY_MODE=off RAZORPAY_TEST_ENABLED=false RAZORPAY_LIVE_ENABLED=false
+unset RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET
 cd "$(dirname "$0")/.."
 dir=$(mktemp -d)
 cleanup(){

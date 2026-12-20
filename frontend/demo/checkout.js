@@ -1,5 +1,5 @@
 
-export async function payInTestMode(id, token) {
+export async function openCheckout(id, token) {
   const key = "demo-orders-" + token;
   const orders = JSON.parse(localStorage.getItem(key) || "[]");
   const ticket = orders.find(o => o.summary.id === id);

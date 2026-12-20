@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · v0.0.301 payment readiness
+
+Separate Razorpay test and live configurations with live activation disabled by default. Add checkout amount validation, payment recovery and refund confirmations. V18 isolates databases by mode.
+
 ## v0.0.300 · Academic release candidate
 
 [Evaluator kit](docs/evaluator.md) with a disposable database, [architecture and sequence diagrams](docs/design.md), runtime OpenAPI coverage, credential checks and a [verification index](docs/evidence.md). No schema or customer workflow change.

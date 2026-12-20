@@ -776,6 +776,19 @@ class CanteenTest {
             insert into payments(id,order_id,method,amount_paise,currency,status,provider_order)
             values(?,?,'RAZORPAY',5500,'INR','PENDING',?)
             """,payment,order,provider);
+        String check="payments/"+order+"/check";
+        String customer=login(email);
+        String second=UUID.randomUUID()+"@example.test";
+        call("POST","register",null,Map.of("email",second,"password",password,"role","STUDENT"),201);
+        call("POST",check,null,null,401);
+        call("POST",check,staff,null,403);
+        call("POST",check,login(second),null,404);
+        when(gateway.mode()).thenReturn("test");
+        call("GET","gateway",null,null,401);
+        var mode=call("GET","gateway",customer,null,200);
+        assertEquals("test",mode.path("mode").asText());
+        assertEquals(1,mode.size());
+        assertEquals("NOT_ELIGIBLE",call("POST",check,customer,null,200).get("result").asText());
         String path="admin/payments/"+order+"/reconcile";
         call("POST",path,staff,null,403);
         call("POST",path,login(email),null,403);
@@ -786,10 +799,12 @@ class CanteenTest {
         when(gateway.orderPayments(provider)).thenReturn(json.createArrayNode(),json.createArrayNode().add(facts));
         when(gateway.fetch(external)).thenThrow(new org.springframework.web.server.ResponseStatusException(
             org.springframework.http.HttpStatus.BAD_GATEWAY)).thenReturn(facts);
-        assertEquals("PENDING",call("POST",path,manager,null,200).get("result").asText());
+        assertEquals("PENDING",call("POST",check,customer,null,200).get("result").asText());
+        assertEquals("WAIT",call("POST",check,customer,null,200).get("result").asText());
         call("POST",path,manager,null,502);
         assertEquals("PENDING",db.queryForObject("select status from payments where id=?",String.class,payment));
         assertEquals("VERIFIED",call("POST",path,manager,null,200).get("result").asText());
+        assertEquals("VERIFIED",call("POST",check,customer,null,200).get("result").asText());
         assertEquals("NOT_ELIGIBLE",call("POST",path,manager,null,200).get("result").asText());
         verify(gateway,never()).create(anyString(),anyLong());
         assertEquals(1,db.queryForObject("select count(*) from order_status_history where order_id=? and status='PAID'",Integer.class,order));

@@ -25,7 +25,7 @@ function loadCheckout() {
   return loading;
 }
 
-export async function payInTestMode(id, token, hideDialogs) {
+export async function openCheckout(id, token, hideDialogs, mode, expectedPaise) {
   const path = "payments/" + id;
   const { key, providerOrder, amount, currency } = await request(
     path + "/checkout",
@@ -33,7 +33,10 @@ export async function payInTestMode(id, token, hideDialogs) {
     "POST",
   );
   if (
-    !/^rzp_test_[a-zA-Z0-9]+$/.test(key) ||
+    !["test","live"].includes(mode) ||
+    !new RegExp("^rzp_"+mode+"_[A-Za-z0-9]+$").test(key) ||
+    !/^order_[A-Za-z0-9]+$/.test(providerOrder) ||
+    amount !== expectedPaise ||
     currency !== "INR" ||
     !Number.isSafeInteger(amount) ||
     amount < 1
@@ -46,7 +49,7 @@ export async function payInTestMode(id, token, hideDialogs) {
       amount,
       currency,
       order_id: providerOrder,
-      name: "Smart Canteen · Test mode",
+      name: mode === "live" ? "Smart Canteen" : "Smart Canteen · Test mode",
       theme: { color: "#ed501b" },
       handler: resolve,
       modal: { ondismiss: () => resolve(null) },
@@ -55,10 +58,15 @@ export async function payInTestMode(id, token, hideDialogs) {
     hideDialogs();
     checkout.open();
   });
-  if (!result) return;
+  if (!result) return "dismissed";
+  if (result.razorpay_order_id !== providerOrder ||
+      !/^pay_[A-Za-z0-9]+$/.test(result.razorpay_payment_id) ||
+      !/^[A-Fa-f0-9]{64}$/.test(result.razorpay_signature))
+    throw new Error("Invalid checkout response");
   await request(path + "/verify", token, "POST", {
     providerOrder: result.razorpay_order_id,
     payment: result.razorpay_payment_id,
     signature: result.razorpay_signature,
   });
+  return "submitted";
 }

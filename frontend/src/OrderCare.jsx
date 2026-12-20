@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import {useGateway} from "./Gateway";
 import { request } from "./api";
 import { formatPrice } from "./menu";
 import { RotateCcw, ChevronRight, Undo2 } from "lucide-react";
@@ -173,8 +174,13 @@ function RefundCard({ row, token, load, logout }) {
     [error, report] = useState("");
   const gateway = row.method === "RAZORPAY",
     lookup = row.status === "SUBMITTED";
+  const mode=useGateway(token,gateway);
+  const unavailable=gateway && !["demo","test","live"].includes(mode);
   async function submit(e) {
     e.preventDefault();
+    if (busy || unavailable) return;
+    if (gateway && mode==="live" && row.status==="DUE" &&
+        !window.confirm("Return "+money(row.paise)+" through Razorpay? This sends a real refund.")) return;
     wait(true);
     report("");
     try {
@@ -193,7 +199,7 @@ function RefundCard({ row, token, load, logout }) {
       else
         report(
           e.status === 503
-            ? "Test gateway disabled."
+            ? "Online refunds unavailable."
             : "Check the reference and current status. Do not return money twice.",
         );
     } finally {
@@ -246,10 +252,10 @@ function RefundCard({ row, token, load, logout }) {
           </label>
         )}
         {error && <p role="alert">{error}</p>}
-        <button disabled={busy} className="primary">
-          {gateway
+        <button disabled={busy || unavailable} className="primary">
+          {unavailable ? (mode==="loading"?"Checking gateway…":"Gateway unavailable") : gateway
             ? row.status === "DUE"
-              ? "Submit test refund"
+              ? (mode==="live"?"Refund "+money(row.paise)+" via Razorpay":"Submit test refund")
               : "Check provider status"
             : "Record refund"}
         </button>

@@ -1,60 +1,61 @@
-import { test } from "node:test";
+import test from "node:test";
 import assert from "node:assert/strict";
-import { payInTestMode } from "../src/checkout.js";
+import {openCheckout} from "../src/checkout.js";
 
-test("test checkout handles dismissal, callback and non-test keys", async (t) => {
-  const opts = {
-    key: "rzp_test_example",
-    providerOrder: "order_sample",
-    amount: 5500,
-    currency: "INR",
+const order={key:"rzp_test_fixture",providerOrder:"order_123",amount:5500,currency:"INR"};
+const response={razorpay_order_id:"order_123",razorpay_payment_id:"pay_123",razorpay_signature:"a".repeat(64)};
+
+function setup(t, details=order, result=response) {
+  const calls=[];
+  const original=globalThis.fetch;
+  const originalWindow=globalThis.window;
+  t.after(()=>{globalThis.fetch=original;globalThis.window=originalWindow});
+  globalThis.fetch=async(path,options)=>{
+    calls.push({path,options});
+    if(path.endsWith("/checkout")) return Response.json(details);
+    return new Response(null,{status:204});
   };
-  const proof = {
-    razorpay_order_id: opts.providerOrder,
-    razorpay_payment_id: "pay_sample",
-    razorpay_signature: "fixture",
-  };
-  let dismissed = true,
-    hidden = false;
-  const calls = [];
-  t.mock.method(globalThis, "fetch", async (path, init) => {
-    calls.push([path, init.body]);
-    return path.endsWith("checkout")
-      ? Response.json(opts)
-      : new Response(null, { status: 204 });
-  });
-  globalThis.window = {
-    Razorpay: class {
-      constructor(config) {
-        this.config = config;
-      }
-      open() {
-        assert.equal(hidden, true);
-        assert.equal(this.config.amount, 5500);
-        assert.equal(this.config.order_id, opts.providerOrder);
-        if (dismissed) this.config.modal.ondismiss();
-        else this.config.handler(proof);
-      }
-    },
-  };
-  t.after(() => delete globalThis.window);
-  const run = () =>
-    payInTestMode("ticket", "test", () => {
-      hidden = true;
+  globalThis.window={Razorpay:class {
+    constructor(options){this.options=options}
+    open(){
+      calls.push(this.options);
+      if(result) this.options.handler(result);
+      this.options.modal.ondismiss();
+    }
+  }};
+  return calls;
+}
+
+for(const mode of ["test","live"]) {
+  test(mode+" checkout passes the stored order to the SDK and submits proof once",async t=>{
+    const calls=setup(t,{...order,key:"rzp_"+mode+"_fixture"});
+    assert.equal(await openCheckout("ticket","fixture",()=>calls.push("hide"),mode,5500),"submitted");
+    assert.equal(calls[0].path,"/api/payments/ticket/checkout");
+    assert.equal(calls[0].options.body,undefined);
+    assert.equal(calls[1],"hide");
+    assert.equal(calls[2].order_id,order.providerOrder);
+    assert.equal(calls[2].amount,5500);
+    assert.equal(calls[3].path,"/api/payments/ticket/verify");
+    assert.deepEqual(JSON.parse(calls[3].options.body),{
+      providerOrder:order.providerOrder,payment:"pay_123",signature:response.razorpay_signature
     });
-  await run();
-  assert.equal(calls.length, 1);
-  dismissed = false;
-  hidden = false;
-  await run();
-  assert.equal(calls[2][0], "/api/payments/ticket/verify");
-  assert.deepEqual(JSON.parse(calls[2][1]), {
-    providerOrder: "order_sample",
-    payment: "pay_sample",
-    signature: "fixture",
+    assert.equal(calls.length,4);
   });
-  opts.key = "invalid";
-  hidden = false;
-  await assert.rejects(run, /Invalid checkout/);
-  assert.equal(hidden, false);
+}
+test("dismissal does not imply payment",async t=>{
+  const calls=setup(t,order,null);
+  assert.equal(await openCheckout("ticket","fixture",()=>{},"test",5500),"dismissed");
+  assert.equal(calls.length,2);
 });
+test("reject mismatched order in the callback",async t=>{
+  const calls=setup(t,order,{...response,razorpay_order_id:"order_other"});
+  await assert.rejects(openCheckout("ticket","fixture",()=>{},"test",5500));
+  assert.equal(calls.length,2);
+});
+for(const [field,value] of Object.entries({amount:5501,key:"rzp_live_fixture",currency:"USD",providerOrder:""})){
+  test("reject unexpected "+field+" before opening checkout",async t=>{
+    const calls=setup(t,{...order,[field]:value});
+    await assert.rejects(openCheckout("ticket","fixture",()=>{},"test",5500));
+    assert.equal(calls.length,1);
+  });
+}

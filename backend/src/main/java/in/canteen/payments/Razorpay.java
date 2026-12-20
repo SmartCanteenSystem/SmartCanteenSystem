@@ -4,7 +4,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.Map;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization;
+import org.springframework.core.env.Environment;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -13,17 +16,36 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
 @Component
+@DependsOnDatabaseInitialization
 public class Razorpay {
     private final RestClient api;
     private final String key;
 
-    Razorpay(@Value("${RAZORPAY_TEST_ENABLED:false}") boolean enabled,
-             @Value("${RAZORPAY_KEY_ID:}") String key,
-             @Value("${RAZORPAY_KEY_SECRET:}") String secret,
-             @Value("${RAZORPAY_WEBHOOK_SECRET:}") String webhook) {
-        if (enabled && (!key.matches("rzp_test_[A-Za-z0-9]+") || secret.isBlank() ||
-                webhook.isBlank() || secret.equals(webhook)))
-            throw new IllegalArgumentException("Use a test key and distinct checkout and webhook secrets");
+    private final String mode;
+
+    @Autowired
+    Razorpay(Environment env, JdbcTemplate db) {
+        this(GatewaySettings.from(env));
+        if (!"off".equals(mode)) bindMode(db, mode);
+    }
+
+    static void bindMode(JdbcTemplate db, String mode) {
+        db.update("insert into gateway_environment(singleton,mode) values(true,?) on conflict do nothing",mode);
+        if (!mode.equals(db.queryForObject("select mode from gateway_environment where singleton", String.class)))
+            throw new IllegalStateException("Use a separate database for test and live payments");
+    }
+
+    Razorpay(boolean enabled, String key, String secret, String webhook) {
+        this(new GatewaySettings(enabled ? "test" : "off",key,secret,webhook));
+    }
+
+    public String mode() { return mode; }
+
+    private Razorpay(GatewaySettings settings) {
+        this.mode=settings.mode();
+        boolean enabled=!"off".equals(mode);
+        String key=settings.key();
+        String secret=settings.secret();
         this.key = enabled ? key : null;
         if (!enabled) { api=null; return; }
         var http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4)).build();
