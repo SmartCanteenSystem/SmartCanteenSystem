@@ -1,12 +1,28 @@
 openapi: 3.0.3
 info:
   title: Smart Canteen API
-  version: 0.0.270-rc.1
+  version: 0.0.300
   description: All admin operations require an ADMIN bearer token. Prices are in INR.
     Error responses may be empty. Use the status code for recovery.
 security:
 - bearerAuth: []
 paths:
+  /actuator/health:
+    get:
+      summary: Check readiness without component details
+      security: []
+      responses:
+        '200':
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {type: string, example: UP}
+        '503':
+          description: A required dependency is unavailable
   /api/admin/payments/{order}/reconcile:
     post:
       summary: Check a pending Razorpay Test Mode payment at least two minutes old
@@ -278,11 +294,11 @@ paths:
         '400': {description: Invalid code format}
         '410': {description: Expired pass}
         '422': {description: Ineligible order}
-  /api/orders/{id}/care:
+  /api/orders/{order}/care:
     get:
       summary: Owner cancellation eligibility and refund details
       parameters:
-      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: order, required: true, schema: {type: string, format: uuid}}
       responses:
         '200':
           description: Available actions
@@ -298,11 +314,11 @@ paths:
                     allOf:
                     - {$ref: '#/components/schemas/Refund'}
         '404': {description: Unknown order or wrong owner}
-  /api/orders/{id}/cancel:
+  /api/orders/{order}/cancel:
     post:
       summary: Owner cancels before initiating a payment
       parameters:
-      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: order, required: true, schema: {type: string, format: uuid}}
       responses:
         '204': {description: Cancelled or already cancelled}
         '404': {description: Unknown order or wrong owner}

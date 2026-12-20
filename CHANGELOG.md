@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.0.300 · Academic release candidate
+
+[Evaluator kit](docs/evaluator.md) with a disposable database, [architecture and sequence diagrams](docs/design.md), runtime OpenAPI coverage, credential checks and a [verification index](docs/evidence.md). No schema or customer workflow change.
+
 ## Unreleased · Phase 19 candidate
 
 [Release rehearsal](docs/release.md) adds visible keyboard focus, kitchen order search, status announcements, checkout recovery and a same-origin Spring Boot package with browser and PostgreSQL checks.

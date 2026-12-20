@@ -72,4 +72,8 @@ if [[ "${GITHUB_ACTIONS:-}" == true || "${REHEARSE_DB:-}" == yes ]]; then
   python3 scripts/restart.py verify "$logs/state"
   bash scripts/restore.sh
   bash scripts/tls-rehearsal.sh
+  kill "$api"
+  wait "$api" || true
+  unset api
+  { openssl rand -hex 24; openssl rand -hex 24; } | bash scripts/evaluator.sh --check
 fi
