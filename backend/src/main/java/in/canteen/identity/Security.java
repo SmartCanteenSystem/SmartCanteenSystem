@@ -26,7 +26,7 @@ class Security {
     @Bean
     SecretKey key(@Value("${JWT_SECRET}") String secret) {
         byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
-        if (bytes.length < 32) throw new IllegalArgumentException("JWT_SECRET requires 32 bytes");
+        if (secret.isBlank() || bytes.length < 32) throw new IllegalArgumentException("JWT_SECRET requires 32 bytes");
         return new SecretKeySpec(bytes, "HmacSHA256");
     }
 
@@ -36,9 +36,22 @@ class Security {
     }
 
     @Bean
-    JwtDecoder decoder(SecretKey key) {
+    JwtDecoder decoder(SecretKey key, org.springframework.jdbc.core.JdbcTemplate db) {
         var decoder = NimbusJwtDecoder.withSecretKey(key).build();
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer("smart-canteen"));
+        var standard=JwtValidators.createDefaultWithIssuer("smart-canteen");
+        decoder.setJwtValidator(jwt -> {
+            var result=standard.validate(jwt);
+            if(result.hasErrors()) return result;
+            if(jwt.getId()!=null && jwt.getExpiresAt()!=null) {
+                try {
+                    var id=java.util.UUID.fromString(jwt.getId());
+                    if(!db.queryForObject("select exists(select 1 from revoked_sessions where session_id=?)",
+                            Boolean.class,id)) return result;
+                } catch(IllegalArgumentException ignored) { /* invalid session */ }
+            }
+            return org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.failure(
+                new org.springframework.security.oauth2.core.OAuth2Error("invalid_token"));
+        });
         return decoder;
     }
 
@@ -58,6 +71,7 @@ class Security {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
                 .requestMatchers(HttpMethod.POST, "/api/register", "/api/login", "/api/payments/webhook").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/logout").authenticated()
                 .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                 .requestMatchers("/api/cart","/api/cart/**","/api/orders","/api/orders/**","/api/payments/**").hasAnyAuthority("SCOPE_STUDENT","SCOPE_TEACHER","SCOPE_CUSTOMER")
                 .requestMatchers("/api/kitchen","/api/kitchen/**","/api/counter","/api/counter/**").hasAuthority("SCOPE_STAFF")

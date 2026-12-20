@@ -24,7 +24,13 @@ class Identity {
     private final JwtEncoder encoder;
     private final String dummy;
 
-    Identity(Accounts accounts, BCryptPasswordEncoder passwords, JwtEncoder encoder) {
+    private final AuthLimit limits;
+    private final org.springframework.jdbc.core.JdbcTemplate db;
+
+    Identity(Accounts accounts, BCryptPasswordEncoder passwords, JwtEncoder encoder,
+             AuthLimit limits, org.springframework.jdbc.core.JdbcTemplate db) {
+        this.limits=limits;
+        this.db=db;
         this.accounts = accounts;
         this.passwords = passwords;
         this.encoder = encoder;
@@ -79,17 +85,35 @@ class Identity {
     }
 
     @PostMapping("/login")
-    Session login(@Valid @RequestBody Login input) {
+    Session login(@Valid @RequestBody Login input, jakarta.servlet.http.HttpServletRequest request,
+                  jakarta.servlet.http.HttpServletResponse response) {
+        String key="login:"+request.getRemoteAddr()+":"+normalize(input.email);
+        if (!limits.admit(key,8,Instant.now())) {
+            response.setHeader("Retry-After","60");
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
+        }
         checkLength(input.password);
         var user = accounts.findByEmail(normalize(input.email)).orElse(null);
         if (!passwords.matches(input.password, user == null ? dummy : user.passwordHash) || user == null)
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        limits.clear(key);
         var now = Instant.now();
         var claims = JwtClaimsSet.builder().issuer("smart-canteen").subject(user.id.toString())
-            .issuedAt(now).expiresAt(now.plusSeconds(1800)).claim("scope", user.role).build();
+            .id(UUID.randomUUID().toString()).issuedAt(now).expiresAt(now.plusSeconds(1800)).claim("scope", user.role).build();
         var header = JwsHeader.with(MacAlgorithm.HS256).build();
         var token = encoder.encode(JwtEncoderParameters.from(header, claims));
         return new Session(token.getTokenValue(), new Profile(user.email, user.role));
+    }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @org.springframework.transaction.annotation.Transactional
+    public void logout(@AuthenticationPrincipal Jwt jwt) {
+        int inserted = db.update("insert into revoked_sessions(session_id,expires_at) values(?,?) on conflict do nothing",
+            UUID.fromString(jwt.getId()), java.sql.Timestamp.from(jwt.getExpiresAt()));
+        if(inserted==1)
+            db.update("insert into audit_logs(actor_id,action,target_type,target_id,result) values(?,'SESSION_REVOKED','ACCOUNT',?,'SUCCESS')",
+                Long.valueOf(jwt.getSubject()),jwt.getSubject());
     }
 
     @GetMapping("/me")
