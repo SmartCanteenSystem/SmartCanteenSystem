@@ -2,6 +2,8 @@
 
 ## Current checkpoint
 
+[Phase 16 sales reports](docs/sales.md) · [#43](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/43) is a v0.0.240 candidate. Frontend tests, both builds and OpenAPI validation passed locally. Confirm reporting rules and check PostgreSQL integration and browser CI before release.
+
 [Campus rewards and updates](docs/campus.md) include student coupons, private dish ratings, personalised picks and the order inbox. See [issue #37](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/37).
 
 [Break pickup and kitchen controls](docs/breaks.md) include pickup targets, pause and resume, portion totals and a refreshed custom cursor. See [issue #35](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/35).
@@ -57,5 +59,3 @@ See [CHANGELOG.md](CHANGELOG.md) for what each version delivered.
 | Select a deployment target and authorize any external accounts. | When deployment or integrations enter scope. Cloudflare Pages, Render, and Supabase are candidates. |
 
 Verified payment is required before an order may enter the kitchen. Preserve the approved cash OTP procedure, including its recipient and delivery channel. If those details are unavailable when delivery work begins, retrieve the owner's decision before implementing it. [Payment and kitchen rules](AGENTS.md#payment-and-kitchen-rules)
-
-
