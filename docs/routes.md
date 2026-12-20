@@ -46,8 +46,8 @@ Customer covers Student, Teacher and General Customer with ownership checks. Sig
 | GET | [`/api/orders/review`](openapi.yaml#L1114) | Customer | Review current cart |
 | GET | [`/api/orders/service`](openapi.yaml#L176) | Customer | Read kitchen availability at checkout |
 | GET | [`/api/orders/{id}`](openapi.yaml#L1179) | Customer | Read one owned order |
-| POST | [`/api/orders/{id}/cancel`](openapi.yaml#L317) | Customer | Owner cancels before initiating a payment |
-| GET | [`/api/orders/{id}/care`](openapi.yaml#L297) | Customer | Owner cancellation eligibility and refund details |
+| POST | [`/api/orders/{order}/cancel`](openapi.yaml#L317) | Customer | Owner cancels before initiating a payment |
+| GET | [`/api/orders/{order}/care`](openapi.yaml#L297) | Customer | Owner cancellation eligibility and refund details |
 | POST | [`/api/orders/{id}/pickup`](openapi.yaml#L213) | Customer | Replace the owner pickup pass for five minutes |
 | PUT | [`/api/orders/{id}/ratings/{line}`](openapi.yaml#L157) | Customer | Set or replace the owner's private rating for one collected dish |
 | GET | [`/api/orders/{id}/receipt`](openapi.yaml#L229) | Customer | Read a paid or refunded owner receipt |

@@ -294,11 +294,11 @@ paths:
         '400': {description: Invalid code format}
         '410': {description: Expired pass}
         '422': {description: Ineligible order}
-  /api/orders/{id}/care:
+  /api/orders/{order}/care:
     get:
       summary: Owner cancellation eligibility and refund details
       parameters:
-      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: order, required: true, schema: {type: string, format: uuid}}
       responses:
         '200':
           description: Available actions
@@ -314,11 +314,11 @@ paths:
                     allOf:
                     - {$ref: '#/components/schemas/Refund'}
         '404': {description: Unknown order or wrong owner}
-  /api/orders/{id}/cancel:
+  /api/orders/{order}/cancel:
     post:
       summary: Owner cancels before initiating a payment
       parameters:
-      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: order, required: true, schema: {type: string, format: uuid}}
       responses:
         '204': {description: Cancelled or already cancelled}
         '404': {description: Unknown order or wrong owner}
