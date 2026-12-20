@@ -31,3 +31,9 @@ PRODUCTION_IMAGE=canteen-production:ci bash scripts/tls-rehearsal.sh
 ```
 
 This exercise creates and removes its own containers. It does not reuse the hosted database. Do not run evaluator reset scripts against production. If a deploy fails, keep traffic on the previous healthy release. Preserve the database and review [recovery](release.md) before reverting migrations. Follow [payment readiness](payment-readiness.md) separately. Never switch a real checkout to demo storage.
+
+## UPI checkout
+
+Set UPI_ID and UPI_PAYEE together on the application service to the approved public receiving address and name. Authenticated customers see them in checkout. With either absent, use the counter QR. Keep RAZORPAY_MODE off to display Coming soon.
+
+Check the name shown by the receiving bank before taking orders. A QR scan, app return or submitted 12-digit UTR does not settle an order. Staff must match successful credit, amount and reference against the canteen account. If a payment is disputed, check the credit before asking for another payment.

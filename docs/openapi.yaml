@@ -1259,7 +1259,7 @@ paths:
           description: Staff only
   /api/gateway:
     get:
-      summary: Read configured Razorpay mode without account credentials
+      summary: Read Razorpay mode and optional public UPI payment details
       responses:
         '200':
           description: Current gateway configuration, not a provider health check
@@ -1270,6 +1270,8 @@ paths:
                 required: [mode]
                 properties:
                   mode: {type: string, enum: ['off', test, live]}
+                  upiId: {type: string}
+                  payee: {type: string}
         '401': {description: Authentication required}
   /api/payments/{order}/check:
     post:
