@@ -27,7 +27,7 @@ import { formatPrice } from "./menu";
 import { CartButton } from "./Cart";
 import { sheets } from "./photos";
 import { Theme, Guide } from "./Interactions";
-import { shareLabel } from "./shares";
+import { badgeFor, shareLabel } from "./shares";
 const photos = [
   "Idli Sambar",
   "Kanda Poha",
@@ -46,14 +46,30 @@ const icons = {
   Desserts: IceCreamBowl,
 };
 
+const decoded = new Map();
+function usePhoto(url) {
+  const [ready, set] = useState("");
+  React.useEffect(() => {
+    let active = true;
+    if (!decoded.has(url)) {
+      const img = new Image();
+      img.src = url;
+      decoded.set(url, img.decode().catch(()=>{}));
+    }
+    decoded.get(url).then(()=>{if(active) set(url)});
+    return () => {active = false};
+  }, [url]);
+  return ready === url ? "ready" : "pending";
+}
 export function Photo({ name, hero = false }) {
   const sheet = sheets.findIndex((names) => names.includes(name));
+  const state = usePhoto(sheet < 0 ? "/menu.webp" : sheet ? "/plates.webp" : "/bites.webp");
   if (sheet >= 0) {
     const pos = sheets[sheet].indexOf(name);
     return (
       <div
         aria-hidden="true"
-        className="photo square"
+        className="photo square" data-photo={state}
         style={{
           backgroundImage: "url(/" + (sheet ? "plates" : "bites") + ".webp)",
           backgroundSize: "406% 406%",
@@ -77,7 +93,7 @@ export function Photo({ name, hero = false }) {
   return (
     <div
       aria-hidden="true"
-      className="photo"
+      className="photo" data-photo={state}
       style={{
         backgroundPosition: (n % 3) * 50 + "% " + Math.floor(n / 3) * 50 + "%",
       }}
@@ -220,10 +236,12 @@ export function Featured({ items, basket, picksForYou = [] }) {
 
 export function SearchBox({ q, onSearch, quick }) {
   return (
-    <div className="searchbox">
-      <Search size={19} />
+    <div className="searchbox" data-query={!!q}>
+      <button type="button" className="expand-search" aria-label="Focus menu search"
+        onClick={e=>e.currentTarget.nextElementSibling.focus()}><Search size={19} /></button>
       <input
         aria-label="Search menu"
+        onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault(); if(q) onSearch(""); else e.currentTarget.blur()}}}
         type="search"
         placeholder="Search dishes or ingredients"
         value={q}
@@ -307,10 +325,12 @@ export function FoodCard({
   liked,
   onLike,
   children,
-  today,
+  trends,
 }) {
   const line = basket.cart?.lines.find((x) => x.itemId === row.id);
   const id = row.id;
+  const share=trends.shares[id]||0;
+  const badge=badgeFor(trends.rules[id],share);
   const quantity = line?.quantity ?? 0;
   function adjust(delta) {
     if (delta > 0) basket.add(row);
@@ -331,16 +351,10 @@ export function FoodCard({
       >
         <div className="crop">
           <Photo name={row.name} />
-          {today && (
-            <span
-              className="trend"
-              title="Share of today’s verified portions · IST"
-            >
-              <TrendingUp size={14} />
-              {shareLabel(today[id])}
-              <span> today</span>
-            </span>
-          )}
+          {badge && <span className="trend" title={badge==="Trending" ? "Share of today’s verified "+trends.unit+" · IST" : badge}>
+            <TrendingUp size={14}/>{badge==="Trending" ? shareLabel(share) : "Kitchen pick"}
+            {badge==="Trending" && <span> today</span>}
+          </span>}
         </div>
         <div className="dish-body">
           <div className="dish-meta">
@@ -360,7 +374,9 @@ export function FoodCard({
           aria-pressed={liked}
           onClick={onLike}
         >
-          <Heart size={18} fill={liked ? "currentColor" : "none"} />
+          <span className="liquid-heart" aria-hidden="true">
+            <Heart size={20}/><Heart size={20} fill="currentColor"/>
+          </span>
         </button>
       )}
       <div className="dish-bottom">

@@ -1,3 +1,4 @@
+import {TrendSettings} from "./Trends";
 import { Service, PickupTime, waiting } from "./Planner";
 import { Scanner } from "./Pickup";
 import { Refunds } from "./OrderCare";
@@ -107,6 +108,7 @@ export default function Kitchen({ session, logout }) {
         </h1>
         <button onClick={load}>Refresh queue</button>
       </div>
+      <TrendSettings token={session.token}/>
       <Service staff queue={queue} token={session.token} />
       <Counter {...{ session, logout, load }} />
       <Scanner token={session.token} logout={logout} load={load} />

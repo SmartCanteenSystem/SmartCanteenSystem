@@ -1,0 +1,63 @@
+:root dialog.dish-popup{
+  width:min(94vw,480px);max-height:94dvh;padding:0;border:none;overflow:hidden;
+  background:var(--paper);color:var(--ink);border-radius:26px;
+}
+.dish-shell{position:relative;display:flex;flex-direction:column;max-height:94dvh}
+.dish-gallery{position:relative;flex:none;height:clamp(140px,36dvh,300px);overflow:hidden;background:var(--canvas)}
+.slide-track{height:100%;display:flex;touch-action:pan-y;transition:transform .52s cubic-bezier(.22,.72,.17,1);cursor:grab}
+.dish-slide{position:relative;flex:0 0 100%;overflow:hidden;container-type:size}
+.dish-slide .photo{position:absolute;top:50%;left:50%;width:max(100%,150cqh);transform:translate(-50%,-50%)}
+.dish-slide .photo.square{width:max(100%,100cqh)}
+.photo-tools{position:absolute;right:14px;top:13px;display:flex;gap:8px;z-index:3}
+:root .dish-popup :is(.dish-gallery,.photo-tools) button{
+  background:#181713a8;color:white;backdrop-filter:blur(12px);display:grid;place-items:center;
+  width:36px;height:36px;border-radius:50%;border:1px solid #ffffff42;padding:0;
+}
+:root .dish-popup .photo-tools button[aria-pressed=true]{color:#ed324b;background:#fff4f4}
+:root .dish-popup .dish-gallery button{position:absolute;left:14px;top:calc(50% - 18px)}
+:root .dish-popup .dish-gallery button:nth-of-type(2){right:14px;left:auto}
+:root .dish-popup .dish-gallery .slide-progress{
+  display:flex;align-items:center;gap:7px;width:auto;height:28px;top:auto;bottom:12px;
+  left:50%;transform:translateX(-50%);font-size:12px;border-radius:20px;padding:0 12px;
+}
+:root .dish-popup :is(.dish-gallery,.photo-tools) button:hover{background:#161616de;color:white}
+.dish-copy{overflow-y:auto;padding:20px 22px 15px;overscroll-behavior:contain}
+.photo-tools+.dish-copy{padding-top:64px}
+.dish-copy h2{font-size:clamp(24px,5vw,30px);font-weight:800;line-height:1.12;margin:12px 0 6px}
+.dish-copy p,.dish-copy small,.trend-settings p{color:var(--sub);line-height:1.45}
+.dish-copy p{font-size:15px;margin:0}
+.dish-status,.dish-percent,.dish-actions,.dish-count,.dish-actions button,.dish-copy .info-link,.trend-settings summary{
+  display:flex;align-items:center;gap:7px;
+}
+.dish-status{font-size:12px;font-weight:650;flex-wrap:wrap;justify-content:space-between}
+.dish-percent{gap:4px;flex-wrap:wrap;color:var(--sub)}
+.dish-percent b,.dish-percent svg,.trend-settings summary svg{color:var(--orange)}
+:root .dish-copy .info-link{border:0;background:none;padding:7px 0;margin-top:6px;color:var(--ink);font-size:14px}
+#recipe div{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+#recipe span{border-radius:12px;background:var(--canvas);padding:5px 9px;font-size:13px}
+.dish-actions{padding:14px 22px 18px;border-top:1px solid #8883;flex:none;justify-content:space-between;flex-wrap:wrap}
+.dish-actions strong{font-size:23px;letter-spacing:-.04em;margin-right:auto}
+:root .dish-actions button.primary{justify-content:center;border-radius:28px;min-height:44px;padding:10px 19px;background:#d83f08;color:white;font-size:15px}
+.dish-count{background:var(--canvas);border-radius:30px;gap:3px}
+:root .dish-count button{background:none;padding:10px;border:0;color:inherit}
+.dish-count b{min-width:18px;text-align:center}
+.trend-settings{background:var(--paper);padding:16px 20px;border-radius:20px;margin:15px auto;color:var(--ink)}
+.trend-settings summary{font-weight:750;cursor:pointer}
+.trend-settings summary:after{content:"+";margin-left:auto}
+.trend-settings[open] summary:after{content:"−"}
+.trend-settings label{display:block;margin:12px 0;font-weight:600;font-size:14px}
+.trend-settings :is(select,input,textarea){display:block;width:100%;max-width:580px;background:var(--canvas);color:inherit;border:1px solid #8884;border-radius:12px;padding:10px;margin-top:6px}
+@media(max-height:570px){
+  .dish-gallery{height:34dvh}
+  .dish-copy{padding:10px 17px}
+  .dish-copy h2{font-size:23px;margin:6px 0}
+  .dish-actions{padding:10px 17px}
+  .dish-copy #recipe:not([hidden]){padding-bottom:10px}
+}
+@media(max-width:390px){
+  .dish-actions{padding:12px;gap:4px}
+  :root .dish-actions button.primary{padding:9px 12px}
+  .dish-copy{padding-inline:15px}
+}
+@media(prefers-reduced-motion:reduce){.slide-track{transition:none}}
+.dish-copy #recipe small{font-size:12px;text-transform:none;letter-spacing:normal;font-weight:500}

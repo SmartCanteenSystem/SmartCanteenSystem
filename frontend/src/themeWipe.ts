@@ -123,7 +123,7 @@ export function cancelTheme() {
   previous.skipTransition();
   cleanup();
 }
-export function revealTheme(change: () => void) {
+export function revealTheme(change: () => void, slot: number) {
   const root = document.documentElement;
   if (active) {
     cancelTheme();
@@ -139,7 +139,7 @@ export function revealTheme(change: () => void) {
     return;
   }
   const button = document
-    .querySelector(".themeButton")
+    .querySelector(".themeButton button:nth-child(" + (slot + 1) + ")")
     ?.getBoundingClientRect();
   const w = innerWidth,
     h = innerHeight;

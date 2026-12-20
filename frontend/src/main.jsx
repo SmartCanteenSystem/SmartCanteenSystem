@@ -19,7 +19,11 @@ import "./board.css";
 import "./island.css";
 import "./finish.css";
 import "./motion.css";
-import { Sizer } from "./Interactions";
+import "./polish.css";
+import "./dish.css";
+import {TrendSettings,useTrends} from "./Trends";
+import { PinBoard, MenuSkeleton } from "./PinBoard";
+import { Sizer, MenuMotion } from "./Interactions";
 import { Dock, Shortcuts } from "./Discover";
 
 function Menu({ session, logout }) {
@@ -69,7 +73,7 @@ function Menu({ session, logout }) {
           "Could not refresh the menu. Displayed items may be out of date.",
         );
     } finally {
-      setLoading(false);
+      if (id === sequence.current) setLoading(false);
     }
   }
   useEffect(() => {
@@ -156,6 +160,7 @@ function Menu({ session, logout }) {
     showSaved: () => go(true),
   };
   const campus = useCampus(session.token, basket.enabled);
+  const trends = useTrends(items, campus?.today);
   const picks = recommendations(items, campus?.favourites || [], saved);
   basket.orders = orders;
   const [toast, notify] = useState("");
@@ -194,6 +199,7 @@ function Menu({ session, logout }) {
         />
       </Top>
       <main className="menu-page">
+        {admin && <TrendSettings token={session.token}/>}
         {basket.enabled && (
           <Service token={session.token}>
             <CampusHub data={campus} owner={storageKey} orders={orders} />
@@ -285,11 +291,7 @@ function Menu({ session, logout }) {
         />
         {error && <p role="alert">{error}</p>}
         {loading ? (
-          <div className="catalog" aria-label="Loading menu">
-            {[1, 2, 3, 4].map((x) => (
-              <div className="skeleton" key={x} />
-            ))}
-          </div>
+          <MenuSkeleton />
         ) : !results.length ? (
           <div className="empty">
             <h3>
@@ -306,7 +308,7 @@ function Menu({ session, logout }) {
           </div>
         ) : (
           <>
-            <section className="catalog pins">
+            <PinBoard>
               {results.map((row) => (
                 <FoodCard
                   key={row.id}
@@ -315,7 +317,7 @@ function Menu({ session, logout }) {
                     categories.find((c) => c.id === row.categoryId)?.name
                   }
                   basket={basket}
-                  today={campus?.today}
+                  trends={trends}
                   liked={saved.includes(row.id)}
                   onLike={() => toggle(row.id)}
                 >
@@ -346,13 +348,17 @@ function Menu({ session, logout }) {
                   )}
                 </FoodCard>
               ))}
-            </section>
+            </PinBoard>
           </>
         )}
         {selected && !edit && (
           <DishDialog
             key={selected}
             id={selected}
+            basket={basket}
+            liked={saved.includes(Number(selected))}
+            onLike={()=>toggle(Number(selected))}
+            trends={trends}
             token={session.token}
             logout={logout}
             onClose={closeDish}
@@ -392,7 +398,7 @@ function App() {
   }
   return (
     <>
-      <Pointer />
+      <MenuMotion/><Pointer />
       {demo && (
         <React.Suspense fallback={null}>
           <Controls {...{ session, setSession, logout }} />

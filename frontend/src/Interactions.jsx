@@ -62,7 +62,7 @@ export function Theme() {
   const [dark, set] = useState(
     document.documentElement.dataset.theme === "dark",
   );
-  function change(i, sliding = false) {
+  function change(i) {
     if (Boolean(i) === dark) return;
     const value = i ? "dark" : "light";
     const apply = () => {
@@ -72,14 +72,14 @@ export function Theme() {
         localStorage.setItem("canteen-theme", value);
       } catch {}
     };
-    if (sliding) apply();
-    else revealTheme(apply);
+    revealTheme(apply, i);
   }
   const [preview, handlers] = useSlide(2, change);
   return (
     <div
       {...handlers}
       className="themeButton mode-pair"
+      data-dragging={preview !== null}
       role="group"
       aria-label="Appearance"
       style={{ "--slot": preview ?? Number(dark) }}
@@ -162,7 +162,7 @@ const shopping = [
   ],
   [
     "Read the trend badge",
-    "The percentage is the dish’s share of all verified portions ordered today since midnight in India. Cancelled orders are excluded. The demo uses orders in this browser.",
+    import.meta.env.MODE !== "demo" ? "The percentage shows the dish’s share of today’s verified portions in India, excluding cancellations." : "The percentage shows how many of today’s verified orders included this dish, counting each order once since midnight in India. Kitchen picks are selected manually. Cancelled orders are excluded. The demo uses orders in this browser.",
   ],
   [
     "Build your cart",
@@ -296,4 +296,42 @@ export function Guide({ role }) {
       </dialog>
     </>
   );
+}
+
+// Native dialogs keep their focus trap, Escape handling and return focus.
+export function MenuMotion() {
+  React.useEffect(()=>{
+    let trigger;
+    function remember(e) {
+      trigger = e.target.closest("button,a,summary");
+    }
+    function reveal(e) {
+      const panel = e.target;
+      if (e.newState !== "open" || !panel.matches("dialog") ||
+          matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const source = trigger?.isConnected ? trigger : document.activeElement;
+      const from = source?.getBoundingClientRect();
+      if (!from?.width || source === document.body) return;
+      requestAnimationFrame(()=>{
+        if(!panel.open) return;
+        const box = panel.getBoundingClientRect();
+        const dx = from.left + from.width/2 - box.left - box.width/2;
+        const dy = from.top + from.height/2 - box.top - box.height/2;
+        panel.animate([
+          {transform:'translate('+dx+'px,'+dy+'px) scale(.12)',opacity:0},
+          {transform:'translate(0,0) scale(1.01)',opacity:1,offset:.78},
+          {transform:'none',opacity:1}
+        ],{duration:360,easing:'cubic-bezier(.2,.78,.24,1)'});
+      });
+    }
+    document.addEventListener("click",remember,true);
+    document.addEventListener("pointerdown",remember,true);
+    document.addEventListener("beforetoggle",reveal,true);
+    return ()=>{
+      document.removeEventListener("click",remember,true);
+      document.removeEventListener("pointerdown",remember,true);
+      document.removeEventListener("beforetoggle",reveal,true);
+    }
+  },[]);
+  return null;
 }

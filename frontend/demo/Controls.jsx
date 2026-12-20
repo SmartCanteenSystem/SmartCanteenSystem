@@ -49,6 +49,7 @@ export default function Controls({ session, setSession, logout }) {
             localStorage.removeItem("canteen-preview-v1");
             localStorage.removeItem("demo-counter");
             localStorage.removeItem("demo-service");
+            localStorage.removeItem("demo-dish-settings");
             for (const key of Object.keys(localStorage))
               if (
                 key.startsWith("canteen-favourites-") ||
