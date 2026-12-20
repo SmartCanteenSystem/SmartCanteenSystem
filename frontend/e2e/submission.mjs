@@ -279,6 +279,9 @@ try {
   await click(staff, "Cancel & refund");
   await staff.getByText(/Order cancelled. Open Refunds/).waitFor();
   await staff.locator("summary").filter({ hasText: "Refunds" }).click();
+  const refundForm=staff.getByLabel("Cash receipt number").locator("xpath=ancestor::form[1]");
+  await refundForm.waitFor();
+  assert.ok(await refundForm.evaluate(el=>el.scrollWidth<=el.clientWidth+2),"Refund form overflow");
   await staff.getByLabel("Cash receipt number").fill("RCPT-001");
   await staff.getByLabel("I already returned the full amount.").check();
   await click(staff, "Record refund");
