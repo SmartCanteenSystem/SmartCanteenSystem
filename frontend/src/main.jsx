@@ -21,10 +21,17 @@ import "./finish.css";
 import "./motion.css";
 import "./polish.css";
 import "./dish.css";
+import "./mobile.css";
+import {AppSounds,Greeting} from "./Mobile";
 import {TrendSettings,useTrends} from "./Trends";
 import { PinBoard, MenuSkeleton } from "./PinBoard";
 import { Sizer, MenuMotion } from "./Interactions";
 import { Dock, Shortcuts } from "./Discover";
+
+// Background refreshes normally return exactly the same menu.
+function samePayload(old, next) {
+  return JSON.stringify(old) === JSON.stringify(next) ? old : next;
+}
 
 function Menu({ session, logout }) {
   const [categories, setCategories] = useState([]),
@@ -37,11 +44,13 @@ function Menu({ session, logout }) {
     [loading, setLoading] = useState(true);
   const basket = useCart(session, logout);
   const admin = session.user.role === "ADMIN";
+  const [infoId,openInfo]=useState(null);
   const [selected, choose] = useState(() => dishId(location.hash));
   const sequence = useRef(0);
   useEffect(() => {
     function navigate() {
       const id = dishId(location.hash);
+      if(!id)openInfo(null);
       choose(id);
       if (!id) load();
     }
@@ -50,6 +59,7 @@ function Menu({ session, logout }) {
   }, []);
   function closeDish() {
     history.replaceState(null, "", location.pathname + location.search);
+    openInfo(null);
     choose(null);
     load();
   }
@@ -60,8 +70,8 @@ function Menu({ session, logout }) {
         ["categories", "items"].map((path) => request(path, session.token)),
       );
       if (id !== sequence.current) return;
-      setCategories(c);
-      setItems(i);
+      setCategories(old=>samePayload(old,c));
+      setItems(old=>samePayload(old,i));
       setError("");
       select((prev) => (c.some((x) => String(x.id) === prev) ? prev : ""));
       return { categories: c, items: i };
@@ -104,15 +114,28 @@ function Menu({ session, logout }) {
       return [];
     }
   });
-  function toggle(id) {
-    const next = saved.includes(id)
-      ? saved.filter((x) => x !== id)
-      : [...saved, id];
-    remember(next);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {}
-  }
+  const toggle = React.useCallback(id => {
+    remember(previous => previous.includes(id)
+      ? previous.filter(value=>value!==id)
+      : [...previous,id]);
+  }, []);
+  useEffect(()=>{
+    try { localStorage.setItem(storageKey,JSON.stringify(saved)) } catch {}
+  }, [saved,storageKey]);
+  const showIngredients = React.useCallback(id=>{
+    openInfo(id);
+    location.hash="/items/"+id;
+  },[]);
+  // Stable actions let unchanged cards skip rendering. Always use the latest
+  // cart version for quantity updates, even if another item changed.
+  const latestBasket = useRef(basket);
+  React.useLayoutEffect(()=>{latestBasket.current=basket});
+  const cardActions = React.useMemo(()=>({
+    enabled:basket.enabled,
+    busy:basket.busy,
+    add:row=>latestBasket.current.add(row),
+    change:(...args)=>latestBasket.current.change(...args)
+  }), [basket.enabled,basket.busy]);
   const [price, setPrice] = useState(0),
     [veg, setVeg] = useState(false),
     [sort, setSort] = useState("");
@@ -199,6 +222,7 @@ function Menu({ session, logout }) {
         />
       </Top>
       <main className="menu-page">
+        {basket.enabled && <Greeting/>}
         {admin && <TrendSettings token={session.token}/>}
         {basket.enabled && (
           <Service token={session.token}>
@@ -316,10 +340,14 @@ function Menu({ session, logout }) {
                   category={
                     categories.find((c) => c.id === row.categoryId)?.name
                   }
-                  basket={basket}
-                  trends={trends}
+                  basket={cardActions}
+                  line={basket.cart?.lines.find(l=>l.itemId===row.id)}
+                  onInfo={showIngredients}
+                  unit={trends.unit}
+                  rule={trends.rules[row.id]}
+                  share={trends.shares[row.id]||0}
                   liked={saved.includes(row.id)}
-                  onLike={() => toggle(row.id)}
+                  onLike={toggle}
                 >
                   {admin && (
                     <div className="tools">
@@ -355,6 +383,7 @@ function Menu({ session, logout }) {
           <DishDialog
             key={selected}
             id={selected}
+            startInfo={infoId===Number(selected)}
             basket={basket}
             liked={saved.includes(Number(selected))}
             onLike={()=>toggle(Number(selected))}
@@ -398,7 +427,7 @@ function App() {
   }
   return (
     <>
-      <MenuMotion/><Pointer />
+      <AppSounds/><MenuMotion/><Pointer />
       {demo && (
         <React.Suspense fallback={null}>
           <Controls {...{ session, setSession, logout }} />

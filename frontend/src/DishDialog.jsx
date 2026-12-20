@@ -5,10 +5,11 @@ import { formatPrice } from "./menu";
 
 import {X,Heart,ChevronLeft,ChevronRight,Info,ShoppingBag,Plus,Minus,TrendingUp,Pause,Play} from "lucide-react";
 import {badgeFor,shareLabel} from "./shares";
-import {sheets} from "./photos";
+import {angles} from "./Dishes";
+import {Facts} from "./Mobile";
 import {ingredients} from "./ingredients";
 
-export function DishDialog({ id, token, logout, onClose, basket, liked, onLike, trends }) {
+export function DishDialog({ id, token, logout, onClose, basket, liked, onLike, trends, startInfo }) {
   const dialog = useRef(null);
   const [attempt, retry] = useState(0);
   const [result, setResult] = useState({ state: "loading" });
@@ -51,7 +52,10 @@ export function DishDialog({ id, token, logout, onClose, basket, liked, onLike, 
   const share=trends.shares[id]||0;
   const badge=badgeFor(rule,share);
   const recipe=rule?.ingredients ?? ingredients[dish?.name];
-  const [info,show]=useState(false);
+  const [info,show]=useState(startInfo);
+  useEffect(()=>{
+    if(dish && startInfo)dialog.current?.querySelector("#recipe")?.scrollIntoView({block:"nearest"});
+  },[!!dish,startInfo]);
   const [changed,mark]=useState(false);
   const line=basket.cart?.lines.find(l=>l.itemId===dish?.id);
   function adjust(delta){
@@ -82,6 +86,7 @@ export function DishDialog({ id, token, logout, onClose, basket, liked, onLike, 
         <h2 id="dish-title">{dish?.name ?? {loading:"Loading dish…",removed:"This dish is no longer on the menu",offline:"Couldn’t load this dish"}[state]}</h2>
         {dish && <>
           <p>{dish.description}</p>
+          <Facts dish={dish} rule={rule}/>
           <button className="info-link" aria-expanded={info} aria-controls="recipe" onClick={()=>{show(!info);if(!info)requestAnimationFrame(()=>document.getElementById("recipe")?.scrollIntoView({block:"nearest"}))}}><Info size={16}/> Main ingredients</button>
           <div id="recipe" hidden={!info}>
             {recipe && <div>{recipe.split(",").map(s=>s.trim()).filter(Boolean).map((s,i)=><span key={i}>{s}</span>)}</div>}
@@ -107,17 +112,11 @@ export function DishDialog({ id, token, logout, onClose, basket, liked, onLike, 
   </dialog>
 }
 
-const albums=[...sheets,["Idli Sambar","Kanda Poha","Kokum Sharbat","Maharashtrian Thali","Masala Chai","Nashik Misal Pav","Rajma Chawal","Vada Pav","Aloo Paratha"]];
 function Gallery({name}){
   const [index,set]=useState(0);
   const [paused,pause]=useState(()=>matchMedia("(prefers-reduced-motion: reduce)").matches);
   const x=useRef(null);
-  const images=albums.flatMap((sheet,i)=>{
-    const pos=sheet.indexOf(name);
-    if(pos<0)return [];
-    const size=Math.sqrt(sheet.length);
-    return [<div key={i} className="photo square" style={{backgroundImage:"url(/dish-"+i+".webp)",backgroundSize:size*103+"% "+size*103+"%",backgroundPosition:(pos%size)*100/(size-1)+"% "+Math.floor(pos/size)*100/(size-1)+"%"}}/>];
-  });
+  const images=angles(name).map((style,i)=><div key={i} className="photo square" style={style}/>);
   images.splice(1,0,<Photo key="menu" name={name}/>);
   const n=images.length;
   function go(step){pause(true);set(i=>(i+step+n)%n)}

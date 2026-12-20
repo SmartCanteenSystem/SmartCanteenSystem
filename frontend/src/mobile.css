@@ -1,0 +1,128 @@
+/* Native modal placement stays centered even on short phone screens. */
+@media screen {
+  :root body dialog[open]{
+    position:fixed;inset:0;margin:auto;align-self:center;
+    max-height:calc(100dvh - 32px);max-width:calc(100vw - 24px);
+    border-radius:24px;overscroll-behavior:contain;
+    overflow-y:auto;color:var(--ink);white-space:normal;
+  }
+  :root body dialog.dish-popup[open]{overflow:hidden}
+  .dish-shell{max-height:min(94dvh,100dvh - 32px)}
+  :root body dialog[open]::backdrop{background:#110f104f;backdrop-filter:blur(7px)}
+}
+:root dialog .close-x,:root dialog .sheet-head button[aria-label^=Close]{
+  display:grid;place-items:center;padding:0;width:36px;height:36px;border-radius:50%;
+  flex:none;background:var(--canvas);color:var(--ink);border:0;
+}
+dialog>.close-x{float:right}
+:root dialog.cart-panel>div:first-child,dialog:has(>.close-x) .close-x, dialog[aria-label]>div:first-child:has(>.close-x){
+  position:sticky;top:0;z-index:4;background:var(--paper);
+}
+:root .inner .actions>.mode-pair{
+  padding:3px;gap:0;width:70px;height:38px;flex:none;display:flex;align-items:center;
+  border:0;background:#8882;box-shadow:inset 0 0 0 1px #8882;
+}
+:root .inner .actions>.mode-pair button,:root .inner .actions>.mode-pair:before{
+  width:32px;height:32px;min-height:0;min-width:0;flex:none;margin:0;padding:0;
+}
+:root .inner .actions>.mode-pair:before{inset:3px auto auto 3px;background:#fff;box-shadow:0 1px 6px #12121324}
+:root[data-theme=dark] .inner .actions>.mode-pair:before{background:#ff955c}
+:root[data-theme=dark] .mode-pair button[aria-pressed=true]{color:#251202}
+:root .inner .actions>.mode-pair button{background:transparent}
+:root .inner .actions>.mode-pair button[aria-pressed=true] svg{stroke-width:2.6}
+:root .actions>.avatar,.person>span{box-shadow:0 0 0 2px var(--paper),0 0 0 3px #ff7a424a}
+.inner .brand img{filter:drop-shadow(0 3px 5px #fc531a2c)}
+.inner .brand span{font-family:"DM Sans Variable",sans-serif;letter-spacing:-.065em;font-weight:900}
+:root .inner .searchbox .mic,:root .inner .searchbox .jump{min-width:32px;height:32px;justify-content:center;display:flex;align-items:center}
+:root .inner .searchbox .mic{color:var(--orange);background:var(--paper);border-radius:50%;padding:0}
+:root .menu-page .greeting{
+  display:flex;align-items:center;gap:10px;color:var(--ink);font-size:clamp(14px,3.6vw,18px);
+  font-weight:700;letter-spacing:-.025em;background:none;border:0;padding:0 2px 12px;text-align:left;
+}
+.greeting span{animation:greet-in .27s ease-out}
+.greeting svg{color:var(--orange);flex:none}
+@keyframes greet-in{from{opacity:0;transform:translateY(3px)}}
+:root dialog.audio-panel{width:min(92vw,395px);padding:20px;text-align:left}
+.audio-panel .sheet-head{margin:0 0 12px}
+.audio-panel .speak,.audio-panel .sound-switch{
+  display:flex;align-items:center;justify-content:center;gap:9px;width:100%;border-radius:16px;
+}
+:root .audio-panel .sound-switch{margin:18px 0 10px;justify-content:start;background:var(--canvas);color:var(--ink)}
+.audio-panel .sound-switch b{margin-left:auto;border-radius:30px;background:var(--paper);padding:3px 12px}
+:root .sound-switch[aria-checked=true] b{color:white;background:#208655}
+.audio-panel label{display:block;font-size:14px;margin:12px 0}
+.audio-panel label b,.prep-slider b{float:right;color:var(--orange)}
+:root .audio-panel input[type=range],:root .trend-settings .prep-slider input{
+  display:block;width:100%;height:28px;accent-color:var(--orange);padding:0;margin:5px 0;cursor:pointer;touch-action:pan-y
+}
+.prep-slider small{color:var(--sub)}
+.faces{margin:14px 0;padding:12px 15px;border-radius:18px;background:var(--canvas)}
+.faces summary{cursor:pointer;font-weight:650}
+.faces>div{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:12px}
+:root .faces button{border-radius:50%;aspect-ratio:1;padding:0;border:0;min-width:0}
+.faces button[aria-pressed=true]{outline:3px solid var(--orange);outline-offset:2px}
+.dish-facts{display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px;margin-top:9px;color:var(--sub);font-size:12px;font-weight:650}
+.dish-facts span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.pure{color:#137543}
+[data-theme=dark] .pure{color:#6dde9b}
+.pure i{width:13px;height:13px;display:grid;place-items:center;border:1.3px solid currentColor;border-radius:3px}
+.pure i:before{content:"";background:currentColor;width:7px;height:7px;border-radius:50%}
+.card-slides,.card-frame{position:absolute;inset:0;overflow:hidden;touch-action:pan-y pinch-zoom}
+.card-frame{animation:photo-slide .48s cubic-bezier(.2,.75,.25,1)}
+@keyframes photo-slide{from{translate:12% 0;opacity:.32}}
+.photo-dots{position:absolute;left:50%;bottom:7px;transform:translateX(-50%);display:flex;gap:3px;background:#13110f73;padding:4px 6px;border-radius:15px}
+.photo-dots i{width:4px;height:4px;border-radius:5px;background:#fff8}
+.photo-dots .lit{background:white;width:10px}
+:root .pins .dish .card-info{
+  position:absolute;top:10px;left:10px;width:31px;height:31px;display:grid;place-items:center;
+  color:#222;background:#fffffff0;border:0;box-shadow:0 2px 8px #231a171a;border-radius:50%;padding:0;z-index:2
+}
+:root:not(.compact-menu) .pins .crop .trend{top:auto;bottom:7px;left:7px}
+.pins .crop:has(.trend) .photo-dots{left:auto;right:8px;transform:none;bottom:10px}
+:root.compact-menu .pins .dish .card-info{top:10px;left:auto;right:9px;width:27px;height:27px}
+:root.compact-menu .menu-page:has(.layout-switch) .dish-bottom{padding-top:42px}
+.compact-menu .photo-dots{display:none}
+@container (max-width:215px){
+  .dish-facts{font-size:11px;gap:5px 7px}
+  :root .pins .dish .card-info{top:8px;left:8px;width:28px;height:28px}
+  :root .pins .crop .trend{font-size:10px;padding:4px 6px}
+  .pins .crop:has(.trend) .photo-dots{display:none}
+}
+@media(max-width:700px){
+  :root .site-head .inner{display:flex;flex-wrap:wrap;width:94%;justify-content:space-between;gap:8px 3px;padding:9px 0}
+  :root .site-head .inner .actions{gap:6px;align-items:center;margin:0}
+  :root .site-head .inner .actions>button:not(.orders-trigger){
+    width:38px;height:38px;min-width:38px;min-height:38px;display:grid;place-items:center;flex:none;border-radius:50%;padding:0;
+  }
+  :root .inner .actions>.cart-trigger{position:relative}
+  :root .inner .actions>.cart-trigger span{display:none}
+  :root .inner .actions>.cart-trigger b{position:absolute;top:-4px;right:-3px;min-width:17px;height:17px;padding:0 3px;font-size:10px;border:1px solid var(--paper);line-height:15px;border-radius:15px}
+  :root .inner .actions>.orders-trigger{display:none}
+  :root .inner .brand{font-size:clamp(15px,4.3vw,20px);gap:4px}
+  :root .inner .brand img{width:34px;height:34px}
+  :root .site-head .inner .searchbox{order:5;margin:auto;flex-basis:100%;max-width:94%;height:42px}
+  :root .site-head .inner .searchbox:is(:focus-within,[data-query=true]){max-width:100%}
+  :root .site-head .inner .searchbox input[type=search]{width:100%;min-width:0;flex:1;font-size:16px}
+  .site-head .inner .searchbox input::placeholder{font-size:13px}
+  main.menu-page{padding-top:14px}
+  :root .inner .brand span{display:inline}
+  :root .inner .actions>.info-trigger{background:#8881}
+}
+@media(max-width:385px){
+  :root .inner .brand span{display:none}
+  :root .site-head .inner .actions{gap:9px}
+}
+
+/* Keep transforms local to the photo instead of repainting the whole tile. */
+.card-slides,.dish-gallery {contain:paint}
+:root body dialog.from-trigger[open]{animation:none}
+@media (max-width:700px), (pointer:coarse){
+  :root .site-head,:root .dock{
+    -webkit-backdrop-filter:blur(12px) saturate(180%);
+    backdrop-filter:blur(12px) saturate(180%);
+  }
+  :root .pins .dish .save-button{
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+}

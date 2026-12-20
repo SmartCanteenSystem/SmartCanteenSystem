@@ -1,7 +1,9 @@
-import { Account, Voice } from "./Discover";
+import {AudioMenu,Facts} from "./Mobile";
+import {CardSlides} from "./Dishes";
+import { Account } from "./Discover";
 import React, { useState } from "react";
 import {
-  TrendingUp,
+  TrendingUp, Info,
   Pause,
   Play,
   IceCreamBowl,
@@ -158,6 +160,7 @@ export function Featured({ items, basket, picksForYou = [] }) {
       if (
         !el ||
         document.hidden ||
+        document.documentElement.hasAttribute("data-theme-wipe") ||
         document.querySelector("dialog[open]") ||
         el.querySelector(":focus-visible") ||
         (matchMedia("(hover:hover)").matches && el.matches(":hover"))
@@ -247,7 +250,7 @@ export function SearchBox({ q, onSearch, quick }) {
         value={q}
         onChange={(e) => onSearch(e.target.value)}
       />
-      <Voice onSearch={onSearch} />
+      <AudioMenu onSearch={onSearch} />
       {quick}
     </div>
   );
@@ -318,19 +321,19 @@ export function Filters({
     </div>
   );
 }
-export function FoodCard({
+export const FoodCard = React.memo(function FoodCard({
   row,
   category,
   basket,
   liked,
   onLike,
   children,
-  trends,
+  unit, rule, share, line, onInfo,
 }) {
-  const line = basket.cart?.lines.find((x) => x.itemId === row.id);
+
   const id = row.id;
-  const share=trends.shares[id]||0;
-  const badge=badgeFor(trends.rules[id],share);
+
+  const badge=badgeFor(rule,share);
   const quantity = line?.quantity ?? 0;
   function adjust(delta) {
     if (delta > 0) basket.add(row);
@@ -350,8 +353,8 @@ export function FoodCard({
         href={"#/items/" + id}
       >
         <div className="crop">
-          <Photo name={row.name} />
-          {badge && <span className="trend" title={badge==="Trending" ? "Share of today’s verified "+trends.unit+" · IST" : badge}>
+          <CardSlides key={row.name} row={row}><Photo name={row.name} /></CardSlides>
+          {badge && <span className="trend" title={badge==="Trending" ? "Share of today’s verified "+unit+" · IST" : badge}>
             <TrendingUp size={14}/>{badge==="Trending" ? shareLabel(share) : "Kitchen pick"}
             {badge==="Trending" && <span> today</span>}
           </span>}
@@ -365,14 +368,16 @@ export function FoodCard({
           </div>
           <h3>{row.name}</h3>
           <p>{row.description}</p>
+          <Facts dish={row} rule={rule}/>
         </div>
       </a>
+      <button className="card-info" aria-label={"Ingredients for "+row.name} onClick={()=>onInfo(id)}><Info size={17}/></button>
       {basket.enabled && (
         <button
           className="save-button"
           aria-label={"Favourite " + row.name}
           aria-pressed={liked}
-          onClick={onLike}
+          onClick={()=>onLike(id)}
         >
           <span className="liquid-heart" aria-hidden="true">
             <Heart size={20}/><Heart size={20} fill="currentColor"/>
@@ -414,4 +419,4 @@ export function FoodCard({
       {children}
     </article>
   );
-}
+});

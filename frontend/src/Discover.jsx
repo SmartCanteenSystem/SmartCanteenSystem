@@ -1,3 +1,4 @@
+import {useAvatar} from "./Mobile";
 import { useSlide } from "./Interactions";
 import { PointerSetting } from "./Experience";
 import React, { useRef, useState, useEffect } from "react";
@@ -18,57 +19,6 @@ import {
   Leaf,
   ArrowUpDown,
 } from "lucide-react";
-
-export function Voice({ onSearch }) {
-  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const mic = useRef(null);
-  const [listening, set] = useState(false),
-    [message, show] = useState("");
-  useEffect(() => () => mic.current?.abort(), []);
-  if (!Speech) return null;
-  function speak() {
-    if (listening) {
-      mic.current.stop();
-      return;
-    }
-    show("");
-    try {
-      const voice = (mic.current = new Speech());
-      voice.lang = "en-IN";
-      voice.interimResults = false;
-      voice.onresult = (e) =>
-        onSearch(e.results[0][0].transcript.trim().replace(/[.?!]$/, ""));
-      voice.onend = () => set(false);
-      voice.onerror = () => {
-        set(false);
-        show("Voice unavailable. Type to search.");
-      };
-      voice.start();
-      set(true);
-    } catch {
-      set(false);
-      show("Type to search.");
-    }
-  }
-  return (
-    <>
-      <button
-        className="mic"
-        type="button"
-        onClick={speak}
-        aria-label={listening ? "Stop listening" : "Voice search"}
-        aria-pressed={listening}
-      >
-        <Mic size={18} />
-      </button>
-      {message && (
-        <button className="voice-error" onClick={() => show("")}>
-          {message} ×
-        </button>
-      )}
-    </>
-  );
-}
 
 export function Shortcuts({ price, setPrice, veg, setVeg, sort, setSort }) {
   return (
@@ -110,6 +60,7 @@ export function Shortcuts({ price, setPrice, veg, setVeg, sort, setSort }) {
 
 export function Account({ user, profile, logout, orders, saved, showSaved }) {
   const key = "canteen-name-" + (user.email || user.role);
+  const [avatar,picker]=useAvatar(key);
   const [name, rename] = useState(() => {
     try {
       return localStorage.getItem(key) || "";
@@ -133,10 +84,10 @@ export function Account({ user, profile, logout, orders, saved, showSaved }) {
     <>
       <button
         aria-label="Open account"
-        className="avatar"
+        className="avatar" style={avatar}
         onClick={() => profile.current.showModal()}
       >
-        {display.slice(0, 1).toUpperCase()}
+
       </button>
       <dialog
         className="profile-sheet"
@@ -151,7 +102,7 @@ export function Account({ user, profile, logout, orders, saved, showSaved }) {
           </button>
         </div>
         <div className="person">
-          <span>{display.slice(0, 1).toUpperCase()}</span>
+          <span style={avatar} aria-hidden="true"/>
           <div>
             <h3>{display}</h3>
             <p>
@@ -168,6 +119,7 @@ export function Account({ user, profile, logout, orders, saved, showSaved }) {
             <Pencil size={16} />
           </button>
         </div>
+        {picker}
         {editing && (
           <form
             onSubmit={(e) => {

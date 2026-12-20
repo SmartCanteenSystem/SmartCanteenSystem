@@ -103,19 +103,19 @@ export function Sizer() {
   const [size, set] = useState(() => {
     try {
       return [1, 2, 3, 4, 5].includes(
-        Number(localStorage.getItem("canteen-size")),
+        Number(localStorage.getItem("canteen-size-v17")),
       )
-        ? Number(localStorage.getItem("canteen-size"))
-        : 3;
+        ? Number(localStorage.getItem("canteen-size-v17"))
+        : 1;
     } catch {
-      return 3;
+      return 1;
     }
   });
   React.useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.dishSize = size;
     try {
-      localStorage.setItem("canteen-size", String(size));
+      localStorage.setItem("canteen-size-v17", String(size));
     } catch {}
     return () => delete root.dataset.dishSize;
   }, [size]);
@@ -131,11 +131,11 @@ export function Sizer() {
       <input
         type="range"
         aria-label="Dish card size"
-        min="1"
-        max="5"
+        min="0"
+        max="4"
         step="1"
-        value={size}
-        onChange={(e) => set(+e.target.value)}
+        value={size-1}
+        onChange={(e) => set(+e.target.value+1)}
         aria-valuetext={
           ["Smallest", "Small", "Default", "Large", "Largest"][size - 1]
         }
@@ -154,11 +154,11 @@ export function Sizer() {
 const shopping = [
   [
     "Find a dish",
-    "Search by dish name or ingredient. Tap the microphone for voice search if supported. Use Ctrl or ⌘ + K for shortcuts. Filter by category, veg, budget or availability. Clear filters to see the full menu.",
+    "Search by dish name or ingredient. Tap the mic for sound controls or voice search on supported browsers. Swipe a dish photo to browse. Tap ⓘ for ingredients. Use Ctrl or ⌘ + K for shortcuts. Filter by category, veg, budget or availability. Clear filters to see the full menu.",
   ],
   [
     "Personalise your menu",
-    "Use −, the slider or + to resize cards. Switch between grid and list. Tap the heart to save dishes. Saved items and layout preferences stay in this browser. The featured carousel uses your favourites and collected dishes. Use the pause button to stop it.",
+    "Use −, the slider or + to resize cards. Switch between grid and list. Tap the heart to save dishes. Choose an avatar in Profile. Saved items and layout preferences stay in this browser. The featured carousel uses your favourites and collected dishes. Use the pause button to stop it.",
   ],
   [
     "Read the trend badge",
@@ -302,6 +302,7 @@ export function Guide({ role }) {
 export function MenuMotion() {
   React.useEffect(()=>{
     let trigger;
+    const opening = new WeakMap();
     function remember(e) {
       trigger = e.target.closest("button,a,summary");
     }
@@ -312,22 +313,49 @@ export function MenuMotion() {
       const source = trigger?.isConnected ? trigger : document.activeElement;
       const from = source?.getBoundingClientRect();
       if (!from?.width || source === document.body) return;
+      // Only one transform may own the dialog during entry.
+      opening.get(panel)?.cancel();
+      panel.classList.add("from-trigger");
       requestAnimationFrame(()=>{
-        if(!panel.open) return;
+        if(!panel.open) {panel.classList.remove("from-trigger");return;}
         const box = panel.getBoundingClientRect();
         const dx = from.left + from.width/2 - box.left - box.width/2;
         const dy = from.top + from.height/2 - box.top - box.height/2;
-        panel.animate([
+        const animation=panel.animate([
           {transform:'translate('+dx+'px,'+dy+'px) scale(.12)',opacity:0},
           {transform:'translate(0,0) scale(1.01)',opacity:1,offset:.78},
           {transform:'none',opacity:1}
-        ],{duration:360,easing:'cubic-bezier(.2,.78,.24,1)'});
+        ],{duration:320,easing:'cubic-bezier(.2,.78,.24,1)'});
+        opening.set(panel,animation);
+        panel.addEventListener("close",()=>{
+          animation.cancel();
+          panel.classList.remove("from-trigger");
+        },{once:true});
       });
     }
+    let down=null;
+    function outside(e){
+      if(!(e.target instanceof HTMLDialogElement)||e.target.matches(".dish-popup"))return null;
+      const r=e.target.getBoundingClientRect();
+      return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom ? e.target : null;
+    }
+    function start(e){down=outside(e)}
+    function dismiss(e){
+      const panel=outside(e);
+      if(panel && panel===down && panel.open){
+        if(panel.requestClose)panel.requestClose();
+        else if(panel.dispatchEvent(new Event("cancel",{cancelable:true})))panel.close();
+      }
+      down=null;
+    }
+    document.addEventListener("pointerdown",start,true);
+    document.addEventListener("click",dismiss,true);
     document.addEventListener("click",remember,true);
     document.addEventListener("pointerdown",remember,true);
     document.addEventListener("beforetoggle",reveal,true);
     return ()=>{
+      document.removeEventListener("pointerdown",start,true);
+      document.removeEventListener("click",dismiss,true);
       document.removeEventListener("click",remember,true);
       document.removeEventListener("pointerdown",remember,true);
       document.removeEventListener("beforetoggle",reveal,true);
