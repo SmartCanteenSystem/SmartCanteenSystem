@@ -285,6 +285,16 @@ try {
   await staff.getByText("No outstanding refunds.").waitFor();
   const audit = await page(true);
   await signIn(audit, process.env.ADMIN_EMAIL, process.env.ADMIN_PASSWORD);
+  assert.equal(await student.locator(".audit-view").count(),0);
+  assert.equal(await staff.locator(".audit-view").count(),0);
+  const trail=audit.locator(".audit-view");
+  await trail.locator("summary").click();
+  await trail.getByLabel("Target ID").fill(reference);
+  await click(trail,"Search history");
+  await trail.locator("li").filter({hasText:"REFUND"}).filter({hasText:"PROCESSED"}).waitFor();
+  await trail.locator("li").filter({hasText:"PAYMENT_CASH"}).filter({hasText:"VERIFIED"}).waitFor();
+  assert.ok(!(await trail.innerText()).includes("RCPT-001"));
+  await trail.locator("summary").click();
   const panel = audit.locator(".sales-panel");
   await panel.getByText(/1 payments · 1 completed refunds/).waitFor();
   assert.deepEqual(await panel.locator(".sales-metrics strong").allTextContents(), ["₹0","₹55","₹55","1"]);
