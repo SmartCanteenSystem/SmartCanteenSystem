@@ -1,12 +1,47 @@
 openapi: 3.0.3
 info:
   title: Smart Canteen API
-  version: 0.0.240-rc.1
+  version: 0.0.255-rc.1
   description: All admin operations require an ADMIN bearer token. Prices are in INR.
     Error responses may be empty. Use the status code for recovery.
 security:
 - bearerAuth: []
 paths:
+  /api/logout:
+    post:
+      summary: Revoke the current bearer session
+      responses:
+        '204': {description: Current session revoked}
+        '401': {description: Authentication required}
+  /api/admin/audit:
+    get:
+      summary: Search audit history by exact identifiers, newest first
+      parameters:
+      - {in: query, name: target, schema: {type: string, maxLength: 36}}
+      - {in: query, name: actor, schema: {type: integer, minimum: 1}}
+      - {in: query, name: before, schema: {type: integer, minimum: 1}}
+      - {in: query, name: action, schema: {type: string, pattern: '^[A-Z_]{1,48}$'}}
+      - {in: query, name: limit, schema: {type: integer, minimum: 1, maximum: 100, default: 25}}
+      responses:
+        '200':
+          description: Committed audit events. Null actor means system.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: {type: string}
+                    at: {type: string, format: date-time}
+                    actor: {type: string, nullable: true}
+                    target: {type: string}
+                    action: {type: string}
+                    kind: {type: string}
+                    result: {type: string}
+        '400': {description: Invalid filter or page size}
+        '401': {description: Authentication required}
+        '403': {description: Administrator access required}
   /api/admin/sales:
     get:
       summary: Admin sales in paise by IST day and method with current read-only queues
@@ -513,6 +548,7 @@ paths:
       tags:
       - Identity
       responses:
+        '429': {description: Retry after the authentication cooldown}
         '201':
           description: Created
           content:
@@ -536,6 +572,7 @@ paths:
       tags:
       - Identity
       responses:
+        '429': {description: Retry after the authentication cooldown}
         '200':
           description: Success
           content:

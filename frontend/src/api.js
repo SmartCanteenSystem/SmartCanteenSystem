@@ -19,6 +19,7 @@ export async function request(path, token, method = "GET", body, version) {
       403: "Access denied.",
       404: "This entry no longer exists.",
       412: "Another admin changed this entry. Review the latest version before editing again.",
+      429: "Too many attempts. Wait a minute and try again.",
       428: "Refresh the menu before editing.",
       409:
         path === "register"

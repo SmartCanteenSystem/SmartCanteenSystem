@@ -1,3 +1,4 @@
+import Audit from "./Audit.jsx";
 import Sales from "./Sales.jsx";
 import { CampusHub, useCampus } from "./Campus";
 import { recommendations } from "./campus";
@@ -225,6 +226,7 @@ function Menu({ session, logout }) {
       <main className="menu-page">
         {basket.enabled && <Greeting/>}
         {admin && <Sales token={session.token}/>}
+        {admin && <Audit token={session.token}/>}
         {admin && <TrendSettings token={session.token}/>}
         {basket.enabled && (
           <Service token={session.token}>
@@ -423,7 +425,13 @@ function App() {
       demo ? { token: "STUDENT", user: { role: "STUDENT" } } : null,
     ),
     [notice, setNotice] = useState("");
-  function logout(message = "") {
+  async function logout(message = "") {
+    if (!demo && session && !message) {
+      try { await request("logout",session.token,"POST") }
+      catch(e) {
+        if(e.status!==401) message="Signed out locally. Server sign-out could not be confirmed.";
+      }
+    }
     setSession(null);
     setNotice(message);
   }
