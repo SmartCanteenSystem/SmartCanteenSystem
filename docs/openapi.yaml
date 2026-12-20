@@ -1,12 +1,59 @@
 openapi: 3.0.3
 info:
   title: Smart Canteen API
-  version: 0.0.225-rc.1
+  version: 0.0.240-rc.1
   description: All admin operations require an ADMIN bearer token. Prices are in INR.
     Error responses may be empty. Use the status code for recovery.
 security:
 - bearerAuth: []
 paths:
+  /api/admin/sales:
+    get:
+      summary: Admin sales in paise by IST day and method with current read-only queues
+      parameters:
+      - {in: query, name: from, required: true, schema: {type: string, format: date}}
+      - {in: query, name: to, required: true, schema: {type: string, format: date}}
+      responses:
+        '200':
+          description: Inclusive period, up to 31 days. Gross after coupons, processed refunds on completion date.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [orders, events, dishes, queue]
+                properties:
+                  orders: {type: integer, format: int64}
+                  events:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        day: {type: string, format: date}
+                        method: {type: string}
+                        payments: {type: integer}
+                        refunds: {type: integer}
+                        gross: {type: integer, format: int64}
+                        returned: {type: integer, format: int64}
+                  dishes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name: {type: string}
+                        quantity: {type: integer}
+                        value: {type: integer, format: int64}
+                  queue:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        kind: {type: string}
+                        id: {type: string, format: uuid}
+                        status: {type: string}
+                        total: {type: integer}
+        '400': {description: Invalid period or over 1000 dish names}
+        '401': {description: Sign in required}
+        '403': {description: Administrator access required}
   /api/orders/campus:
     get:
       summary: Read personal reward balance, recent updates and preferred menu IDs
