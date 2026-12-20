@@ -18,7 +18,7 @@ import static org.springframework.http.HttpStatus.*;
 class Campus {
     record Wallet(boolean student, long pickups, long coupons) {}
     record Notice(UUID id, String status, String refund, Instant at) {}
-    record Overview(Wallet wallet, List<Notice> updates, List<Long> favourites) {}
+    record Overview(Wallet wallet, List<Notice> updates, List<Long> favourites, Map<Long,Double> today) {}
     record Rating(@NotNull @Min(1) @Max(5) Integer stars) {}
     private final JdbcTemplate db;
     Campus(JdbcTemplate db) { this.db=db; }
@@ -57,7 +57,19 @@ class Campus {
             order by avg(i.stars) desc nulls last,count(*) desc,max(o.created_at) desc,i.menu_item_id
             limit 20
             """,Long.class,owner);
-        return new Overview(wallet(db,owner),updates,picks);
+        // Every portion counts once. No customer or order identifiers leave this aggregate.
+        var today=new HashMap<Long,Double>();
+        db.query("""
+            select i.menu_item_id, 100.0*sum(i.quantity)/sum(sum(i.quantity)) over ()
+            from orders o join order_items i on o.id=i.order_id
+            where o.status<>'CANCELLED' and o.payment_status='VERIFIED'
+              and o.created_at >= date_trunc('day',now(),'Asia/Kolkata')
+              and o.created_at <= now() and i.menu_item_id is not null
+            group by i.menu_item_id
+            """,(org.springframework.jdbc.core.RowCallbackHandler)rs->{
+                today.put(rs.getLong(1),rs.getDouble(2));
+            });
+        return new Overview(wallet(db,owner),updates,picks,today);
     }
 
     @PutMapping("/{id}/ratings/{line}")

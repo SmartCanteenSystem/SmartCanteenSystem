@@ -1,9 +1,9 @@
 import { Account, Voice } from "./Discover";
 import React, { useState } from "react";
 import {
-  Soup,
-  Sun,
-  Moon,
+  TrendingUp,
+  Pause,
+  Play,
   IceCreamBowl,
   MapPin,
   LogOut,
@@ -26,7 +26,8 @@ import {
 import { formatPrice } from "./menu";
 import { CartButton } from "./Cart";
 import { sheets } from "./photos";
-import { revealTheme } from "./themeWipe";
+import { Theme, Guide } from "./Interactions";
+import { shareLabel } from "./shares";
 const photos = [
   "Idli Sambar",
   "Kanda Poha",
@@ -84,43 +85,14 @@ export function Photo({ name, hero = false }) {
   );
 }
 
-function Theme() {
-  const [dark, setDark] = useState(
-    document.documentElement.dataset.theme === "dark",
-  );
-  function change() {
-    revealTheme(() => {
-      const value = dark ? "light" : "dark";
-      document.documentElement.dataset.theme = value;
-      setDark(!dark);
-      try {
-        localStorage.setItem("canteen-theme", value);
-      } catch {}
-    });
-  }
-  const title = dark ? "Use light mode" : "Use dark mode";
-  return (
-    <button
-      type="button"
-      aria-label={title}
-      title={title}
-      className="themeButton"
-      onClick={change}
-    >
-      {dark ? <Sun size={20} /> : <Moon size={20} />}
-    </button>
-  );
-}
-export function Top({ logout, basket, children, account }) {
+export function Top({ logout, basket, children, account, role }) {
   return (
     <header className="site-head">
       <div className="inner">
-        <div className="brand">
-          <div className="logo">
-            <Soup size={28} strokeWidth={2.3} />
-          </div>
+        <div className="brand" role="img" aria-label="Smart Canteen">
+          <img src="/canteen.svg" width="40" height="40" alt="" />
           <span>
-            Smart<em>Canteen</em>
+            smart<em>canteen</em>
           </span>
         </div>
         <span className="location">
@@ -129,6 +101,7 @@ export function Top({ logout, basket, children, account }) {
         </span>
         {children}
         <div className="actions">
+          <Guide role={role} />
           <Theme />
           {basket?.enabled && <CartButton state={basket} />}
           {basket?.enabled ? (
@@ -158,11 +131,32 @@ export function Featured({ items, basket, picksForYou = [] }) {
     : ["Nashik Misal Pav", "Maharashtrian Thali", "Kanda Poha"]
         .map((name) => items.find((row) => row.name === name && row.available))
         .filter(Boolean);
+  const [paused, pause] = useState(
+    () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  const hero = React.useRef(null);
+  React.useEffect(() => {
+    if (paused || picks.length < 2) return;
+    const timer = setInterval(() => {
+      const el = hero.current;
+      if (
+        !el ||
+        document.hidden ||
+        document.querySelector("dialog[open]") ||
+        el.querySelector(":focus-visible") ||
+        (matchMedia("(hover:hover)").matches && el.matches(":hover"))
+      )
+        return;
+      if (el.getBoundingClientRect().bottom > 0)
+        setSlide((i) => (i + 1) % picks.length);
+    }, 5500);
+    return () => clearInterval(timer);
+  }, [paused, picks.length, slide]);
   if (!picks.length) return null;
   const pos = slide % picks.length;
   const row = picks[pos];
   return (
-    <section className="feature" aria-label="Featured dishes">
+    <section ref={hero} className="feature" aria-label="Featured dishes">
       <div className="feature-image" key={row.id}>
         <Photo name={row.name} hero />
       </div>
@@ -195,6 +189,17 @@ export function Featured({ items, basket, picksForYou = [] }) {
       </div>
       {picks.length > 1 && (
         <div className="arrows">
+          <button
+            aria-label={
+              paused ? "Play featured dishes" : "Pause featured dishes"
+            }
+            onClick={(e) => {
+              pause(!paused);
+              e.currentTarget.blur();
+            }}
+          >
+            {paused ? <Play size={15} /> : <Pause size={15} />}
+          </button>
           <button
             aria-label="Previous pick"
             onClick={() => setSlide((pos + picks.length - 1) % picks.length)}
@@ -295,19 +300,15 @@ export function Filters({
     </div>
   );
 }
-export function FoodCard({ row, category, basket, liked, onLike, children }) {
-  const card = React.useRef(null);
-  React.useLayoutEffect(() => {
-    const node = card.current;
-    const fit = () => {
-      node.style.gridRowEnd =
-        "span " + (node.offsetHeight + (innerWidth <= 640 ? 12 : 18));
-    };
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
+export function FoodCard({
+  row,
+  category,
+  basket,
+  liked,
+  onLike,
+  children,
+  today,
+}) {
   const line = basket.cart?.lines.find((x) => x.itemId === row.id);
   const id = row.id;
   const quantity = line?.quantity ?? 0;
@@ -322,10 +323,7 @@ export function FoodCard({ row, category, basket, liked, onLike, children }) {
       );
   }
   return (
-    <article
-      ref={card}
-      className={"dish" + (!row.available ? " unavailable" : "")}
-    >
+    <article className={"dish" + (!row.available ? " unavailable" : "")}>
       <a
         className="dish-link"
         aria-label={"Dish details for " + row.name}
@@ -333,6 +331,16 @@ export function FoodCard({ row, category, basket, liked, onLike, children }) {
       >
         <div className="crop">
           <Photo name={row.name} />
+          {today && (
+            <span
+              className="trend"
+              title="Share of today’s verified portions · IST"
+            >
+              <TrendingUp size={14} />
+              {shareLabel(today[id])}
+              <span> today</span>
+            </span>
+          )}
         </div>
         <div className="dish-body">
           <div className="dish-meta">

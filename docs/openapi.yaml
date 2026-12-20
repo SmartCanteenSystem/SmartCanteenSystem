@@ -17,9 +17,13 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [wallet, updates, favourites]
+                required: [wallet, updates, favourites, today]
                 properties:
                   wallet: {$ref: '#/components/schemas/Wallet'}
+                  today:
+                    type: object
+                    description: Percentage of verified non-cancelled menu portions ordered today in IST, by dish ID. Missing IDs have zero share.
+                    additionalProperties: {type: number, minimum: 0, maximum: 100}
                   favourites: {type: array, items: {type: integer, format: int64}}
                   updates:
                     type: array

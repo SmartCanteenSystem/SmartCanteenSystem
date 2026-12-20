@@ -1,8 +1,10 @@
+import { useSlide } from "./Interactions";
 import { PointerSetting } from "./Experience";
 import React, { useRef, useState, useEffect } from "react";
 import {
   Heart,
   House,
+  ShoppingBag,
   ReceiptText,
   UserRound,
   ChevronRight,
@@ -242,25 +244,41 @@ export function Account({ user, profile, logout, orders, saved, showSaved }) {
   );
 }
 
-export function Dock({ home, showSaved, saved, orders, profile }) {
+export function Dock({ home, showSaved, saved, orders, profile, basket }) {
+  const actions = [
+    home,
+    showSaved,
+    basket.openCart,
+    () => orders.current(false),
+    () => profile.current.showModal(),
+  ];
+  const [preview, handlers] = useSlide(5, (i) => actions[i]());
+  const current = preview ?? Number(saved);
   return (
-    <nav aria-label="Quick navigation" className="dock">
-      <button aria-pressed={!saved} onClick={home}>
-        <House />
-        Menu
-      </button>
-      <button aria-pressed={saved} onClick={showSaved}>
-        <Heart />
-        Saved
-      </button>
-      <button aria-label="My orders" onClick={() => orders.current(false)}>
-        <ReceiptText />
-        Orders
-      </button>
-      <button onClick={() => profile.current.showModal()}>
-        <UserRound />
-        Profile
-      </button>
+    <nav
+      {...handlers}
+      aria-label="Quick navigation"
+      className="dock"
+      style={{ "--slot": current }}
+    >
+      <i aria-hidden="true" className="dock-highlight" />
+      {[House, Heart, ShoppingBag, ReceiptText, UserRound].map((Icon, i) => {
+        const label = ["Menu", "Saved", "Cart", "Orders", "Profile"][i];
+        const count = basket.cart?.count || 0;
+        return (
+          <button
+            key={label}
+            aria-label={i === 3 ? "My orders" : i === 2 ? "Open cart" : label}
+            aria-pressed={i < 2 ? Number(saved) === i : undefined}
+            data-selected={current === i}
+            onClick={actions[i]}
+          >
+            <Icon />
+            {label}
+            {i === 2 && count > 0 && <b>{count}</b>}
+          </button>
+        );
+      })}
     </nav>
   );
 }

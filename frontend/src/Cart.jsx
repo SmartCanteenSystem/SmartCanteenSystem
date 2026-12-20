@@ -82,7 +82,13 @@ export function useCart(session, logout) {
       row.name + " added to cart.",
     );
   }
+  const cartDialog = useRef(null);
   return {
+    cartDialog,
+    openCart: () => {
+      refresh();
+      cartDialog.current?.showModal();
+    },
     token: session.token,
     logout,
     enabled,
@@ -98,7 +104,7 @@ export function useCart(session, logout) {
 
 export function CartButton({ state }) {
   const { cart, busy, refresh, message, error, change } = state;
-  const ref = useRef(null);
+  const ref = state.cartDialog;
   function adjust(line, count, accept = false) {
     change(
       "PUT",
@@ -113,10 +119,7 @@ export function CartButton({ state }) {
       <button
         className="primary cart-trigger"
         aria-label={"Cart (" + (cart?.count ?? 0) + ")"}
-        onClick={() => {
-          refresh();
-          ref.current.showModal();
-        }}
+        onClick={state.openCart}
       >
         <ShoppingBag size={19} />
         <span>Cart</span>
