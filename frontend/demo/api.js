@@ -1,3 +1,4 @@
+import {demoReport} from "./sales.js";
 import { campus, rate } from "./demoCampus";
 import { service, validate } from "./demoService";
 import { demoPickup } from "./demoPickup";
@@ -10,6 +11,7 @@ const accounts = new Map();
 const ids = new Map();
 const key = "canteen-preview-v1";
 export async function request(path, token, method = "GET", body, version) {
+  if(path.startsWith("admin/sales?")) return demoReport(token,new URLSearchParams(path.split("?")[1]));
   if (path === "orders/campus") return campus(token, isStudent(token));
   if (path.includes("/ratings/") && method === "PUT")
     return rate(path, token, body);
