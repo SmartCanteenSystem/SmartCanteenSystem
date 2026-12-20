@@ -6,7 +6,8 @@ import { Tracker } from "./Pickup";
 import { Receipt } from "./Receipt";
 import { History, Care } from "./OrderCare";
 import { PaymentChoice } from "./Counter";
-import { payInTestMode } from "./checkout";
+import {Gateway} from "./Gateway";
+import { openCheckout } from "./checkout";
 import { ReceiptText,X } from "lucide-react";
 import React, { useRef, useState, useEffect } from "react";
 import { formatPrice } from "./menu";
@@ -106,6 +107,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
   },[trackingId]);
   useEffect(() => {
     if (stage) changed();
+    if (stage && stage!=="AWAITING_PAYMENT") setError("");
   }, [trackingId, stage, order?.summary.refundStatus]);
   const [trackingError, report] = useState(false);
   useEffect(() => {
@@ -142,27 +144,37 @@ export function Orders({ state, review = false, closeCart, openCart }) {
       clearInterval(timer);
     };
   }, [trackingId, stage, token, busy, order?.summary.refundStatus]);
-  async function pay() {
+  async function pay(mode, checkOnly=false) {
     if (busy) return;
+    if (mode==="live" && !checkOnly && !window.confirm(
+      "Real payment of "+formatPrice(order.summary.total)+" via Razorpay. Continue only if you have not already paid.")) return;
     setBusy(true);
     setError("");
     try {
-      await payInTestMode(trackingId, token, () => {
-        ref.current.close();
-        closeCart?.();
-      });
-      const latest = await request("orders/" + trackingId, token);
-      setScreen({ order: latest });
-    } catch (e) {
-      if (e.status === 401) {
-        logout(e.message);
-        return;
+      let message="";
+      if (checkOnly) {
+        const {result}=await request("payments/"+trackingId+"/check",token,"POST");
+        message=result==="WAIT"?"Wait 30 seconds before checking again.":
+          result==="NOT_ELIGIBLE"?"Check again two minutes after starting payment.":
+          "Payment is still pending. If debited, do not pay again.";
+      } else {
+        const outcome=await openCheckout(trackingId,token,()=>{
+          ref.current.close();
+          closeCart?.();
+        },mode,Math.round(order.summary.total*100));
+        if(outcome==="dismissed") message="Checkout closed. If debited, check payment status before retrying.";
       }
-      setError(
-        e.status === 503
-          ? "Test payments are disabled on this server."
-          : "Payment could not be confirmed. Check My orders before retrying.",
-      );
+      const latest=await request("orders/"+trackingId,token);
+      setScreen({order:latest});
+      if(latest.summary.status==="AWAITING_PAYMENT") setError(message);
+    } catch(e) {
+      if(e.status===401) { logout(e.message); return; }
+      try {
+        const latest=await request("orders/"+trackingId,token);
+        setScreen({order:latest});
+        if(latest.summary.status!=="AWAITING_PAYMENT") return;
+      } catch { /* The tracker retries when connectivity returns. */ }
+      setError("Payment unconfirmed. If debited, do not pay again. Check My orders or contact the counter.");
     } finally {
       if (ref.current && !ref.current.open) ref.current.showModal();
       setBusy(false);
@@ -341,15 +353,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
                   })
                 }
               >
-                <button
-                  disabled={busy}
-                  className="primary mb-4 w-full"
-                  onClick={pay}
-                >
-                  {import.meta.env.MODE === "demo"
-                    ? "Simulate Razorpay · No charge"
-                    : "Pay with Razorpay · Test mode"}
-                </button>
+                <Gateway summary={order.summary} token={token} busy={busy} pay={pay}/>
               </PaymentChoice>
             )}
             {trackingError && (

@@ -214,9 +214,9 @@ try {
   await click(student, "Place order · ₹55");
   await student.getByText(/Break pickup ·/).waitFor();
   await student.getByText("Awaiting payment", { exact: true }).waitFor();
-  await click(student, "Pay with Razorpay · Test mode");
+  assert.equal(await student.getByRole("button",{name:/Pay with Razorpay/}).count(),0);
   await student
-    .getByText("Test payments are disabled on this server.")
+    .getByText("Online payment unavailable. Choose UPI or cash below.")
     .waitFor();
   assert.equal(await student.locator('script[src*="razorpay"]').count(), 0);
   const reference = await student
