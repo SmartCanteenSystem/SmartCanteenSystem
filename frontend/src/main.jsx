@@ -18,6 +18,8 @@ import "./style.css";
 import "./board.css";
 import "./island.css";
 import "./finish.css";
+import "./motion.css";
+import { Sizer } from "./Interactions";
 import { Dock, Shortcuts } from "./Discover";
 
 function Menu({ session, logout }) {
@@ -138,7 +140,12 @@ function Menu({ session, logout }) {
   function go(saved) {
     clear();
     showSaved(saved);
-    window.scrollTo({ top: 0 });
+    window.scrollTo({
+      top: 0,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
   }
   const account = {
     user: session.user,
@@ -168,7 +175,12 @@ function Menu({ session, logout }) {
   }
   return (
     <>
-      <Top logout={logout} basket={basket} account={account}>
+      <Top
+        role={session.user.role}
+        logout={logout}
+        basket={basket}
+        account={account}
+      >
         <SearchBox
           quick={
             basket.enabled && <Spotlight items={items} account={account} />
@@ -206,7 +218,12 @@ function Menu({ session, logout }) {
           <span aria-live="polite">
             {results.length} {results.length === 1 ? "dish" : "dishes"}
           </span>
-          {!admin && <LayoutControl />}
+          {!admin && (
+            <>
+              <Sizer />
+              <LayoutControl />
+            </>
+          )}
           {active && (
             <button className="link" onClick={clear}>
               Clear filters
@@ -298,6 +315,7 @@ function Menu({ session, logout }) {
                     categories.find((c) => c.id === row.categoryId)?.name
                   }
                   basket={basket}
+                  today={campus?.today}
                   liked={saved.includes(row.id)}
                   onLike={() => toggle(row.id)}
                 >
@@ -349,6 +367,7 @@ function Menu({ session, logout }) {
       </main>
       {basket.enabled && (
         <Dock
+          basket={basket}
           home={() => go(false)}
           saved={onlySaved}
           showSaved={() => go(true)}
@@ -380,7 +399,7 @@ function App() {
         </React.Suspense>
       )}
       {(!session || session.user.role === "STAFF") && (
-        <Top logout={session ? logout : null} />
+        <Top role={session?.user.role} logout={session ? logout : null} />
       )}
       {session?.user.role === "STAFF" ? (
         <Kitchen session={session} logout={logout} />

@@ -43,6 +43,14 @@ try {
   await click(student, "New here? Create account");
   await signIn(student, email, password, "Register");
   assert.equal(await student.locator("article").count(), 40);
+  await click(student, "How to use Smart Canteen");
+  await student.getByRole("dialog", { name: "Customer guide" }).waitFor();
+  await click(student, "Close guide");
+  await click(student, "Smaller dishes");
+  assert.equal(await student.getByLabel("Dish card size").inputValue(), "2");
+  await click(student, "Larger dishes");
+  await click(student, "Open cart");
+  await click(modal(student), "Close");
   await student.keyboard.press("Control+k");
   await student.getByLabel("Search dishes and shortcuts").fill("Misal");
   await student.getByRole("dialog").getByText("Nashik Misal Pav").waitFor();

@@ -48,9 +48,9 @@
   aspect-ratio: 1;
 }
 .catalog.pins {
-  align-items: start;
-  grid-auto-rows: 1px;
-  row-gap: 0;
+  align-items: stretch;
+  grid-auto-rows: auto;
+  row-gap: 18px;
   column-gap: 18px;
 }
 .pins .dish {
@@ -62,15 +62,6 @@
   position: relative;
   container-type: inline-size;
   aspect-ratio: 1.05;
-}
-.pins .dish:nth-child(5n + 2) .crop {
-  aspect-ratio: 1.42;
-}
-.pins .dish:nth-child(5n + 3) .crop {
-  aspect-ratio: 0.81;
-}
-.pins .dish:nth-child(5n + 4) .crop {
-  aspect-ratio: 1.24;
 }
 .pins .crop .photo {
   position: absolute;
