@@ -2,6 +2,8 @@
 
 ## Current checkpoint
 
+[Payment readiness](docs/payment-readiness.md) · [#53](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/53) adds explicit gateway modes, V18 database isolation and customer status checks. Provider acceptance remains open in #27. No live activation.
+
 [Phase 20](docs/evidence.md) · [#51](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/51) · [PR #52](https://github.com/SmartCanteenSystem/SmartCanteenSystem/pull/52) covers the academic release. Verify the v0.0.300 tag against the passing main merge before closing. The official rubric and live provider checks remain open.
 
 [Phase 19](docs/release.md) · [#49](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/49) covers keyboard checkout, interrupted sessions, phone layouts and a single-JAR rehearsal. Check the latest Application run before tagging. External deployment and provider verification remain pending.

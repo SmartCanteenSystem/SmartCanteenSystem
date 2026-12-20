@@ -1,5 +1,7 @@
 # Smart Canteen Management System
 
+[Payment setup and recovery](docs/payment-readiness.md) · Razorpay defaults to off. The preview uses simulated transactions.
+
 [Start the academic demo](docs/evaluator.md) · [Design diagrams](docs/design.md) · [API inventory](docs/routes.md) · [Verification and limits](docs/evidence.md)
 
 [Build and rehearse the single-JAR release](docs/release.md)
