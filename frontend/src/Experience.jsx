@@ -40,6 +40,7 @@ export function Pointer() {
       y = 0,
       last = null;
     function hide() {
+      if(node.hidden && last===null)return;
       node.hidden = true;
       node.classList.remove("pressing");
       last = null;
@@ -73,10 +74,10 @@ export function Pointer() {
         );
       }
       if (!frame) frame = requestAnimationFrame(update);
-      node.hidden = false;
+      if(node.hidden)node.hidden = false;
     }
     function press() {
-      node.classList.add("pressing");
+      if(active && !node.hidden)node.classList.add("pressing");
     }
     function release() {
       node.classList.remove("pressing");

@@ -88,6 +88,8 @@ export function waterPath(
   }
   return 'path("' + path + '")';
 }
+// Keep the two toggle origins warm, bounded across orientation changes.
+const waves = new Map<string, string>();
 let sheet: HTMLStyleElement | undefined;
 function prepareWater(x: number, y: number, w: number, h: number) {
   if (
@@ -95,10 +97,16 @@ function prepareWater(x: number, y: number, w: number, h: number) {
     !CSS.supports("clip-path", 'path("M0 0L1 0L1 1Z")')
   )
     return;
-  const frames = Array.from(
+  const key = [x,y,w,h].join(",");
+  let frames = waves.get(key);
+  if(!frames){
+    frames = Array.from(
     { length: 21 },
     (_, i) => i * 5 + "%{clip-path:" + waterPath(x, y, w, h, i / 20) + "}",
   ).join("");
+    if (waves.size >= 2) waves.delete(waves.keys().next().value!);
+    waves.set(key,frames);
+  }
   sheet = document.createElement("style");
   sheet.textContent =
     "@keyframes waterBurst{" +
