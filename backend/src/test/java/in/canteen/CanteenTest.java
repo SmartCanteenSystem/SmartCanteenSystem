@@ -36,6 +36,7 @@ class CanteenTest {
         registry.add("ADMIN_PASSWORD", () -> password);
     }
 
+    @Autowired in.canteen.audit.Retention retention;
     @Autowired JdbcTemplate db;
     @Autowired BCryptPasswordEncoder passwords;
     @Autowired MockMvc mvc;
@@ -57,6 +58,52 @@ class CanteenTest {
 
     String login(String email) throws Exception {
         return call("POST","login",null,Map.of("email",email,"password",password),200).get("token").asText();
+    }
+
+    @Test
+    @org.junit.jupiter.api.extension.ExtendWith(org.springframework.boot.test.system.OutputCaptureExtension.class)
+    void sessionsAndAudit(org.springframework.boot.test.system.CapturedOutput output) throws Exception {
+        String email=UUID.randomUUID()+"@example.test";
+        call("POST","register",null,Map.of("email",email,"password",password,"role","STUDENT"),201);
+        String student=login(email), staff=login(staffEmail), manager=login(admin);
+        String audit="admin/audit";
+        call("GET",audit,null,null,401);
+        call("GET",audit,staff,null,403);
+        call("GET",audit,student,null,403);
+        call("GET",audit+"?limit=101",manager,null,400);
+        call("GET",audit+"?target=invalid",manager,null,400);
+        String uid=db.queryForObject("select id::text from users where email=?",String.class,email);
+        var response=mvc.perform(get("/api/me").header("Authorization","Bearer "+student))
+            .andReturn().getResponse();
+        assertEquals(200,response.getStatus());
+        assertNull(response.getHeader("Set-Cookie"));
+        assertEquals(401,mvc.perform(post("/api/logout").cookie(new jakarta.servlet.http.Cookie("session",student)))
+            .andReturn().getResponse().getStatus());
+        assertEquals(403,mvc.perform(post("/api/logout").header("Origin","https://other.example.test")
+            .header("Authorization","Bearer "+student)).andReturn().getResponse().getStatus());
+        call("POST","logout",student,null,204);
+        call("GET","me",student,null,401);
+        var events=call("GET",audit+"?actor="+uid+"&target="+uid+"&limit=1",manager,null,200);
+        assertEquals("SESSION_REVOKED",events.at("/0/action").asText());
+        var previous=call("GET",audit+"?actor="+uid+"&before="+events.at("/0/id").asText(),manager,null,200);
+        assertEquals("REGISTER",previous.at("/0/action").asText());
+        assertFalse(events.toString().contains(student));
+        assertFalse(events.toString().contains(email));
+        assertFalse(output.getAll().contains(password));
+        assertFalse(output.getAll().contains(student));
+        assertThrows(org.springframework.dao.DataAccessException.class,()->
+            db.update("delete from audit_logs where id=?",events.at("/0/id").asLong()));
+    }
+
+    @Test void loginThrottlesBeforeFurtherPasswordChecks() throws Exception {
+        String address=UUID.randomUUID()+"@example.test";
+        for(int i=0;i<=8;i++){
+            var response=mvc.perform(post("/api/login").with(r->{r.setRemoteAddr("192.0.2.20");return r;})
+                .contentType("application/json").content(json.writeValueAsBytes(Map.of("email",address,"password",password))))
+                .andReturn().getResponse();
+            assertEquals(i==8?429:401,response.getStatus());
+            if(i==8)assertEquals("60",response.getHeader("Retry-After"));
+        }
     }
 
     @Test void accessBoundaries() throws Exception {
@@ -83,6 +130,10 @@ class CanteenTest {
         String customer = login(email), manager = login(admin);
         String name = UUID.randomUUID().toString();
         var id = call("POST","admin/categories",manager,Map.of("name",name),201).get("id").asLong();
+        var change=call("GET","admin/audit?target="+id+"&action=CREATE",manager,null,200);
+        assertEquals("CATEGORY",change.at("/0/kind").asText());
+        assertEquals(db.queryForObject("select id::text from users where email=?",String.class,admin),
+                     change.at("/0/actor").asText());
         var category = "admin/categories/"+id;
         call("PUT",category,manager,Map.of("name","New "+name),428);
         call("PUT",category,manager,Map.of("name","New "+name),200,0);
@@ -424,7 +475,8 @@ class CanteenTest {
     }
     @ParameterizedTest
     @ValueSource(strings={"CASH","UPI"})
-    void counterRequiresStaffAndSingleSettlement(String method) throws Exception {
+    @org.junit.jupiter.api.extension.ExtendWith(org.springframework.boot.test.system.OutputCaptureExtension.class)
+    void counterRequiresStaffAndSingleSettlement(String method, org.springframework.boot.test.system.CapturedOutput output) throws Exception {
         String email=UUID.randomUUID()+"@example.test";
         for(String address:List.of(email,"other"+email))
             call("POST","register",null,Map.of("email",address,"password",password,"role","STUDENT"),201);
@@ -491,6 +543,19 @@ class CanteenTest {
         }
         assertEquals("PAID",db.queryForObject("select status from orders where id=?",String.class,order));
         assertEquals(1,db.queryForObject("select count(*) from order_status_history where order_id=? and status='PAID'",Integer.class,order));
+        var audit=call("GET","admin/audit?target="+order+"&action=PAYMENT_"+method,login(admin),null,200);
+        assertEquals("VERIFIED",audit.at("/0/result").asText());
+        String secret=method.equals("CASH")?body.get("code").toString():"123456789001";
+        assertFalse(output.getAll().contains(secret));
+        assertFalse(audit.toString().contains("123456789001"));
+        assertFalse(audit.toString().contains("Amount mismatch"));
+        assertFalse(audit.toString().contains("code"));
+        if(method.equals("CASH")) {
+            UUID key=UUID.fromString(id);
+            db.update("update verification_otps set issued_at=issued_at-interval '32 days',expires_at=expires_at-interval '32 days',consumed_at=consumed_at-interval '32 days' where payment_id=?",key);
+            retention.expire();
+            assertEquals(1,db.queryForObject("select count(*) from verification_otps where payment_id=?",Integer.class,key));
+        }
     }
     @ParameterizedTest
     @ValueSource(strings={"UPI","CASH","RAZORPAY"})
@@ -645,6 +710,20 @@ class CanteenTest {
         assertEquals("COLLECTED",bill.at("/summary/status").asText());
         assertEquals(55.25,bill.get("net").asDouble());
         assertEquals(55.25,bill.at("/lines/0/unitPrice").asDouble());
+        String manager=login(admin);
+        var trail=call("GET","admin/audit?target="+id+"&action=PICKUP_COLLECTED",manager,null,200);
+        assertEquals(1,trail.size());
+        assertEquals(db.queryForObject("select id::text from users where email=?",String.class,staffEmail),
+                     trail.at("/0/actor").asText());
+        assertFalse(trail.toString().contains(code.get("code")));
+        db.update("update pickup_qr set issued_at=issued_at-interval '32 days',expires_at=expires_at-interval '32 days',consumed_at=consumed_at-interval '32 days' where order_id=?",id);
+        retention.expire();
+        assertEquals(1,db.queryForObject("select count(*) from pickup_qr where order_id=?",Integer.class,id));
+        db.update("update order_status_history set changed_at=changed_at-interval '31 days' where order_id=?",id);
+        retention.expire();
+        assertEquals(0,db.queryForObject("select count(*) from pickup_qr where order_id=?",Integer.class,id));
+        assertEquals(1,call("GET","admin/audit?target="+id+"&action=PICKUP_COLLECTED",manager,null,200).size());
+        call("GET",receipt,customer,null,200);
     }
 
     @Test void historyCursorSurvivesNewOrders() throws Exception {
