@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · v0.0.302 production service
+
+Add a non-root Java 21 container, Railway health check and production-profile login, order and persistence tests.
+
 ## Unreleased · v0.0.301 payment readiness
 
 Separate Razorpay test and live configurations with live activation disabled by default. Add checkout amount validation, payment recovery and refund confirmations. V18 isolates databases by mode.
