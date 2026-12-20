@@ -1,3 +1,4 @@
+import Sales from "./Sales";
 import { CampusHub, useCampus } from "./Campus";
 import { recommendations } from "./campus";
 import { Service } from "./Planner";
@@ -223,6 +224,7 @@ function Menu({ session, logout }) {
       </Top>
       <main className="menu-page">
         {basket.enabled && <Greeting/>}
+        {admin && <Sales token={session.token}/>}
         {admin && <TrendSettings token={session.token}/>}
         {basket.enabled && (
           <Service token={session.token}>
