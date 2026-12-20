@@ -215,9 +215,18 @@ try {
   await student.getByText(/Break pickup ·/).waitFor();
   await student.getByText("Awaiting payment", { exact: true }).waitFor();
   assert.equal(await student.getByRole("button",{name:/Pay with Razorpay/}).count(),0);
-  await student
-    .getByText("Online payment unavailable. Choose UPI or cash below.")
-    .waitFor();
+  const coming = student.getByRole("button", {name:"Razorpay · Coming soon"});
+  await coming.waitFor();
+  assert.ok(await coming.isDisabled());
+  await click(student, "UPI");
+  await student.getByText(/Pay ₹55 using the canteen counter QR/).waitFor();
+  const utr = student.getByLabel("12-digit UPI reference (UTR)");
+  await utr.fill("123");
+  const submit = student.getByRole("button",{name:"Submit for review"});
+  assert.ok(await submit.isDisabled());
+  await utr.fill("012345678901");
+  assert.ok(await submit.isEnabled());
+  await click(student, "UPI");
   assert.equal(await student.locator('script[src*="razorpay"]').count(), 0);
   const reference = await student
     .locator("dialog[open] .break-all")

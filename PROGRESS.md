@@ -2,6 +2,8 @@
 
 ## Current checkpoint
 
+[UPI checkout](docs/production.md) · #57 adds UPI app and QR payments. Confirm the receiving account in the UPI app before a real payment.
+
 [Production service](docs/production.md) · [#55](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/55) adds a production container and a PostgreSQL restart test. Hosting verification remains separate from CI.
 
 [Payment readiness](docs/payment-readiness.md) · [#53](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/53) adds explicit gateway modes, V18 database isolation and customer status checks. Provider acceptance remains open in #27. No live activation.

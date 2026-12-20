@@ -1,6 +1,7 @@
 package in.canteen.payments;
 
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
 import java.util.UUID;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -13,7 +14,10 @@ class ReconciliationController {
     ReconciliationController(PaymentService payments) { this.payments=payments; }
 
     @GetMapping("/api/gateway")
-    Map<String,String> gateway() {
+    Map<String,String> gateway(@Value("${UPI_ID:}") String upiId,
+                               @Value("${UPI_PAYEE:}") String payee) {
+        if (!upiId.isBlank() && !payee.isBlank())
+            return Map.of("mode",payments.mode(),"upiId",upiId.trim(),"payee",payee.trim());
         return Map.of("mode",payments.mode());
     }
 

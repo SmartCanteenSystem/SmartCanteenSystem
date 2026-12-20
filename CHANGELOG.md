@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · v0.0.303 UPI checkout
+
+Add order-specific UPI links and QR codes with staff verification. Show Razorpay as coming soon when disabled.
+
 ## Unreleased · v0.0.302 production service
 
 Add a non-root Java 21 container, Railway health check and production-profile login, order and persistence tests.

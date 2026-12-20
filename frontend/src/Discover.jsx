@@ -164,8 +164,7 @@ export function Account({ user, profile, logout, orders, saved, showSaved }) {
               <ChevronRight size={16} />
             </summary>
             <p>
-              Choose UPI, cash at the counter or Razorpay Test Mode when
-              enabled. Check each order for its payment status.
+              Choose UPI or pay cash at the counter. For UPI, submit the 12-digit UTR for staff verification.
             </p>
           </details>
           <details>
