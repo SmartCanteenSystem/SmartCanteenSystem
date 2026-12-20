@@ -71,4 +71,5 @@ if [[ "${GITHUB_ACTIONS:-}" == true || "${REHEARSE_DB:-}" == yes ]]; then
   start_api
   python3 scripts/restart.py verify "$logs/state"
   bash scripts/restore.sh
+  bash scripts/tls-rehearsal.sh
 fi
