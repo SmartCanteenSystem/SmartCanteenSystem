@@ -262,6 +262,79 @@ class CanteenTest {
         call("DELETE","admin/categories/"+cat.get("id").asLong(),manager,null,204,0);
     }
 
+    @Test void submissionUpgradePreservesCatalogAndAccount() {
+        String schema="upgrade_"+UUID.randomUUID().toString().replace("-","");
+        var source=db.getDataSource();
+        try {
+            org.flywaydb.core.Flyway.configure().dataSource(source).schemas(schema).defaultSchema(schema)
+                .locations("classpath:db/migration").target("4").load().migrate();
+            db.update("insert into "+schema+".users(email,password_hash,role) values('fixture@example.test','disabled','STUDENT')");
+            db.update("insert into "+schema+".categories(name) values('Breakfast')");
+            db.update("insert into "+schema+".menu_items(category_id,name,description,price,available) values(1,'Tea','Hot',12.50,true)");
+            var upgraded=org.flywaydb.core.Flyway.configure().dataSource(source).schemas(schema)
+                .defaultSchema(schema).locations("classpath:db/migration").load();
+            upgraded.migrate();
+            upgraded.validate();
+            assertEquals("STUDENT",db.queryForObject("select role from "+schema+".users where email='fixture@example.test'",String.class));
+            assertEquals(1,db.queryForObject("select count(*) from "+schema+".menu_items i join "+schema+".categories c on c.id=i.category_id where i.name='Tea' and i.price=12.50 and i.available and c.name='Breakfast'",Integer.class));
+            assertEquals(0,upgraded.migrate().migrationsExecuted);
+        } finally {
+            db.execute("drop schema if exists "+schema+" cascade");
+        }
+    }
+
+    @Test void placementRollbackAndConcurrentAvailability() throws Exception {
+        String email=UUID.randomUUID()+"@example.test";
+        call("POST","register",null,Map.of("email",email,"password",password,"role","STUDENT"),201);
+        String user=login(email), manager=login(admin);
+        String key=UUID.randomUUID().toString();
+        long category=call("POST","admin/categories",manager,Map.of("name",key),201).get("id").asLong();
+        long item=call("POST","admin/items",manager,Map.of("name","Test lunch","price",25,
+            "description","Fixture","categoryId",category,"available",true),201).get("id").asLong();
+        var cart=call("POST","cart/items",user,Map.of("itemId",item,"quantity",2),200);
+        var request=Map.of("requestId",key,"reviewId",call("GET","orders/review",user,null,200).get("reviewId"));
+        long owner=db.queryForObject("select id from users where email=?",Long.class,email);
+        // Force the final cart clear to fail after the order, lines and history are written.
+        db.execute("create function fail_clear_"+owner+"() returns trigger language plpgsql as $$ begin raise exception 'rollback fixture' using errcode='23514'; end $$");
+        try {
+            db.execute("create trigger test_clear_"+owner+" before delete on cart_items for each row when (old.user_id="+owner+") execute function fail_clear_"+owner+"()");
+            try {
+                int code=mvc.perform(post("/api/orders").header("Authorization","Bearer "+user)
+                    .contentType("application/json").content(json.writeValueAsBytes(request))).andReturn().getResponse().getStatus();
+                assertTrue(code>=400);
+            } catch(jakarta.servlet.ServletException ex) {
+                assertTrue(org.springframework.core.NestedExceptionUtils.getMostSpecificCause(ex).getMessage().contains("rollback fixture"));
+            }
+        } finally {
+            db.execute("drop function fail_clear_"+owner+"() cascade");
+        }
+        assertEquals(cart,call("GET","cart",user,null,200));
+        assertEquals(0,db.queryForObject("select count(*) from orders where user_id=?",Integer.class,owner));
+        assertEquals(0,db.queryForObject("select count(*) from order_items where menu_item_id=?",Integer.class,item));
+        assertEquals(0,db.queryForObject("select count(*) from order_status_history where actor_id=?",Integer.class,owner));
+
+        var start=new java.util.concurrent.CyclicBarrier(3);
+        try(var pool=java.util.concurrent.Executors.newFixedThreadPool(3)) {
+            java.util.concurrent.Callable<Integer> place=()->{
+                start.await(10,java.util.concurrent.TimeUnit.SECONDS);
+                return mvc.perform(post("/api/orders").header("Authorization","Bearer "+user)
+                    .contentType("application/json").content(json.writeValueAsBytes(request))).andReturn().getResponse().getStatus();
+            };
+            var first=pool.submit(place);
+            var second=pool.submit(place);
+            start.await(10,java.util.concurrent.TimeUnit.SECONDS);
+            call("PATCH","admin/items/"+item+"/availability",manager,Map.of("available",false),200,0);
+            int status=first.get();
+            assertTrue(Set.of(200,409,412).contains(status));
+            assertEquals(status,second.get());
+            int count=status==200?1:0;
+            assertEquals(count,db.queryForObject("select count(*) from orders where user_id=?",Integer.class,owner));
+            assertEquals(count,db.queryForObject("select count(*) from order_items where menu_item_id=?",Integer.class,item));
+            assertEquals(count,db.queryForObject("select count(*) from order_status_history where actor_id=?",Integer.class,owner));
+            assertEquals(1-count,call("GET","cart",user,null,200).get("lines").size());
+        }
+    }
+
     @Test void checkoutRejectsChangesAndDeduplicates() throws Exception {
         String email = UUID.randomUUID()+"@example.test";
         for (String address : List.of(email,"other"+email))
