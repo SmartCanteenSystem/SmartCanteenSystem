@@ -106,8 +106,8 @@ jobs:
     needs: [backend, frontend, smoke, production]
     if: >-
       github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-      github.event.before == '9ba1ff663fdf2438a0c697fa99cf0799ceeea737' &&
-      startsWith(github.event.head_commit.message, 'Release v0.0.300 ')
+      github.event.before == '82b3f255a5c24ed31be2c7a6c10ce8b0ac8945bf' &&
+      startsWith(github.event.head_commit.message, 'Release v0.0.303 ')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -131,4 +131,6 @@ jobs:
             done
             return 1
           }
-          tag_commit v0.0.300 "$GITHUB_SHA"
+          tag_commit v0.0.301 c25199fe4802c1b91d005c738055f41bbd4ea9e7
+          tag_commit v0.0.302 4442579d7f586404b002d5c67021ee4fa5decca9
+          tag_commit v0.0.303 82b3f255a5c24ed31be2c7a6c10ce8b0ac8945bf

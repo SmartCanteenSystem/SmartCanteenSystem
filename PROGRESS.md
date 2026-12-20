@@ -2,13 +2,15 @@
 
 ## Current checkpoint
 
+The production deployment runs commit 82b3f255a5c24ed31be2c7a6c10ce8b0ac8945bf from PR #58. The API returned the configured UPI recipient with Razorpay disabled. No money moved during verification. External Razorpay Test Mode acceptance (#27) and physical camera testing (#33) remain open.
+
 [UPI checkout](docs/production.md) · #57 adds UPI app and QR payments. Confirm the receiving account in the UPI app before a real payment.
 
-[Production service](docs/production.md) · [#55](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/55) adds a production container and a PostgreSQL restart test. Hosting verification remains separate from CI.
+[Production service](docs/production.md) · [#55](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/55) adds a production container and a PostgreSQL restart test. Railway health, sign-in, and both operator roles passed. The database starts with an empty catalog.
 
 [Payment readiness](docs/payment-readiness.md) · [#53](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/53) adds explicit gateway modes, V18 database isolation and customer status checks. Provider acceptance remains open in #27. No live activation.
 
-[Phase 20](docs/evidence.md) · [#51](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/51) · [PR #52](https://github.com/SmartCanteenSystem/SmartCanteenSystem/pull/52) covers the academic release. Verify the v0.0.300 tag against the passing main merge before closing. The official rubric and live provider checks remain open.
+[Phase 20](docs/evidence.md) · [#51](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/51) · [PR #52](https://github.com/SmartCanteenSystem/SmartCanteenSystem/pull/52) covers the academic release. The v0.0.300 tag resolves to a73de52c13f7d82ce77dca9bdead47facafe22e9. The official rubric and live provider checks remain open.
 
 [Phase 19](docs/release.md) · [#49](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/49) covers keyboard checkout, interrupted sessions, phone layouts and a single-JAR rehearsal. Check the latest Application run before tagging. External deployment and provider verification remain pending.
 
