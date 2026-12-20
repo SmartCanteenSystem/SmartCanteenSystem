@@ -1,4 +1,4 @@
-import Sales from "./Sales";
+import Sales from "./Sales.jsx";
 import { CampusHub, useCampus } from "./Campus";
 import { recommendations } from "./campus";
 import { Service } from "./Planner";
