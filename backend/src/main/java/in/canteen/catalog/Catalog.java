@@ -54,7 +54,16 @@ class Catalog {
     private final Categories categories;
     private final Dishes dishes;
 
-    Catalog(Categories categories, Dishes dishes) {
+    private final org.springframework.jdbc.core.JdbcTemplate db;
+
+    private void audit(String action, String type, long id) {
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        db.update("insert into audit_logs(actor_id,action,target_type,target_id,result) values(?,?,?,?,'SUCCESS')",
+            Long.valueOf(auth.getName()), action, type, Long.toString(id));
+    }
+
+    Catalog(Categories categories, Dishes dishes, org.springframework.jdbc.core.JdbcTemplate db) {
+        this.db = db;
         this.categories = categories;
         this.dishes = dishes;
     }
@@ -85,7 +94,9 @@ class Catalog {
     Category createCategory(@Valid @RequestBody CategoryInput input) {
         var category = new Category();
         category.name = input.name.strip();
-        return categories.save(category);
+        var created = categories.save(category);
+        audit("CREATE","CATEGORY",created.id);
+        return created;
     }
 
     @PutMapping("/admin/categories/{id}")
@@ -94,6 +105,7 @@ class Catalog {
         var category = categories.findById(id).orElseThrow(this::missing);
         requireVersion(expected, category.version);
         category.name = input.name.strip();
+        audit("RENAME","CATEGORY",id);
         return category;
     }
 
@@ -104,6 +116,7 @@ class Catalog {
         var category = categories.findById(id).orElseThrow(this::missing);
         requireVersion(expected, category.version);
         categories.delete(category);
+        audit("DELETE","CATEGORY",id);
     }
 
     @GetMapping("/items")
@@ -145,7 +158,9 @@ class Catalog {
     @PostMapping("/admin/items")
     @ResponseStatus(HttpStatus.CREATED)
     Dish create(@Valid @RequestBody DishInput input) {
-        return save(new Dish(), input);
+        var created = save(new Dish(), input);
+        audit("CREATE","ITEM",created.id);
+        return created;
     }
 
     @PutMapping("/admin/items/{id}")
@@ -153,7 +168,9 @@ class Catalog {
             @RequestHeader(value="X-Catalog-Version", required=false) Long expected, @Valid @RequestBody DishInput input) {
         var dish = item(id);
         requireVersion(expected, dish.version);
-        return save(dish, input);
+        var updated = save(dish, input);
+        audit("UPDATE","ITEM",id);
+        return updated;
     }
 
     @PatchMapping("/admin/items/{id}/availability")
@@ -162,6 +179,7 @@ class Catalog {
         var dish = item(id);
         requireVersion(expected, dish.version);
         dish.available = input.available;
+        audit(input.available ? "AVAILABLE" : "UNAVAILABLE","ITEM",id);
         return dish;
     }
 
@@ -172,5 +190,6 @@ class Catalog {
         var dish = item(id);
         requireVersion(expected, dish.version);
         dishes.delete(dish);
+        audit("DELETE","ITEM",id);
     }
 }
