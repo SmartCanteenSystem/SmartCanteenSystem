@@ -225,6 +225,15 @@ try {
   assert.match(reference, /^[0-9a-f-]{36}$/);
   await student.reload();
   await signIn(student, email, password);
+  // Only this browser sees the stand-in SDK. The real server still requires proof.
+  const sdk="https://checkout.razorpay.com/v1/checkout.js";
+  const start="**/api/payments/"+reference+"/checkout";
+  await student.route("**/api/gateway",r=>r.fulfill({json:{mode:"test"}}));
+  await student.route(start,r=>r.fulfill({json:{
+    key:"rzp_test_fixture",providerOrder:"order_fixture",amount:5500,currency:"INR"
+  }}));
+  await student.route(sdk,r=>r.fulfill({contentType:"application/javascript",body:
+    "window.Razorpay=class {constructor(o){this.o=o} open(){this.o.modal.ondismiss()}}" }));
   await click(student, "Notifications");
   await student
     .locator(".notice")
@@ -232,6 +241,13 @@ try {
     .click();
   await student.getByText(reference, { exact: true }).waitFor();
   await student.getByText("Total ₹55", { exact: true }).waitFor();
+  await click(student,"Pay with Razorpay · Test mode");
+  await student.getByText(/Checkout closed/).waitFor();
+  await student.getByText("Awaiting payment",{exact:true}).waitFor();
+  await student.unroute(sdk);
+  await student.unroute(start);
+  await student.unroute("**/api/gateway");
+  console.log("Simulated Razorpay dismissal preserved pending order");
   await click(modal(student), "Close");
   await click(student, "Cart (0)");
   await modal(student).getByText("Your cart is empty.").waitFor();

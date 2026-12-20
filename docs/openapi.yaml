@@ -42,7 +42,7 @@ paths:
         '403': {description: Administrator access required}
         '409': {description: Ambiguous or inconsistent payment facts}
         '502': {description: Provider unavailable. Retry lookup later.}
-        '503': {description: Test gateway disabled}
+        '503': {description: Gateway disabled}
   /api/logout:
     post:
       summary: Revoke the current bearer session
@@ -516,7 +516,7 @@ paths:
         '429': {description: Wait 60 seconds between issues}
   /api/payments/{id}/checkout:
     post:
-      summary: Start or resume an owner-only INR test payment
+      summary: Start or resume an owner-only INR payment
       parameters:
       - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
       responses:
