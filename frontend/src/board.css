@@ -336,3 +336,15 @@
     min-width: 120px;
   }
 }
+.upi-panel {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  text-align: center;
+}
+.upi-panel > svg { max-width: 100%; height: auto; border-radius: 10px; }
+.upi-panel .link { display: inline-flex; align-items: center; gap: 6px; }
+.upi-panel .primary { width: 100%; text-decoration: none; justify-content: center; }

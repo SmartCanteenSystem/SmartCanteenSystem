@@ -6,7 +6,6 @@ import { Tracker } from "./Pickup";
 import { Receipt } from "./Receipt";
 import { History, Care } from "./OrderCare";
 import { PaymentChoice } from "./Counter";
-import {Gateway} from "./Gateway";
 import { openCheckout } from "./checkout";
 import { ReceiptText,X } from "lucide-react";
 import React, { useRef, useState, useEffect } from "react";
@@ -352,9 +351,9 @@ export function Orders({ state, review = false, closeCart, openCart }) {
                     order: await request("orders/" + trackingId, token),
                   })
                 }
-              >
-                <Gateway summary={order.summary} token={token} busy={busy} pay={pay}/>
-              </PaymentChoice>
+                summary={order.summary}
+                pay={pay}
+              />
             )}
             {trackingError && (
               <p role="alert">Tracking is temporarily offline. Retrying…</p>

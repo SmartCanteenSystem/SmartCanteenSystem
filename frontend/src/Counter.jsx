@@ -1,5 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { Banknote, Smartphone, RefreshCw } from "lucide-react";
+import { Gateway, usePaymentOptions } from "./Gateway";
+import { Upi } from "./Upi";
 import { request } from "./api";
 import { formatPrice } from "./menu";
 
@@ -59,11 +61,13 @@ export function PaymentChoice({
   token,
   logout,
   update,
-  children,
+  summary,
+  pay,
   busy: paying,
 }) {
   const path = "payments/" + orderId + "/counter";
   const { rows, error, busy, post, refresh } = useTickets(path, token, logout);
+  const options = usePaymentOptions(token);
   const [upi, setUpi] = useState(false),
     [ref, setRef] = useState(""),
     [code, setCode] = useState("");
@@ -100,11 +104,13 @@ export function PaymentChoice({
               again.
             </p>
           )}
-          {(open || payment?.method === "RAZORPAY") && children}
+          {(open || payment?.method === "RAZORPAY") && (
+            <Gateway summary={summary} mode={options.mode} busy={paying || busy} pay={pay} />
+          )}
           {open ? (
             <>
               <div className="methods">
-                <button aria-pressed={upi} onClick={() => setUpi(!upi)}>
+                <button aria-expanded={upi} aria-pressed={upi} onClick={() => setUpi(!upi)}>
                   <Smartphone size={18} />
                   UPI
                 </button>
@@ -123,8 +129,10 @@ export function PaymentChoice({
                     });
                   }}
                 >
+                  <Upi options={options} total={summary.total} orderId={orderId}
+                    rejected={payment?.status === "FAILED"} />
                   <label>
-                    12-digit UPI reference
+                    12-digit UPI reference (UTR)
                     <input
                       inputMode="numeric"
                       required
@@ -135,11 +143,9 @@ export function PaymentChoice({
                     />
                   </label>
                   <p>
-                    {import.meta.env.MODE === "demo"
-                      ? "Use a made-up 12-digit number. Do not send money."
-                      : "Use the UTR after paying at the canteen. Staff will verify the credit."}
+                    Staff will verify the amount and UTR before preparation.
                   </p>
-                  <button className="primary">Submit for review</button>
+                  <button disabled={!/^[0-9]{12}$/.test(ref)} className="primary">Submit for review</button>
                 </form>
               )}
             </>
@@ -189,7 +195,7 @@ export function PaymentChoice({
             </>
           ) : (
             payment.method === "UPI" && (
-              <p>UPI · {payment.reference} · Awaiting staff review</p>
+              <p>UPI · {payment.reference} · Awaiting staff review. Do not pay again.</p>
             )
           )}
         </>

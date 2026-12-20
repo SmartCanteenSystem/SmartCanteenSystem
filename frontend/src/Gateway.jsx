@@ -2,25 +2,31 @@ import React, {useEffect, useState} from "react";
 import {request} from "./api";
 import {formatPrice} from "./menu";
 
-export function useGateway(token, enabled=true) {
+export function usePaymentOptions(token, enabled=true) {
   const demo=import.meta.env.MODE==="demo";
-  const [mode,setMode]=useState("loading");
+  const [options,setOptions]=useState({mode:"loading"});
   useEffect(()=>{
     if (demo || !enabled) return;
     let active=true;
-    setMode("loading");
+    setOptions({mode:"loading"});
     request("gateway",token).then(data=>{
-      if(active) setMode(["live","test","off"].includes(data?.mode)?data.mode:"unknown");
-    }).catch(()=>{ if(active) setMode("unknown"); });
+      if(active) setOptions(["live","test","off"].includes(data?.mode)?data:{mode:"unknown"});
+    }).catch(()=>{ if(active) setOptions({mode:"unknown"}); });
     return ()=>{active=false};
   },[token,enabled,demo]);
-  return demo?"demo":mode;
+  return demo?{mode:"demo"}:options;
 }
 
-export function Gateway({summary,token,busy,pay}) {
-  const mode=useGateway(token);
+export function useGateway(token,enabled=true) {
+  return usePaymentOptions(token,enabled).mode;
+}
+
+export function Gateway({summary,mode,busy,pay}) {
   const pending=summary.method==="RAZORPAY";
   if(mode==="loading") return <p role="status">Checking online payment options…</p>;
+  if(mode==="off" && !pending) return (
+    <button type="button" className="mb-3 w-full" disabled>Razorpay · Coming soon</button>
+  );
   if(mode==="off" || mode==="unknown") return <p role="status" className="mb-3">
     {pending?"Online payment unavailable. If debited, contact the counter before retrying.":
       "Online payment unavailable. Choose UPI or cash below."}

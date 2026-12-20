@@ -176,7 +176,7 @@ const shopping = [
     "Pay for your order",
     import.meta.env.MODE === "demo"
       ? "Demo only. Simulate Razorpay without paying. Use made-up references for UPI. Never enter banking details or send money here."
-      : "Use an enabled online option or pay at the counter. For UPI, follow the payment instructions and submit the 12-digit UTR. Wait for confirmation. If rejected, read the reason before paying again. Razorpay Test Mode is for testing only.",
+      : "Pay at the counter or choose UPI. Scan the QR or open your UPI app, check the recipient and amount, then submit the 12-digit UTR. Wait for confirmation. If rejected, read the reason before paying again. Razorpay Test Mode is for testing only.",
   ],
   [
     "Confirm cash",
