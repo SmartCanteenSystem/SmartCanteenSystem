@@ -80,8 +80,11 @@ class Identity {
     @ResponseStatus(HttpStatus.CREATED)
     Profile register(@Valid @RequestBody Signup input) {
         checkLength(input.password);
-        var user = accounts.save(new Account(normalize(input.email), passwords.encode(input.password), input.role));
-        return new Profile(user.email, user.role);
+        String email=normalize(input.email);
+        int created=db.update("insert into users(email,password_hash,role) values(?,?,?) on conflict(email) do nothing",
+            email,passwords.encode(input.password),input.role);
+        if(created==0) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        return new Profile(email,input.role);
     }
 
     @PostMapping("/login")

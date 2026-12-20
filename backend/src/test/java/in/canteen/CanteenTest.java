@@ -36,6 +36,9 @@ class CanteenTest {
         registry.add("ADMIN_PASSWORD", () -> password);
     }
 
+    // One isolated client per test instance. Repeated calls within a test share its limit.
+    private static final java.util.concurrent.atomic.AtomicInteger clients=new java.util.concurrent.atomic.AtomicInteger();
+    private final String client="198.51.100."+clients.incrementAndGet();
     @Autowired in.canteen.audit.Retention retention;
     @Autowired JdbcTemplate db;
     @Autowired BCryptPasswordEncoder passwords;
@@ -48,6 +51,7 @@ class CanteenTest {
 
     JsonNode call(String method, String path, String token, Object data, int expected, Integer version) throws Exception {
         var req = request(org.springframework.http.HttpMethod.valueOf(method), "/api/"+path);
+        req.with(r->{r.setRemoteAddr(client);return r;});
         if (version != null) req.header(path.startsWith("cart/") ? "X-Cart-Version" : "X-Catalog-Version",version);
         if (token != null) req.header("Authorization", "Bearer "+token);
         if (data != null) req.contentType("application/json").content(json.writeValueAsBytes(data));
@@ -65,6 +69,7 @@ class CanteenTest {
     void sessionsAndAudit(org.springframework.boot.test.system.CapturedOutput output) throws Exception {
         String email=UUID.randomUUID()+"@example.test";
         call("POST","register",null,Map.of("email",email,"password",password,"role","STUDENT"),201);
+        call("POST","register",null,Map.of("email",email,"password",password,"role","STUDENT"),409);
         String student=login(email), staff=login(staffEmail), manager=login(admin);
         String audit="admin/audit";
         call("GET",audit,null,null,401);
@@ -89,6 +94,7 @@ class CanteenTest {
         assertEquals("REGISTER",previous.at("/0/action").asText());
         assertFalse(events.toString().contains(student));
         assertFalse(events.toString().contains(email));
+        assertFalse(output.getAll().contains(email));
         assertFalse(output.getAll().contains(password));
         assertFalse(output.getAll().contains(student));
         assertThrows(org.springframework.dao.DataAccessException.class,()->
