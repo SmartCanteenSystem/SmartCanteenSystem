@@ -22,4 +22,31 @@ class RazorpayTest {
         assertEquals(HttpStatus.BAD_REQUEST,
             assertThrows(ResponseStatusException.class,() -> gateway.fetch("../other")).getStatusCode());
     }
+
+    @Test void liveRequiresIndependentActivationAndProductionSettings() {
+        var env=new org.springframework.mock.env.MockEnvironment();
+        assertEquals("off",GatewaySettings.from(env).mode());
+        env.setProperty("RAZORPAY_MODE","live");
+        env.setProperty("RAZORPAY_KEY_ID","rzp_live_fixture");
+        env.setProperty("RAZORPAY_KEY_SECRET","fixture-checkout");
+        env.setProperty("RAZORPAY_WEBHOOK_SECRET","fixture-webhook");
+        assertThrows(IllegalArgumentException.class,()->GatewaySettings.from(env));
+        env.setProperty("RAZORPAY_LIVE_ENABLED","true");
+        assertThrows(IllegalArgumentException.class,()->GatewaySettings.from(env));
+        env.setActiveProfiles("production");
+        env.setProperty("FRONTEND_ORIGIN","https://canteen.example.test");
+        assertThrows(IllegalArgumentException.class,()->GatewaySettings.from(env));
+        env.setProperty("spring.datasource.url","jdbc:postgresql://db.example.test/campus?sslmode=verify-full");
+        assertEquals("live",GatewaySettings.from(env).mode());
+        assertFalse(GatewaySettings.from(env).toString().contains("fixture"));
+        env.setActiveProfiles("production","demo");
+        assertThrows(IllegalArgumentException.class,()->GatewaySettings.from(env));
+        env.setActiveProfiles("production");
+        env.setProperty("RAZORPAY_KEY_ID","rzp_test_fixture");
+        assertThrows(IllegalArgumentException.class,()->GatewaySettings.from(env));
+        env.setProperty("RAZORPAY_MODE","test");
+        assertThrows(IllegalArgumentException.class,()->GatewaySettings.from(env));
+        env.setProperty("RAZORPAY_LIVE_ENABLED","false");
+        assertEquals("test",GatewaySettings.from(env).mode());
+    }
 }

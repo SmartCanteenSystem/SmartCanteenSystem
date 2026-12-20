@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Local academic demo. All rows live in a new disposable container.
 set -euo pipefail
+export RAZORPAY_MODE=off RAZORPAY_TEST_ENABLED=false RAZORPAY_LIVE_ENABLED=false
+unset RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET
 cd "$(dirname "$0")/.."
 (cd backend/target/release && sha256sum -c SHA256SUMS)
 export ADMIN_EMAIL=admin@example.test STAFF_EMAIL=staff@example.test
@@ -32,8 +34,7 @@ docker exec "$cid" pg_isready -h 127.0.0.1 -U canteen -d evaluator
 export DB_USER=canteen DB_PASSWORD="$POSTGRES_PASSWORD" JWT_SECRET="$(openssl rand -hex 32)"
 export DB_URL="jdbc:postgresql://127.0.0.1:$port/evaluator"
 export FRONTEND_ORIGIN=http://127.0.0.1:8080 SERVER_ADDRESS=127.0.0.1 SERVER_PORT=8080
-export SPRING_PROFILES_ACTIVE=demo RAZORPAY_TEST_ENABLED=false
-unset RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET
+export SPRING_PROFILES_ACTIVE=demo
 echo "After startup open $FRONTEND_ORIGIN. Stop with Ctrl+C to discard this demo."
 if [[ "${1:-}" == --check ]]; then
   java -jar backend/target/release/canteen.jar >/dev/null &

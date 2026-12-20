@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Use a disposable PostgreSQL database. Starts the built API twice.
 set -euo pipefail
+export RAZORPAY_MODE=off RAZORPAY_TEST_ENABLED=false RAZORPAY_LIVE_ENABLED=false
+unset RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET
 cd "$(dirname "$0")/.."
 : "${DB_URL:?Set DB_URL to a disposable test database}"
 : "${DB_PASSWORD:?Set DB_PASSWORD}"
