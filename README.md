@@ -1,5 +1,7 @@
 # Smart Canteen Management System
 
+[Start the academic demo](docs/evaluator.md) · [Design diagrams](docs/design.md) · [API inventory](docs/routes.md) · [Verification and limits](docs/evidence.md)
+
 [Build and rehearse the single-JAR release](docs/release.md)
 
 [Vercel demo setup](docs/vercel.md)

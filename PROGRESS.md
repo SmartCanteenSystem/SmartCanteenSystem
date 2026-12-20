@@ -2,6 +2,8 @@
 
 ## Current checkpoint
 
+[Phase 20](docs/evidence.md) · [#51](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/51) · [PR #52](https://github.com/SmartCanteenSystem/SmartCanteenSystem/pull/52) covers the academic release. Verify the v0.0.300 tag against the passing main merge before closing. The official rubric and live provider checks remain open.
+
 [Phase 19](docs/release.md) · [#49](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/49) covers keyboard checkout, interrupted sessions, phone layouts and a single-JAR rehearsal. Check the latest Application run before tagging. External deployment and provider verification remain pending.
 
 [Phase 18](docs/reliability.md) · [#47](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/47) covers database upgrades, checkout races, reconciliation, restore and restart. Initial CI passed 33 backend tests and a 60-request burst. Check the latest PR run for the revised catalog probe. Razorpay evidence uses test doubles.
