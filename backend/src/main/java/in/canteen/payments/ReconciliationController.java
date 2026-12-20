@@ -12,6 +12,16 @@ class ReconciliationController {
 
     ReconciliationController(PaymentService payments) { this.payments=payments; }
 
+    @GetMapping("/api/gateway")
+    Map<String,String> gateway() {
+        return Map.of("mode",payments.mode());
+    }
+
+    @PostMapping("/api/payments/{order}/check")
+    Map<String,String> check(@AuthenticationPrincipal Jwt actor, @PathVariable UUID order) {
+        return Map.of("result",payments.checkOwn(Long.parseLong(actor.getSubject()),order));
+    }
+
     @PostMapping("/api/admin/payments/{order}/reconcile")
     Map<String,String> reconcile(@AuthenticationPrincipal Jwt actor, @PathVariable UUID order) {
         return Map.of("result",payments.reconcile(Long.parseLong(actor.getSubject()),order));

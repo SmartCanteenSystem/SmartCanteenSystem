@@ -62,6 +62,23 @@ class PaymentService {
         return new Checkout(key,provider,amount,"INR");
     }
 
+    String mode() { return gateway.mode(); }
+
+    String checkOwn(long owner, UUID order) {
+        String status=db.queryForList("""
+            select payment_status from orders
+            where id=? and user_id=? and payment_method='RAZORPAY' for update
+            """,String.class,order,owner).stream().findFirst()
+            .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if ("VERIFIED".equals(status)) return "VERIFIED";
+        if (!"PENDING".equals(status)) return "NOT_ELIGIBLE";
+        if (db.queryForObject("""
+            select exists(select 1 from audit_logs where actor_id=? and target_id=?
+              and action='RECONCILE' and happened_at>now()-interval '30 seconds')
+            """,Boolean.class,owner,order.toString())) return "WAIT";
+        return reconcile(owner,order);
+    }
+
     // Lookup only. A retry never creates a provider order or initiates capture.
     String reconcile(long actor,UUID order) {
         String provider=db.queryForList("""

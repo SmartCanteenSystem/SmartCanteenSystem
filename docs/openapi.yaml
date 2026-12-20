@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Smart Canteen API
-  version: 0.0.300
+  version: 0.0.301
   description: All admin operations require an ADMIN bearer token. Prices are in INR.
     Error responses may be empty. Use the status code for recovery.
 security:
@@ -25,7 +25,7 @@ paths:
           description: A required dependency is unavailable
   /api/admin/payments/{order}/reconcile:
     post:
-      summary: Check a pending Razorpay Test Mode payment at least two minutes old
+      summary: Check a pending Razorpay payment at least two minutes old
       parameters:
       - {in: path, name: order, required: true, schema: {type: string, format: uuid}}
       responses:
@@ -385,7 +385,7 @@ paths:
         '409': {description: Already settled or evidence conflict}
   /api/kitchen/refunds/{id}/gateway:
     post:
-      summary: Staff submit once or reconcile Razorpay Test Mode refund
+      summary: Staff submit once or reconcile Razorpay refund
       parameters:
       - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
       requestBody:
@@ -401,7 +401,7 @@ paths:
         '403': {description: Staff only}
         '409': {description: Wrong method or unresolved previous submission}
         '502': {description: Provider unavailable or facts do not match}
-        '503': {description: Test Mode disabled}
+        '503': {description: Gateway disabled}
   /api/payments/{order}/counter:
     parameters:
     - {in: path, name: order, required: true, schema: {type: string, format: uuid}}
@@ -521,21 +521,21 @@ paths:
       - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
       responses:
         '200':
-          description: Test key and server-calculated amount in paise
+          description: Public key and server-calculated amount in paise
           content:
             application/json:
               schema:
                 type: object
                 required: [key, providerOrder, amount, currency]
                 properties:
-                  key: {type: string, pattern: '^rzp_test_[A-Za-z0-9]+$'}
+                  key: {type: string, pattern: '^rzp_(test|live)_[A-Za-z0-9]+$'}
                   providerOrder: {type: string}
                   amount: {type: integer, format: int64, minimum: 1}
                   currency: {type: string, enum: [INR]}
         '404': {description: Unknown order or wrong owner}
         '409': {description: Order no longer pending}
         '502': {description: Provider unavailable}
-        '503': {description: Test payments disabled}
+        '503': {description: Gateway disabled}
   /api/payments/{id}/verify:
     post:
       summary: Verify signed callback and reconcile provider capture
@@ -558,7 +558,7 @@ paths:
         '404': {description: Unknown payment or wrong owner}
         '409': {description: Capture not confirmed}
         '502': {description: Provider unavailable}
-        '503': {description: Test payments disabled}
+        '503': {description: Gateway disabled}
   /api/payments/webhook:
     post:
       summary: Authenticate exact webhook bytes and deduplicate events
@@ -577,7 +577,7 @@ paths:
         '404': {description: Unknown payment}
         '409': {description: Capture not confirmed}
         '502': {description: Provider unavailable}
-        '503': {description: Test payments disabled}
+        '503': {description: Gateway disabled}
   /api/register:
     post:
       summary: Register a customer
@@ -1257,6 +1257,41 @@ paths:
           description: Login required
         '403':
           description: Staff only
+  /api/gateway:
+    get:
+      summary: Read configured Razorpay mode without account credentials
+      responses:
+        '200':
+          description: Current gateway configuration, not a provider health check
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mode]
+                properties:
+                  mode: {type: string, enum: ['off', test, live]}
+        '401': {description: Authentication required}
+  /api/payments/{order}/check:
+    post:
+      summary: Check an owned Razorpay attempt after two minutes without creating a charge
+      parameters:
+      - {in: path, name: order, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Refresh the order after checking. WAIT means try again after 30 seconds.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [result]
+                properties:
+                  result: {type: string, enum: [NOT_ELIGIBLE, WAIT, PENDING, VERIFIED]}
+        '401': {description: Authentication required}
+        '403': {description: Customer role required}
+        '404': {description: No owned Razorpay order}
+        '409': {description: Provider facts require manual review}
+        '502': {description: Provider unavailable}
+        '503': {description: Gateway disabled}
 components:
   securitySchemes:
     bearerAuth:
