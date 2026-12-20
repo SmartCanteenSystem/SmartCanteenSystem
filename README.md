@@ -1,5 +1,7 @@
 # Smart Canteen Management System
 
+[Build and rehearse the single-JAR release](docs/release.md)
+
 [Vercel demo setup](docs/vercel.md)
 A solo, Codex-assisted academic project for C-DAC PGCP-AC at MET Nashik. The goal is a responsive canteen application where students, teachers, and general customers can find available food and staff can manage orders through pickup.
 

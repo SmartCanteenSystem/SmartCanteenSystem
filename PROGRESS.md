@@ -2,6 +2,8 @@
 
 ## Current checkpoint
 
+[Phase 19](docs/release.md) · [#49](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/49) covers keyboard checkout, interrupted sessions, phone layouts and a single-JAR rehearsal. Check the latest Application run before tagging. External deployment and provider verification remain pending.
+
 [Phase 18](docs/reliability.md) · [#47](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/47) covers database upgrades, checkout races, reconciliation, restore and restart. Initial CI passed 33 backend tests and a 60-request burst. Check the latest PR run for the revised catalog probe. Razorpay evidence uses test doubles.
 
 [Phase 17](docs/audit.md) · [#45](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/45) covers audit and security for implemented flows. The approved retention window is 30 days. Recovery and Google identity flows remain pending. Check CI before tagging.
