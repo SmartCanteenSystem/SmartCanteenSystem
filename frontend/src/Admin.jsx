@@ -1,3 +1,4 @@
+import {X} from "lucide-react";
 import React, { useState, useRef, useEffect } from "react";
 export default function Admin({ categories, edit, setEdit, mutate, load }) {
   const [busy, setBusy] = useState(false),
@@ -54,7 +55,8 @@ export default function Admin({ categories, edit, setEdit, mutate, load }) {
     save(row.id ? "PUT" : "POST", data);
   }
   return (
-    <dialog aria-labelledby="title" ref={ref} onCancel={() => setEdit(null)}>
+    <dialog aria-labelledby="title" ref={ref} onCancel={e=>busy?e.preventDefault():setEdit(null)}>
+      <button aria-label="Close editor" className="close-x" disabled={busy} onClick={()=>setEdit(null)}><X size={20}/></button>
       <form onSubmit={submit}>
         <h2 id="title">
           {row.id ? "Edit" : "New"} {dish ? "item" : "category"}

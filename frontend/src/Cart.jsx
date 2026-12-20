@@ -1,4 +1,4 @@
-import { ShoppingBag } from "lucide-react";
+import { ShoppingBag,X } from "lucide-react";
 import React, { useEffect, useState, useRef } from "react";
 import { Orders } from "./Orders";
 import { request } from "./api";
@@ -20,7 +20,7 @@ export function useCart(session, logout) {
     try {
       const value = await request("cart", session.token);
       if (id === sequence.current) {
-        setCart(value);
+        setCart(old=>JSON.stringify(old)===JSON.stringify(value)?old:value);
         setError("");
       }
     } catch (e) {
@@ -128,7 +128,7 @@ export function CartButton({ state }) {
       <dialog ref={ref} aria-labelledby="cart-heading" className="cart-panel">
         <div className="flex items-center justify-between gap-2">
           <h2 id="cart-heading">Your cart</h2>
-          <button onClick={() => ref.current.close()}>Close</button>
+          <button aria-label="Close cart" className="close-x" onClick={() => ref.current.close()}><X size={20}/></button>
         </div>
         <p className="mt-2" aria-live="polite">
           {message}

@@ -6,7 +6,7 @@ import { Receipt } from "./Receipt";
 import { History, Care } from "./OrderCare";
 import { PaymentChoice } from "./Counter";
 import { payInTestMode } from "./checkout";
-import { ReceiptText } from "lucide-react";
+import { ReceiptText,X } from "lucide-react";
 import React, { useRef, useState, useEffect } from "react";
 import { formatPrice } from "./menu";
 import { request } from "./api";
@@ -194,8 +194,8 @@ export function Orders({ state, review = false, closeCart, openCart }) {
       >
         <div className="flex items-center justify-between gap-2">
           <h2>{title}</h2>
-          <button disabled={busy} onClick={close}>
-            Close
+          <button aria-label="Close" className="close-x" disabled={busy} onClick={close}>
+            <X size={20}/>
           </button>
         </div>
         {busy && <p role="status">Please wait…</p>}
