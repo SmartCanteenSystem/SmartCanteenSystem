@@ -1,5 +1,7 @@
 # Smart Canteen Management System
 
+[Production service and database setup](docs/production.md) · The root Docker build uses the authenticated Spring Boot API. The static preview remains a separate simulation.
+
 [Payment setup and recovery](docs/payment-readiness.md) · Razorpay defaults to off. The preview uses simulated transactions.
 
 [Start the academic demo](docs/evaluator.md) · [Design diagrams](docs/design.md) · [API inventory](docs/routes.md) · [Verification and limits](docs/evidence.md)
