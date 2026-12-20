@@ -23,4 +23,19 @@
   <build><plugins>
     <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin>
   </plugins></build>
+  <profiles>
+    <profile>
+      <id>bundle</id>
+      <build>
+        <resources>
+          <resource><directory>src/main/resources</directory><filtering>false</filtering></resource>
+          <resource>
+            <directory>../frontend/dist</directory>
+            <targetPath>static</targetPath>
+            <filtering>false</filtering>
+          </resource>
+        </resources>
+      </build>
+    </profile>
+  </profiles>
 </project>

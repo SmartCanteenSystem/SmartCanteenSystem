@@ -80,6 +80,10 @@ export function PaymentChoice({
           : "Payment"}
       </legend>
       {error && <p role="alert">{error}</p>}
+      <span className="sr-only" role="status" aria-atomic="true">
+        {payment && payment.status!=="VERIFIED" &&
+          [payment.method,payment.status,payment.expiresAt && !expired?"Code issued":"",expired?"Code expired":""].filter(Boolean).join(" ")}
+      </span>
       {!rows ? (
         error ? (
           <button onClick={refresh}>Refresh payment</button>

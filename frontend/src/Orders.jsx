@@ -1,3 +1,4 @@
+import {rememberScreen} from "./resume";
 import { Stars, Offer, changed } from "./Campus";
 import { payable } from "./campus";
 import { ChooseTime, PickupTime } from "./Planner";
@@ -57,6 +58,9 @@ export function Orders({ state, review = false, closeCart, openCart }) {
   }
   React.useImperativeHandle(review ? null : state.orders, () => start);
   function start(refunds = false, id = null) {
+    state.dismissResume?.();
+    if (review) rememberScreen("cart");
+    else if(id) rememberScreen(id);
     setScreen(null);
     ref.current.showModal();
     run(async () => {
@@ -81,11 +85,15 @@ export function Orders({ state, review = false, closeCart, openCart }) {
     });
   }
   async function place() {
+    // A lost POST response may already have created the order.
+    rememberScreen("orders");
     const order = await request("orders", token, "POST", screen.payload);
+    rememberScreen(order.summary.id);
     setScreen({ order });
     await refresh();
   }
   function close() {
+    rememberScreen(null);
     ref.current.close();
     setScreen(null);
     if (screen?.order) closeCart?.();
@@ -93,6 +101,9 @@ export function Orders({ state, review = false, closeCart, openCart }) {
   const order = screen?.order;
   const trackingId = order?.summary.id;
   const stage = order?.summary.status;
+  useEffect(()=>{
+    if(trackingId) rememberScreen(trackingId);
+  },[trackingId]);
   useEffect(() => {
     if (stage) changed();
   }, [trackingId, stage, order?.summary.refundStatus]);
@@ -186,6 +197,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
       </button>
       <dialog
         ref={ref}
+        className="order-panel"
         aria-label={title}
         onCancel={(e) => {
           e.preventDefault();
@@ -198,7 +210,12 @@ export function Orders({ state, review = false, closeCart, openCart }) {
             <X size={20}/>
           </button>
         </div>
-        {busy && <p role="status">Please wait…</p>}
+        <div className="sr-only" role="status" aria-atomic="true">
+          {order && "Order "+trackingId.slice(0,8)+". "+stage.replaceAll("_"," ")+
+            ". Payment "+order.summary.paymentStatus+
+            (order.summary.refundStatus?". Refund "+order.summary.refundStatus:"")}
+        </div>
+        {busy && <p>Please wait…</p>}
         {error && <p role="alert">{error}</p>}
         {screen?.unavailable && (
           <p role="alert">
@@ -207,7 +224,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
           </p>
         )}
         {screen?.changed && (
-          <p className="my-4">
+          <p role="alert" className="my-4">
             Your cart, coupon or menu changed. Close this review to check prices
             and availability before trying again.
           </p>
@@ -297,7 +314,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
             <small>Order reference</small>
             <PickupTime ticket={order.summary} />
             <p className="break-all mb-4">{order.summary.id}</p>
-            <div aria-live="polite" className="rounded-xl bg-amber-50 p-4 mb-4">
+            <div className="rounded-xl bg-amber-50 p-4 mb-4">
               <strong>
                 {order.summary.status === "AWAITING_PAYMENT"
                   ? "Awaiting payment"

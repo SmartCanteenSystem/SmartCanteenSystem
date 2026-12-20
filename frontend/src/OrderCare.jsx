@@ -277,6 +277,7 @@ export function Refunds({ token, logout, revision }) {
   return (
     <details className="counter">
       <summary>Refunds ({rows.length})</summary>
+      <span className="sr-only" role="status">{rows.length} outstanding refunds</span>
       <button onClick={load}>
         <Undo2 size={15} />
         Refresh refunds

@@ -24,6 +24,8 @@ import "./motion.css";
 import "./polish.css";
 import "./dish.css";
 import "./mobile.css";
+import "./access.css";
+import {readResume,rememberScreen} from "./resume";
 import {AppSounds,Greeting} from "./Mobile";
 import {TrendSettings,useTrends} from "./Trends";
 import { PinBoard, MenuSkeleton } from "./PinBoard";
@@ -45,6 +47,12 @@ function Menu({ session, logout }) {
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true);
   const basket = useCart(session, logout);
+  const [resume,setResume]=useState(readResume);
+  function dismissResume() {
+    setResume(null);
+    rememberScreen(null);
+  }
+  basket.dismissResume=dismissResume;
   const admin = session.user.role === "ADMIN";
   const [infoId,openInfo]=useState(null);
   const [selected, choose] = useState(() => dishId(location.hash));
@@ -225,6 +233,16 @@ function Menu({ session, logout }) {
       </Top>
       <main className="menu-page">
         {basket.enabled && <Greeting/>}
+        {basket.enabled && resume && !selected && (
+          <section className="resume-actions" aria-label="Continue after sign-in">
+            <button className="primary" onClick={()=>{
+              dismissResume();
+              if(resume==="cart") basket.openCart();
+              else orders.current(false,resume==="orders"?null:resume);
+            }}>{resume==="cart"?"Resume checkout":resume==="orders"?"Check recent orders":"Resume order"}</button>
+            <button onClick={dismissResume}>Dismiss</button>
+          </section>
+        )}
         {admin && <Sales token={session.token}/>}
         {admin && <Audit token={session.token}/>}
         {admin && <TrendSettings token={session.token}/>}
@@ -426,6 +444,7 @@ function App() {
     ),
     [notice, setNotice] = useState("");
   async function logout(message = "") {
+    if (!message) rememberScreen(null);
     if (!demo && session && !message) {
       try { await request("logout",session.token,"POST") }
       catch(e) {

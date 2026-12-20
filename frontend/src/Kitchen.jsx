@@ -98,7 +98,9 @@ export default function Kitchen({ session, logout }) {
       setBusy(false);
     }
   }
-  const visible = queue?.filter((t) => !filter || t.status === filter);
+  const [query,search]=useState("");
+  const term=query.trim().replace(/^#/,"").toLowerCase();
+  const visible=queue?.filter(t=>(!filter||t.status===filter)&&t.id.toLowerCase().startsWith(term));
   return (
     <main>
       <small>Staff · Verified payments only</small>
@@ -113,6 +115,10 @@ export default function Kitchen({ session, logout }) {
       <Counter {...{ session, logout, load }} />
       <Scanner token={session.token} logout={logout} load={load} />
       <Refunds token={session.token} logout={logout} revision={revision} />
+      <label className="queue-find">Find order
+        <input type="search" maxLength={37} value={query} placeholder="Order ID or first few characters"
+          onChange={e=>search(e.target.value)}/>
+      </label>
       <div className="tools mb-6">
         {["", ...Object.keys(stages)].map((stage) => (
           <button
@@ -127,8 +133,9 @@ export default function Kitchen({ session, logout }) {
         ))}
       </div>
       {error && <p role="alert">{error}</p>}
-      <p role="status" className="mb-4">
+      <p role="status" aria-atomic="true" className="mb-4">
         {notice}
+        <span className="sr-only">{visible && " "+visible.length+" matching orders"}</span>
       </p>
       {!visible ? (
         !error && <p>Loading orders…</p>
@@ -150,7 +157,7 @@ export default function Kitchen({ session, logout }) {
                   min ago
                 </span>
               </div>
-              <h3>#{ticket.id.slice(0, 8)}</h3>
+              <h3 id={"order-"+ticket.id}>#{ticket.id.slice(0, 8)}</h3>
               <PickupTime ticket={ticket} />
               <ul className="mb-6 mt-3 grow">
                 {ticket.lines.map((line, index) => (
@@ -166,6 +173,7 @@ export default function Kitchen({ session, logout }) {
               <button
                 className="primary w-full"
                 disabled={busy || !!error || waiting(ticket)}
+                aria-describedby={"order-"+ticket.id}
                 onClick={() => advance(ticket)}
               >
                 {stages[ticket.status][1]}
@@ -174,6 +182,7 @@ export default function Kitchen({ session, logout }) {
                 <button
                   className="danger mt-2"
                   disabled={busy || !!error}
+                  aria-describedby={"order-"+ticket.id}
                   onClick={() => cancel(ticket)}
                 >
                   Cancel &amp; refund

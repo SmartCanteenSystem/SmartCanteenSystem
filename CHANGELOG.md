@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · Phase 19 candidate
+
+[Release rehearsal](docs/release.md) adds visible keyboard focus, kitchen order search, status announcements, checkout recovery and a same-origin Spring Boot package with browser and PostgreSQL checks.
+
 ## Unreleased · Phase 18 candidate
 
 [PostgreSQL reliability](docs/reliability.md) adds stale payment lookup, bounded legacy order offsets, query indexes, concurrent checkout checks and a disposable restore and restart rehearsal.

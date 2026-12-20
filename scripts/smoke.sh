@@ -9,6 +9,17 @@ export SPRING_PROFILES_ACTIVE=demo FRONTEND_ORIGIN=http://127.0.0.1:5173
 export STAFF_EMAIL="staff-$(openssl rand -hex 8)@example.test" STAFF_PASSWORD="$(openssl rand -hex 24)"
 export ADMIN_EMAIL="smoke-$(openssl rand -hex 8)@example.test"
 export ADMIN_PASSWORD="$(openssl rand -hex 24)" JWT_SECRET="$(openssl rand -hex 32)"
+if [[ "${GITHUB_ACTIONS:-}" == true || "${REHEARSE_DB:-}" == yes ]]; then
+  [[ "$DB_URL" == jdbc:postgresql://localhost:5432/canteen_test ]] || exit 1
+  bash scripts/package.sh -DskipTests
+  if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+    (cd frontend && npx playwright install --with-deps firefox)
+  fi
+  artifact=backend/target/release/canteen.jar
+else
+  artifacts=(backend/target/canteen-*.jar)
+  artifact=${artifacts[0]}
+fi
 logs=$(mktemp -d)
 cleanup(){
   if [[ -n "${web:-}" ]]; then kill "$web" 2>/dev/null || true; fi
@@ -27,7 +38,7 @@ ready(){
   exit 1
 }
 start_api(){
-  java -jar backend/target/canteen-*.jar >"$logs/api" 2>&1 &
+  java -jar "$artifact" >"$logs/api" 2>&1 &
   api=$!
   ready "$api" http://127.0.0.1:8080/actuator/health "$logs/api"
 }
@@ -46,6 +57,11 @@ node frontend/e2e/submission.mjs
 # Keep the existing browser fixture independent from the extra order.
 if [[ "${GITHUB_ACTIONS:-}" == true || "${REHEARSE_DB:-}" == yes ]]; then
   [[ "$DB_URL" == jdbc:postgresql://localhost:5432/canteen_test ]] || exit 1
+  status=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+    -H 'X-Razorpay-Signature: fixture' -H 'x-razorpay-event-id: rehearsal' \
+    --data '{}' http://127.0.0.1:8080/api/payments/webhook)
+  [[ "$status" == 503 ]] || { echo "Unexpected disabled webhook response $status"; exit 1; }
+  node frontend/e2e/release.mjs
   export REHEARSAL_EMAIL="restart-$(openssl rand -hex 8)@example.test"
   export REHEARSAL_PASSWORD="$(openssl rand -hex 24)"
   python3 scripts/restart.py seed "$logs/state"
@@ -55,4 +71,5 @@ if [[ "${GITHUB_ACTIONS:-}" == true || "${REHEARSE_DB:-}" == yes ]]; then
   start_api
   python3 scripts/restart.py verify "$logs/state"
   bash scripts/restore.sh
+  bash scripts/tls-rehearsal.sh
 fi
