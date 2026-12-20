@@ -708,6 +708,18 @@ class CanteenTest {
             var both=call("GET",sales+"2040-01-02",manager,null,200);
             assertEquals(2,both.get("events").size());
             assertEquals(5500,both.at("/events/1/returned").asLong());
+            // An expired OTP must outlive the closure grace window even after settlement.
+            db.update("""
+                insert into verification_otps(payment_id,staff_id,code_hash,issued_at,expires_at,consumed_at)
+                select ?,id,'disabled',now()-interval '32 days',now()-interval '32 days'+interval '5 minutes',
+                    now()-interval '32 days'+interval '1 minute' from users where email=?
+                """,payment,staffEmail);
+            retention.expire();
+            assertEquals(1,db.queryForObject("select count(*) from verification_otps where payment_id=?",Integer.class,payment));
+            db.update("update order_status_history set changed_at=now()-interval '31 days' where order_id=? and status='CANCELLED'",order);
+            retention.expire();
+            assertEquals(0,db.queryForObject("select count(*) from verification_otps where payment_id=?",Integer.class,payment));
+            assertEquals(1,db.queryForObject("select count(*) from payments where id=?",Integer.class,payment));
         }
         var receipt=call("GET",path+"/receipt",customer,null,200);
         assertEquals(55,receipt.get("refunded").asInt());
@@ -849,6 +861,7 @@ class CanteenTest {
         String customer=login(email);
         String insert="insert into orders(id,user_id,request_id,review_id,total) select ?,id,?,?,55 from users where email=?";
         for(int i=0;i<12;i++)db.update(insert,UUID.randomUUID(),UUID.randomUUID(),"a".repeat(64),email);
+        call("GET","orders?offset=1001",customer,null,400);
         var first=call("GET","orders",customer,null,200);
         assertEquals(10,first.size());
         db.update(insert,UUID.randomUUID(),UUID.randomUUID(),"a".repeat(64),email);

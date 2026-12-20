@@ -1,12 +1,32 @@
 openapi: 3.0.3
 info:
   title: Smart Canteen API
-  version: 0.0.255-rc.1
+  version: 0.0.270-rc.1
   description: All admin operations require an ADMIN bearer token. Prices are in INR.
     Error responses may be empty. Use the status code for recovery.
 security:
 - bearerAuth: []
 paths:
+  /api/admin/payments/{order}/reconcile:
+    post:
+      summary: Check a pending Razorpay Test Mode payment at least two minutes old
+      parameters:
+      - {in: path, name: order, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: No provider charge is initiated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [result]
+                properties:
+                  result: {type: string, enum: [PENDING, VERIFIED, NOT_ELIGIBLE]}
+        '401': {description: Authentication required}
+        '403': {description: Administrator access required}
+        '409': {description: Ambiguous or inconsistent payment facts}
+        '502': {description: Provider unavailable. Retry lookup later.}
+        '503': {description: Test gateway disabled}
   /api/logout:
     post:
       summary: Revoke the current bearer session
@@ -1125,7 +1145,7 @@ paths:
       parameters:
       - {in: query, name: before, description: Last visible order ID. Omit when active or using an offset., schema: {type: string, format: uuid}}
       - {in: query, name: active, description: Verified active orders with ready orders first., schema: {type: boolean, default: false}}
-      - {in: query, name: offset, schema: {type: integer, minimum: 0, default: 0}}
+      - {in: query, name: offset, description: Use before for deeper history., schema: {type: integer, minimum: 0, maximum: 1000, default: 0}}
       - {in: query, name: refunds, schema: {type: boolean, default: false}}
       tags:
       - Customer orders
