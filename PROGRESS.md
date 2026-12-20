@@ -2,6 +2,8 @@
 
 ## Current checkpoint
 
+[Phase 18](docs/reliability.md) · [#47](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/47) covers database upgrades, checkout races, reconciliation, restore and restart. Initial CI passed 33 backend tests and a 60-request burst. Check the latest PR run for the revised catalog probe. Razorpay evidence uses test doubles.
+
 [Phase 17](docs/audit.md) · [#45](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/45) covers audit and security for implemented flows. The approved retention window is 30 days. Recovery and Google identity flows remain pending. Check CI before tagging.
 
 [Phase 16 sales reports](docs/sales.md) · [#43](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/43) is a v0.0.240 candidate. Frontend tests, both builds and OpenAPI validation passed locally. Confirm reporting rules and check PostgreSQL integration and browser CI before release.

@@ -62,6 +62,31 @@ class PaymentService {
         return new Checkout(key,provider,amount,"INR");
     }
 
+    // Lookup only. A retry never creates a provider order or initiates capture.
+    String reconcile(long actor,UUID order) {
+        String provider=db.queryForList("""
+            select p.provider_order from payments p join orders o on o.id=p.order_id
+            where p.order_id=? and p.method='RAZORPAY' and p.status='PENDING'
+              and o.payment_status='PENDING' and o.status='AWAITING_PAYMENT'
+              and p.created_at<=now()-interval '2 minutes'
+            """,String.class,order).stream().findFirst().orElse(null);
+        if(provider==null) return "NOT_ELIGIBLE";
+        var saved=attempt(provider);
+        String candidate=null;
+        for(var row:gateway.orderPayments(provider)) {
+            if(!"captured".equals(row.path("status").asText())) continue;
+            if(candidate!=null || !provider.equals(row.path("order_id").asText())
+                    || !row.path("id").asText().matches("pay_[A-Za-z0-9]{1,75}"))
+                throw new ResponseStatusException(HttpStatus.CONFLICT);
+            candidate=row.get("id").asText();
+        }
+        if(candidate!=null) confirm(saved,candidate);
+        String result=candidate==null?"PENDING":"VERIFIED";
+        db.update("insert into audit_logs(actor_id,action,target_type,target_id,result) values(?,'RECONCILE','ORDER',?,?)",
+            actor,order.toString(),result);
+        return result;
+    }
+
     private Attempt attempt(String providerOrder) {
         return db.query("""
             select p.id,p.order_id,o.user_id,p.amount_paise,p.provider_order,p.provider_payment,p.status

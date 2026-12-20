@@ -100,7 +100,8 @@ class Checkout {
     }
 
     List<Summary> recent(long owner, int offset, boolean refunds, boolean active, UUID before) {
-        if(offset<0)throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        // Keep legacy page numbers bounded. Deep history uses the (created_at,id) cursor.
+        if(offset<0 || offset>1000)throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         String filter=refunds?" and exists(select 1 from refunds where order_id=o.id)":"";
         if(active)filter+=" and status in ('PAID','ACCEPTED','PREPARING','READY') and payment_status='VERIFIED'";
         String sort=active?" (status='READY') desc,":"";

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · Phase 18 candidate
+
+[PostgreSQL reliability](docs/reliability.md) adds stale payment lookup, bounded legacy order offsets, query indexes, concurrent checkout checks and a disposable restore and restart rehearsal.
+
 ## Unreleased · Phase 17 candidate
 
 [Audit history](docs/audit.md) adds admin-only search, login limits, JWT sign-out, configuration checks and 30-day code retention. Existing sessions require a fresh sign-in.
