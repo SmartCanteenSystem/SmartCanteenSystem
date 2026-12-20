@@ -43,6 +43,39 @@ class CanteenTest {
     @Autowired JdbcTemplate db;
     @Autowired BCryptPasswordEncoder passwords;
     @Autowired MockMvc mvc;
+
+    @Test void contractMatchesRegisteredRoutes() throws Exception {
+        var mapping = mvc.getDispatcherServlet().getWebApplicationContext().getBean(
+            "requestMappingHandlerMapping",
+            org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping.class);
+        var implemented = new TreeSet<String>();
+        mapping.getHandlerMethods().keySet().forEach(route -> {
+            for (var path : route.getPatternValues()) {
+                if (!path.startsWith("/api/")) continue;
+                var methods = route.getMethodsCondition().getMethods();
+                assertFalse(methods.isEmpty(), path);
+                for (var method : methods) implemented.add(method.name()+" "+path);
+            }
+        });
+        var contract = new TreeSet<String>();
+        try (var input = java.nio.file.Files.newInputStream(java.nio.file.Path.of("../docs/openapi.yaml"))) {
+            var yaml = new org.yaml.snakeyaml.Yaml(
+                new org.yaml.snakeyaml.constructor.SafeConstructor(new org.yaml.snakeyaml.LoaderOptions()));
+            Map<String,Object> spec = yaml.load(input);
+            ((Map<?,?>)spec.get("paths")).forEach((path, entry) -> {
+                if (!path.toString().startsWith("/api/")) return;
+                ((Map<?,?>)entry).forEach((method, operation) -> {
+                    if (Set.of("get","post","put","patch","delete","head","options","trace").contains(method)) {
+                        assertTrue(((Map<?,?>)operation).containsKey("responses"), path.toString());
+                        contract.add(method.toString().toUpperCase(Locale.ROOT)+" "+path);
+                    }
+                });
+            });
+        }
+        assertFalse(implemented.isEmpty());
+        assertEquals(implemented, contract);
+        assertEquals(200, mvc.perform(get("/actuator/health")).andReturn().getResponse().getStatus());
+    }
     @Autowired ObjectMapper json;
 
     JsonNode call(String method, String path, String token, Object data, int expected) throws Exception {

@@ -1,12 +1,28 @@
 openapi: 3.0.3
 info:
   title: Smart Canteen API
-  version: 0.0.270-rc.1
+  version: 0.0.300
   description: All admin operations require an ADMIN bearer token. Prices are in INR.
     Error responses may be empty. Use the status code for recovery.
 security:
 - bearerAuth: []
 paths:
+  /actuator/health:
+    get:
+      summary: Check readiness without component details
+      security: []
+      responses:
+        '200':
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {type: string, example: UP}
+        '503':
+          description: A required dependency is unavailable
   /api/admin/payments/{order}/reconcile:
     post:
       summary: Check a pending Razorpay Test Mode payment at least two minutes old
