@@ -42,3 +42,17 @@ echo 'Flyway restart passed'
 web=$!
 ready "$web" http://127.0.0.1:5173 "$logs/web"
 node frontend/e2e/submission.mjs
+
+# Keep the existing browser fixture independent from the extra order.
+if [[ "${GITHUB_ACTIONS:-}" == true || "${REHEARSE_DB:-}" == yes ]]; then
+  [[ "$DB_URL" == jdbc:postgresql://localhost:5432/canteen_test ]] || exit 1
+  export REHEARSAL_EMAIL="restart-$(openssl rand -hex 8)@example.test"
+  export REHEARSAL_PASSWORD="$(openssl rand -hex 24)"
+  python3 scripts/restart.py seed "$logs/state"
+  kill "$api"
+  wait "$api" || true
+  unset api
+  start_api
+  python3 scripts/restart.py verify "$logs/state"
+  bash scripts/restore.sh
+fi
