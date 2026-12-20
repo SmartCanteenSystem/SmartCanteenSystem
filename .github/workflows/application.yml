@@ -95,8 +95,8 @@ jobs:
     needs: [backend, frontend, smoke]
     if: >-
       github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-      github.event.before == '003e73e0b93949850172126180c07b778b6b6434' &&
-      startsWith(github.event.head_commit.message, 'Release v0.0.135 ')
+      github.event.before == '9ba1ff663fdf2438a0c697fa99cf0799ceeea737' &&
+      startsWith(github.event.head_commit.message, 'Release v0.0.300 ')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -120,4 +120,4 @@ jobs:
             done
             return 1
           }
-          tag_commit v0.0.135 "$GITHUB_SHA"
+          tag_commit v0.0.300 "$GITHUB_SHA"
