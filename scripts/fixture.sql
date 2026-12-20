@@ -8,7 +8,7 @@ END $$;
 SET LOCAL timezone='Asia/Kolkata';
 INSERT INTO categories(id,name) SELECT 100000+n,'Sample group '||n FROM generate_series(1,100) n;
 INSERT INTO menu_items(id,category_id,name,description,price,available)
-SELECT 100000+n,100001+(n%100),'Sample dish '||n,'Campus lunch',50,true
+SELECT 100000+n,100001+(n%100),'Sample dish '||n,'Campus lunch',50,(n%1000)>=100
 FROM generate_series(1,10000) n;
 INSERT INTO users(id,email,password_hash,role)
 SELECT 100000+n,'sample'||n||'@example.invalid','disabled','STUDENT' FROM generate_series(1,500) n;
@@ -26,7 +26,7 @@ ANALYZE orders;
 ANALYZE order_items;
 ANALYZE payments;
 CREATE TEMP VIEW catalog_run AS
- SELECT id FROM menu_items WHERE category_id=100001 AND available
+ SELECT id FROM menu_items WHERE category_id=100001 AND NOT available
  AND (position('lunch' in lower(name))>0 OR position('lunch' in lower(description))>0)
  ORDER BY name,id;
 CREATE TEMP VIEW queue_run AS
@@ -48,12 +48,12 @@ CREATE TEMP VIEW signatures AS
         (SELECT jsonb_agg(s) FROM sales_run s) AS sales;
 CREATE TEMP TABLE expected AS SELECT * FROM signatures;
 DO $$ BEGIN
-  IF (SELECT count(*) FROM catalog_run)<>100 OR (SELECT count(*) FROM queue_run)<>20
+  IF (SELECT count(*) FROM catalog_run)<>10 OR (SELECT count(*) FROM queue_run)<>20
      OR (SELECT count(*) FROM history_run)<>10 OR (SELECT gross FROM sales_run) IS DISTINCT FROM 1440000
   THEN RAISE EXCEPTION 'Unexpected fixture totals'; END IF;
 END $$;
 SAVEPOINT tuned;
-DROP INDEX menu_category_lookup,customer_history,kitchen_stage,sales_verified,sales_returns,placed_window;
+DROP INDEX menu_unavailable,customer_history,kitchen_stage,sales_verified,sales_returns,placed_window;
 CREATE INDEX customer_orders ON orders(user_id,created_at DESC,id);
 DO $$ BEGIN
   IF EXISTS(SELECT * FROM signatures EXCEPT SELECT * FROM expected)
@@ -64,5 +64,5 @@ END $$;
 ROLLBACK TO tuned;
 \echo AFTER_INDEXES
 \ir plans.sql
-\echo Reconciled 100 menu matches, 20 paid orders, 10 history rows and 1440000 paise
+\echo Reconciled 10 out-of-stock matches, 20 paid orders, 10 history rows and 1440000 paise
 ROLLBACK;

@@ -1,5 +1,6 @@
--- Category filters narrow the candidate set before literal substring matching.
-CREATE INDEX menu_category_lookup ON menu_items(category_id,available,name,id);
+-- unique_dish already handles normal category reads. Restrict the second
+-- index to unavailable dishes for the operator's selective stock filter.
+CREATE INDEX menu_unavailable ON menu_items(category_id,name,id) WHERE NOT available;
 -- Match the mixed sort direction of the history cursor, including timestamp ties.
 CREATE INDEX customer_history ON orders(user_id,created_at DESC,id DESC);
 DROP INDEX customer_orders;

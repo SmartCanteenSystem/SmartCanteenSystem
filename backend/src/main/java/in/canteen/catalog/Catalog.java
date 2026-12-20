@@ -128,7 +128,8 @@ class Catalog {
         return dishes.findAll((root, query, cb) -> {
             var filters = new ArrayList<Predicate>();
             if (categoryId != null) filters.add(cb.equal(root.get("categoryId"), categoryId));
-            if (available != null) filters.add(cb.equal(root.get("available"), available));
+            if (available != null) filters.add(available
+                ? cb.isTrue(root.get("available")) : cb.isFalse(root.get("available")));
             if (!term.isEmpty()) {
                 filters.add(cb.or(
                     cb.gt(cb.locate(cb.lower(root.get("name")), term), 0),
