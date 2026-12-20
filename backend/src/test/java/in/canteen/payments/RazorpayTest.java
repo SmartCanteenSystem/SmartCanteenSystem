@@ -49,4 +49,12 @@ class RazorpayTest {
         env.setProperty("RAZORPAY_LIVE_ENABLED","false");
         assertEquals("test",GatewaySettings.from(env).mode());
     }
+
+    @Test void refuseLiveCheckoutOnTestDatabase() {
+        var db=org.mockito.Mockito.mock(org.springframework.jdbc.core.JdbcTemplate.class);
+        org.mockito.Mockito.when(db.queryForObject(
+            "select mode from gateway_environment where singleton",String.class)).thenReturn("test");
+        assertDoesNotThrow(()->Razorpay.bindMode(db,"test"));
+        assertThrows(IllegalStateException.class,()->Razorpay.bindMode(db,"live"));
+    }
 }

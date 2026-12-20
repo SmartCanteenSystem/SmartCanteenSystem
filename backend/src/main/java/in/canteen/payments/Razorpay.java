@@ -39,7 +39,7 @@ public class Razorpay {
         this(new GatewaySettings(enabled ? "test" : "off",key,secret,webhook));
     }
 
-    String mode() { return mode; }
+    public String mode() { return mode; }
 
     private Razorpay(GatewaySettings settings) {
         this.mode=settings.mode();
