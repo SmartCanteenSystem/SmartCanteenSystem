@@ -53,6 +53,20 @@ public class Razorpay {
         }
     }
 
+    public JsonNode orderPayments(String providerOrder) {
+        publicKey();
+        if (!providerOrder.matches("order_[A-Za-z0-9]+"))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        try {
+            var data=api.get().uri("/orders/{id}/payments",providerOrder).retrieve().body(JsonNode.class);
+            if(data==null || !data.path("items").isArray())
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
+            return data.get("items");
+        } catch(RestClientException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
+        }
+    }
+
     public JsonNode fetch(String payment) {
         publicKey();
         if (!payment.matches("pay_[A-Za-z0-9]+")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);

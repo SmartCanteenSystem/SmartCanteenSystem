@@ -594,9 +594,12 @@ class CanteenTest {
             when(gateway.publicKey()).thenReturn("rzp_test_fixture");
             var result=json.createObjectNode().put("payment_id","pay_"+payment).put("amount",5500)
                 .put("currency","INR").put("id","rfnd_Test123").put("receipt",id).put("status","pending");
-            when(gateway.refund("pay_"+payment,id,5500,null)).thenReturn(result);
-            call("POST",url+"/gateway",staff,Map.of(),204);
+            when(gateway.refund("pay_"+payment,id,5500,null)).thenThrow(
+                new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_GATEWAY));
+            call("POST",url+"/gateway",staff,Map.of(),502);
+            call("POST",url+"/gateway",staff,Map.of(),409);
             when(gateway.refund("pay_"+payment,id,5500,"rfnd_Test123")).thenReturn(result);
+            call("POST",url+"/gateway",staff,Map.of("reference","rfnd_Test123"),204);
             result.put("status","processed").put("amount",1);
             call("POST",url+"/gateway",staff,Map.of(),502);
             result.put("amount",5500);
@@ -638,6 +641,41 @@ class CanteenTest {
         assertEquals(0,receipt.get("net").asInt());
         assertEquals("REFUNDED",call("GET","orders?refunds=true",customer,null,200).at("/0/paymentStatus").asText());
         assertEquals(1,db.queryForObject("select count(*) from refunds where order_id=?",Integer.class,order));
+    }
+
+    @Test void recoverMissedCaptureWithoutCreatingAnotherPayment() throws Exception {
+        String manager=login(admin),staff=login(staffEmail);
+        UUID order=UUID.randomUUID(),payment=UUID.randomUUID();
+        String provider="order_"+order.toString().replace("-","");
+        String external="pay_"+provider.substring(6);
+        String email=UUID.randomUUID()+"@example.test";
+        call("POST","register",null,Map.of("email",email,"password",password,"role","CUSTOMER"),201);
+        db.update("""
+            insert into orders(id,user_id,request_id,review_id,total,payment_method)
+            select ?,id,?,?,55,'RAZORPAY' from users where email=?
+            """,order,UUID.randomUUID(),"a".repeat(64),email);
+        db.update("""
+            insert into payments(id,order_id,method,amount_paise,currency,status,provider_order)
+            values(?,?,'RAZORPAY',5500,'INR','PENDING',?)
+            """,payment,order,provider);
+        String path="admin/payments/"+order+"/reconcile";
+        call("POST",path,staff,null,403);
+        call("POST",path,login(email),null,403);
+        assertEquals("NOT_ELIGIBLE",call("POST",path,manager,null,200).get("result").asText());
+        db.update("update payments set created_at=now()-interval '3 minutes' where id=?",payment);
+        var facts=json.createObjectNode().put("id",external).put("order_id",provider).put("amount",5500)
+            .put("currency","INR").put("captured",true).put("status","captured").put("amount_refunded",0);
+        when(gateway.orderPayments(provider)).thenReturn(json.createArrayNode(),json.createArrayNode().add(facts));
+        when(gateway.fetch(external)).thenThrow(new org.springframework.web.server.ResponseStatusException(
+            org.springframework.http.HttpStatus.BAD_GATEWAY)).thenReturn(facts);
+        assertEquals("PENDING",call("POST",path,manager,null,200).get("result").asText());
+        call("POST",path,manager,null,502);
+        assertEquals("PENDING",db.queryForObject("select status from payments where id=?",String.class,payment));
+        assertEquals("VERIFIED",call("POST",path,manager,null,200).get("result").asText());
+        assertEquals("NOT_ELIGIBLE",call("POST",path,manager,null,200).get("result").asText());
+        verify(gateway,never()).create(anyString(),anyLong());
+        assertEquals(1,db.queryForObject("select count(*) from order_status_history where order_id=? and status='PAID'",Integer.class,order));
+        assertEquals(1,db.queryForObject("select count(*) from audit_logs where target_id=? and action='RECONCILE' and result='VERIFIED'",Integer.class,order.toString()));
     }
 
     @Test void preparationAndCancellationExcludeEachOther() throws Exception {
