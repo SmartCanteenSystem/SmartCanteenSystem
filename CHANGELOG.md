@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · Phase 17 candidate
+
+[Audit history](docs/audit.md) adds admin-only search, login limits, JWT sign-out, configuration checks and 30-day code retention. Existing sessions require a fresh sign-in.
+
 ## Unreleased · v0.0.240 candidate
 
 [Administrator sales reporting](docs/sales.md) adds IST periods, daily and payment breakdowns, historical dish totals, current queues and safe CSV export.

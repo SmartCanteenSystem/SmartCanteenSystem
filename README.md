@@ -48,7 +48,7 @@ Use **Add category** and **Add item** to test creation. Edit a dish to change it
 
 ### Implementation
 
-The React client keeps the 30-minute JWT in memory. Reloading the page or signing out clears local access. The server accepts bearer tokens until expiry. Customer roles are self-declared and have equal permissions. Only administrators can write to the catalog. The demo loads the catalog into memory for filtering and nine-item pages.
+The React client keeps the 30-minute JWT in memory. Reloading the page or signing out clears local access. Successful sign-out also revokes the session on the server. See [audit and security checks](docs/audit.md). Customer roles are self-declared and have equal permissions. Only administrators can write to the catalog. The demo loads the catalog into memory for filtering and nine-item pages.
 
 Spring modules share PostgreSQL. Identity owns `POST /api/register`, `POST /api/login` and `GET /api/me`. Catalog exposes authenticated reads under `/api/categories` and `/api/items`, including `GET /api/items/{id}`. Admins use POST on the corresponding `/api/admin` collections, PUT or DELETE on individual IDs and PATCH on `/api/admin/items/{id}/availability`.
 
