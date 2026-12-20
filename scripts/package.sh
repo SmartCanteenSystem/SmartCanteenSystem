@@ -10,3 +10,4 @@ jar tf "${artifacts[0]}" | grep -Fx 'BOOT-INF/classes/static/index.html'
 mkdir -p backend/target/release
 cp "${artifacts[0]}" backend/target/release/canteen.jar
 (cd backend/target/release && sha256sum canteen.jar > SHA256SUMS && sha256sum -c SHA256SUMS)
+python3 scripts/check-release.py backend/target/release/canteen.jar
