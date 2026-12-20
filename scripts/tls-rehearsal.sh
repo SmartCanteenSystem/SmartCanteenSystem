@@ -6,6 +6,7 @@ unset RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET
 cd "$(dirname "$0")/.."
 dir=$(mktemp -d)
 cleanup(){
+  if [[ -n "${app:-}" ]]; then docker rm -f "$app" >/dev/null || true; fi
   if [[ -n "${pid:-}" ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" || true; fi
   if [[ -n "${cid:-}" ]]; then docker rm -f "$cid" >/dev/null; fi
   rm -rf "$dir"
@@ -30,14 +31,40 @@ export DB_USER=postgres DB_PASSWORD="$POSTGRES_PASSWORD" JWT_SECRET="$(openssl r
 export DB_URL="jdbc:postgresql://127.0.0.1:$port/canteen_test?sslmode=verify-full&sslrootcert=$dir/server.crt"
 export FRONTEND_ORIGIN=https://canteen.example.test SPRING_PROFILES_ACTIVE=production
 unset STAFF_EMAIL STAFF_PASSWORD ADMIN_EMAIL ADMIN_PASSWORD
-SERVER_ADDRESS=127.0.0.1 SERVER_PORT=18080 java -jar backend/target/release/canteen.jar >"$dir/start.log" 2>&1 &
-pid=$!
-for i in {1..75}; do
-  kill -0 "$pid" || { echo 'TLS boot failed'; exit 1; }
-  if curl -fs --max-time 2 http://127.0.0.1:18080/actuator/health >/dev/null; then break; fi
-  sleep 1
-done
-curl -fsS http://127.0.0.1:18080/actuator/health >/dev/null
+ready(){
+  for i in {1..90}; do
+    if [[ -n "${app:-}" ]]; then
+      if [[ "$(docker inspect -f '{{.State.Running}}' "$app")" != true ]]; then
+        docker logs "$app" 2>&1 | grep -E 'Exception|ERROR' | cut -c1-120 | tail -8 || true
+        exit 1
+      fi
+    else
+      kill -0 "$pid" || { echo 'TLS boot failed'; exit 1; }
+    fi
+    if curl -fs --max-time 2 http://127.0.0.1:18080/actuator/health >/dev/null; then return; fi
+    sleep 1
+  done
+  exit 1
+}
+if [[ -n "${PRODUCTION_IMAGE:-}" ]]; then
+  chmod 644 "$dir/server.crt"
+  export STAFF_EMAIL=staff@example.test ADMIN_EMAIL=admin@example.test
+  export STAFF_PASSWORD="$(openssl rand -hex 24)" ADMIN_PASSWORD="$(openssl rand -hex 24)"
+  export CUSTOMER_PASSWORD="$(openssl rand -hex 24)"
+  app=$(docker run -d --network host -e SERVER_ADDRESS=127.0.0.1 -e PORT=18080 \
+    -e DB_USER -e DB_PASSWORD -e JWT_SECRET -e FRONTEND_ORIGIN -e STAFF_EMAIL -e STAFF_PASSWORD \
+    -e ADMIN_EMAIL -e ADMIN_PASSWORD -e DB_URL="${DB_URL%&sslrootcert=*}&sslrootcert=/app/server.crt" \
+    -v "$dir/server.crt:/app/server.crt:ro" "$PRODUCTION_IMAGE")
+  ready
+  python3 scripts/production-check.py place
+  docker restart -t 15 "$app" >/dev/null
+  ready
+  python3 scripts/production-check.py verify
+else
+  SERVER_ADDRESS=127.0.0.1 SERVER_PORT=18080 java -jar backend/target/release/canteen.jar >"$dir/start.log" 2>&1 &
+  pid=$!
+  ready
+fi
 sql(){ docker exec "$cid" psql -U postgres -d canteen_test -XAt -v ON_ERROR_STOP=1 -c "$1"; }
 [[ "$(sql "select count(*)>0 and bool_and(ssl) from pg_stat_ssl join pg_stat_activity using(pid) where datname='canteen_test' and client_addr is not null")" == t ]]
 [[ "$(sql 'select count(*)>0 and bool_and(success) and count(version)=count(distinct version) from flyway_schema_history')" == t ]]

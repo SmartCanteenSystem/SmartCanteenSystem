@@ -91,8 +91,19 @@ jobs:
           SMOKE_TEST_DB: 'yes'
           DB_URL: jdbc:postgresql://localhost:5432/canteen_test
           DB_PASSWORD: ${{ github.run_id }}
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build -t canteen-production:ci .
+      - run: PRODUCTION_IMAGE=canteen-production:ci bash scripts/tls-rehearsal.sh
   tag-release:
-    needs: [backend, frontend, smoke]
+    needs: [backend, frontend, smoke, production]
     if: >-
       github.event_name == 'push' && github.ref == 'refs/heads/main' &&
       github.event.before == '9ba1ff663fdf2438a0c697fa99cf0799ceeea737' &&
