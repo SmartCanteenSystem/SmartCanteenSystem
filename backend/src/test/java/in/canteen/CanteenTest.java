@@ -545,6 +545,23 @@ class CanteenTest {
         }
         assertEquals("PROCESSED",call("GET",path+"/care",customer,null,200).at("/refund/status").asText());
         db.update("insert into order_status_history(order_id,status,actor_id) select id,'PAID',user_id from orders where id=?",order);
+        if (method.equals("CASH")) {
+            String sales="admin/sales?from=2040-01-01&to=";
+            String manager=login(admin);
+            call("GET",sales+"2040-01-02",customer,null,403);
+            call("GET",sales+"2040-01-02",staff,null,403);
+            call("GET",sales+"2040-02-01",manager,null,400);
+            db.update("update payments set verified_at='2040-01-01 00:00:00+05:30' where id=?",payment);
+            db.update("update refunds set updated_at='2040-01-02 00:00:00+05:30' where order_id=?",order);
+            db.update("insert into order_items(order_id,name,unit_price,quantity) values (?,'Historic lunch',55,1)",order);
+            var day=call("GET",sales+"2040-01-01",manager,null,200);
+            assertEquals(5500,day.at("/events/0/gross").asLong());
+            assertEquals(0,day.at("/events/0/returned").asLong(-1));
+            assertEquals(5500,day.at("/dishes/0/value").asLong());
+            var both=call("GET",sales+"2040-01-02",manager,null,200);
+            assertEquals(2,both.get("events").size());
+            assertEquals(5500,both.at("/events/1/returned").asLong());
+        }
         var receipt=call("GET",path+"/receipt",customer,null,200);
         assertEquals(55,receipt.get("refunded").asInt());
         assertEquals(0,receipt.get("net").asInt());

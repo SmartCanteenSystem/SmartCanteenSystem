@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · v0.0.240 candidate
+
+[Administrator sales reporting](docs/sales.md) adds IST periods, daily and payment breakdowns, historical dish totals, current queues and safe CSV export.
+
 ## Unreleased · v0.0.225 candidate
 
 [Campus rewards and updates](docs/campus.md) include student coupons, private dish ratings, personalised picks and the order inbox. See [issue #37](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/37).
@@ -69,4 +73,3 @@ Published the 300-version development backlog with a goal and acceptance check f
 ## v0.0.1
 
 Documented the project's scope, roles, payment rules, and release workflow in `AGENTS.md`. Added a GitHub Actions check for required documentation on pull requests. [PR #2](https://github.com/SmartCanteenSystem/SmartCanteenSystem/pull/2)
-
