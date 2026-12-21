@@ -107,9 +107,33 @@ INSERT INTO starter_menu VALUES
     ('Desserts', 'Malai Kulfi', 35),
     ('Desserts', 'Fruit Custard', 45);
 
+-- Use reserves only when a starter dish already exists.
+ALTER TABLE starter_menu ADD COLUMN reserve boolean NOT NULL DEFAULT false;
+INSERT INTO starter_menu VALUES
+    ('Breakfast', 'Vegetable Dalia', 35, true),
+    ('Breakfast', 'Matar Poha', 30, true),
+    ('South Indian', 'Lemon Rice', 50, true),
+    ('South Indian', 'Curd Vada', 45, true),
+    ('Snacks', 'Kothimbir Vadi', 40, true),
+    ('Snacks', 'Palak Pakora', 35, true),
+    ('Chaat', 'Chana Chaat', 40, true),
+    ('Sandwiches and Wraps', 'Corn Spinach Toast', 65, true),
+    ('Fast Food', 'Potato Wedges', 55, true),
+    ('Indo Chinese', 'Veg Clear Soup', 45, true),
+    ('Lunch', 'Jeera Rice', 55, true),
+    ('Lunch', 'Chole Bhature', 80, true),
+    ('Beverages', 'Kokum Sharbat', 25, true),
+    ('Beverages', 'Rose Milk', 40, true),
+    ('Desserts', 'Basundi', 55, true),
+    ('Desserts', 'Puran Poli', 45, true);
+
 -- Preserve existing dishes even if the operator used a different category.
 DELETE FROM starter_menu s WHERE EXISTS (
     SELECT 1 FROM menu_items m WHERE lower(trim(m.name)) = lower(trim(s.dish))
+);
+
+DELETE FROM starter_menu WHERE dish IN (
+    SELECT dish FROM starter_menu ORDER BY reserve, dish OFFSET 100
 );
 
 INSERT INTO categories(name)
