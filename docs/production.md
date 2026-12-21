@@ -1,6 +1,6 @@
 # Smart Canteen production deployment
 
-Deploy the repository root as a single web service. The Docker image serves React and Spring Boot on the same HTTPS origin and uses an independent persistent PostgreSQL database. It starts the production profile and reads PORT. The UI opens at sign-in. Demo role switching and simulated payments are absent. A new database starts with an empty catalog. Existing browser demo accounts, orders and payments are never imported.
+Deploy the repository root as a single web service. The Docker image serves React and Spring Boot on the same HTTPS origin and uses an independent persistent PostgreSQL database. It starts the production profile and reads PORT. The UI opens at sign-in. Demo role switching and simulated payments are absent. Production migration V19 imports 100 vegetarian starter dishes with sample prices and availability off. Existing names are skipped across categories, ignoring case and surrounding spaces. Review each price, recipe, dietary label and description before enabling sales. Restarts preserve edits and deletions. Existing browser demo accounts, orders and payments are never imported.
 
 ## Railway service
 
@@ -37,3 +37,4 @@ This exercise creates and removes its own containers. It does not reuse the host
 Set UPI_ID and UPI_PAYEE together on the application service to the approved public receiving address and name. Authenticated customers see them in checkout. With either absent, use the counter QR. Keep RAZORPAY_MODE off to display Coming soon.
 
 Check the name shown by the receiving bank before taking orders. A QR scan, app return or submitted 12-digit UTR does not settle an order. Staff must match successful credit, amount and reference against the canteen account. If a payment is disputed, check the credit before asking for another payment.
+
