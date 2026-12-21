@@ -1,8 +1,10 @@
-# Sales overview · Phase 16 candidate
+# Sales overview · Phase 16
 
 Sign in as an administrator and open the menu. Sales overview starts with seven IST dates including today. Choose From and To and apply the dates. Refresh fetches a new snapshot. Export CSV uses the visible snapshot and the dates in the filename. In demo mode the report reads only this browser. Open Kitchen first to populate sample orders, then switch to Admin.
 
-## Proposed accounting rules for review
+## Accounting rules
+
+The owner approved the IST verification and refund dates and the treatment of discounts in [#43](https://github.com/SmartCanteenSystem/SmartCanteenSystem/issues/43).
 
 - Both dates are inclusive in Asia/Kolkata. Query from local midnight to the next midnight exclusive, up to 31 calendar days in 2000–2100. Shorten the period if more than 1,000 distinct dish names match.
 - Orders placed counts creation events, including unpaid and cancelled orders. Payments count verified collections by verification timestamp. Pending, failed or rejected attempts add nothing. A later cancellation leaves the original collection visible.
