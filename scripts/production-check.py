@@ -47,7 +47,9 @@ assert "Switch role" not in js and "New here? Create account" in js
 api("items", denied=401)
 if sys.argv[1] == "place":
     admin = login("ADMIN")
-    assert api("items", token=admin) == []
+    items = api("items", token=admin)
+    assert len(items) == len({i["name"].strip().lower() for i in items}) == 100
+    assert all(i["available"] is False and i["price"] > 0 for i in items)
     category = api("admin/categories", {"name":"Meals"}, admin)
     dish = api("admin/items", {"categoryId":category["id"], "name":"Poha", "description":"Fresh poha",
                                "price":25, "available":True}, admin)
@@ -60,13 +62,15 @@ if sys.argv[1] == "place":
     order = api("orders", {"requestId":str(uuid.uuid4()), "reviewId":review["reviewId"]}, customer)
     assert order["summary"]["total"] == 50
     api("payments/"+order["summary"]["id"]+"/counter", {"method":"CASH"}, customer)
-    print("Production image: authentication, empty catalog, admin write, customer restrictions and checkout passed")
+    print("Production image: authentication, 100 unavailable dishes, admin write, customer restrictions and checkout passed")
 elif sys.argv[1] == "verify":
     customer = login("CUSTOMER")
     orders = api("orders", token=customer)
     assert len(orders) == 1 and orders[0]["status"] == "AWAITING_PAYMENT" and orders[0]["total"] == 50
-    assert len(api("items", token=customer)) == 1
+    items = api("items", token=customer)
+    assert len(items) == 101 and sum(not i["available"] for i in items) == 100
     assert api("kitchen", token=login("STAFF")) == []
     print("Production restart: catalog, account and pending order persisted, kitchen gate passed")
 else:
     raise SystemExit("Expected place or verify")
+
