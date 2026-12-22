@@ -1,3 +1,4 @@
+import { orderStore } from "./orderStore.js";
 const fail = (status) => {
   throw Object.assign(Error(), { status });
 };
@@ -11,7 +12,7 @@ export async function demoPickup(path, token, body) {
   const [route, id, action] = path.split("/");
   const staff = route === "kitchen";
   if (staff ? token !== "STAFF" : !token || token === "STAFF") fail(403);
-  const key = "demo-orders-" + (staff ? "STUDENT" : token);
+
   const code = staff
     ? body.code
     : Array.from(
@@ -19,7 +20,8 @@ export async function demoPickup(path, token, body) {
         (x) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x & 31],
       ).join("");
   const hash = await digest(code);
-  const rows = JSON.parse(localStorage.getItem(key) || "[]");
+  const store = orderStore(token);
+  const rows = store.tickets;
   const t = rows.find((t) =>
     staff ? t.pass?.hash === hash : t.summary.id === id,
   );
@@ -50,14 +52,14 @@ export async function demoPickup(path, token, body) {
   if (!staff) {
     const expiresAt = new Date(Date.now() + 300000).toISOString();
     t.pass = { hash, expiresAt };
-    localStorage.setItem(key, JSON.stringify(rows));
+    store.save(t);
     return { code, expiresAt };
   }
   if (action === "collect") {
     s.status = "COLLECTED";
     t.pass.used = true;
     t.history.push({ status: s.status, at: new Date().toISOString() });
-    localStorage.setItem(key, JSON.stringify(rows));
+    store.save(t);
   }
   return { id: s.id, lines: t.lines };
 }

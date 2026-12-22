@@ -52,6 +52,8 @@ export async function authenticate(path,body) {
       throw Error("Check your email and password, or create a demo account in this tab.");
     return session(account);
   }
+  if(path==="register" && !["STUDENT","TEACHER","CUSTOMER"].includes(body.role))
+    throw Error("Choose a customer account type.");
   if(path==="register" && account) throw Error("Already registered in this preview.");
   if(path==="recover" && (!account || await verifier(body.code.trim().toLowerCase(),"reset-"+account.salt)!==account.codeHash))
     throw Error("Check your email and recovery code. Use the same demo tab.");
@@ -59,6 +61,7 @@ export async function authenticate(path,body) {
   const salt=crypto.randomUUID(),code=crypto.randomUUID().slice(0,8);
   const [passwordHash,codeHash]=await Promise.all([verifier(body.password,salt),verifier(code,"reset-"+salt)]);
   const {name,mobile,role}=body;
+  if(accounts.get(email)!==account) throw Error("Account changed. Please try again.");
   const next={...(account || {id:crypto.randomUUID(),name,mobile,role,email}),salt,passwordHash,codeHash};
   if(!write("accounts",[...new Map(accounts).set(email,next)]))
     throw Error("Allow browser storage to create or update your demo account.");

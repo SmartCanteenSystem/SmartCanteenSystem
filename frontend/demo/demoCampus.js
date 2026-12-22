@@ -1,5 +1,5 @@
-import { dailyShares } from "../src/shares";
-import seed from "./seed.json";
+import { dailyShares } from "../src/shares.js";
+import seed from "./seed.json" with { type: "json" };
 const read = (token) =>
   JSON.parse(localStorage.getItem("demo-orders-" + token) || "[]");
 const collected = (t) =>

@@ -1,14 +1,14 @@
-import { demoCart } from "./demoCart";
+import { orderStore } from "./orderStore.js";
+import { demoCart } from "./demoCart.js";
 const fail = (status = 409) => {
   throw Object.assign(Error(), { status });
 };
 export function care(path, token, method, body, menu) {
   const staff = token === "STAFF";
-  const owner = staff ? "STUDENT" : token;
-  const key = "demo-orders-" + owner;
-  const data = JSON.parse(localStorage.getItem(key) || "[]");
-  const save = () => localStorage.setItem(key, JSON.stringify(data));
+  const store = orderStore(token);
+  const data = store.tickets;
   const [route, id, action] = path.split("/");
+  if (route === "kitchen" && !staff) fail(403);
   const payments = JSON.parse(localStorage.getItem("demo-counter") || "[]");
   if (path.startsWith("orders?")) {
     const q = new URLSearchParams(path.split("?")[1]);
@@ -65,14 +65,14 @@ export function care(path, token, method, body, menu) {
       updatedAt: new Date().toISOString(),
     });
     ticket.summary.paymentStatus = "REFUNDED";
-    save();
+    store.save(ticket);
     return;
   }
   const ticket = data.find((t) => t.summary.id === id);
   if (!ticket) fail(404);
   const s = ticket.summary;
   const attempt = payments.find(
-    (p) => p.orderId === id && p.owner === owner && p.status !== "FAILED",
+    (p) => p.orderId === id && p.owner === store.owner(ticket) && p.status !== "FAILED",
   );
   const allowed = s.status === "AWAITING_PAYMENT" && !attempt;
   const paid = ["PAID", "ACCEPTED"].includes(s.status);
@@ -107,7 +107,7 @@ export function care(path, token, method, body, menu) {
       };
     s.status = "CANCELLED";
     ticket.history.push({ status: s.status, at });
-    save();
+    store.save(ticket);
     return;
   }
   if (action === "reorder") {

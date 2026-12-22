@@ -1,13 +1,13 @@
 import {demoReport} from "./sales.js";
-import { campus, rate } from "./demoCampus";
-import { service, validate } from "./demoService";
-import { demoPickup } from "./demoPickup";
-import { care } from "./demoCare";
-import { demoCounter } from "./demoCounter";
-import { kitchen } from "./fixtures";
-import { demoCart } from "./demoCart";
-import seed from "./seed.json";
-import {authenticate,isStudent} from "./previewSession";
+import { campus, rate } from "./demoCampus.js";
+import { service, validate } from "./demoService.js";
+import { demoPickup } from "./demoPickup.js";
+import { care } from "./demoCare.js";
+import { demoCounter } from "./demoCounter.js";
+import { kitchen } from "./fixtures.js";
+import { demoCart } from "./demoCart.js";
+import seed from "./seed.json" with { type: "json" };
+import {authenticate,isStudent} from "./previewSession.js";
 const key = "canteen-preview-v1";
 export async function request(path, token, method = "GET", body, version) {
   if(path.startsWith("admin/sales?")) return demoReport(token,new URLSearchParams(path.split("?")[1]));
@@ -25,6 +25,7 @@ export async function request(path, token, method = "GET", body, version) {
   if (path.startsWith("payments/") || path.startsWith("counter"))
     return demoCounter(path, token, method, body);
   if (["register","login","recover"].includes(path)) return authenticate(path,body);
+  if (path.startsWith("kitchen") && token !== "STAFF") throw Object.assign(Error("Staff only"),{ status:403 });
   const data =
     JSON.parse(localStorage.getItem(key) || "null") || structuredClone(seed);
   if (!data.expanded) {
@@ -116,6 +117,15 @@ function orders(menu, token, path, method, body) {
   const saved = JSON.parse(localStorage.getItem(key) || "[]");
   if (path === "orders" && method === "GET")
     return saved.slice(0, 10).map((order) => order.summary);
+  if (method === "GET" && path !== "orders/review") {
+    const ticket = saved.find(order => order.summary.id === path.split("/")[1]);
+    if (!ticket) throw Object.assign(Error(), {status:404});
+    return {
+      ...ticket,
+      summary: {...ticket.summary, refundStatus:ticket.refund?.status},
+      lines:ticket.lines.map((line,i)=>({...line,lineId:i+1})),
+    };
+  }
   const cart = demoCart(menu, token, "cart", "GET");
   const reviewId = JSON.stringify(cart);
   const { wallet } = campus(token, isStudent(token));
@@ -167,11 +177,5 @@ function orders(menu, token, path, method, body) {
     );
     return order;
   }
-  const t = saved.find((order) => order.summary.id === path.split("/")[1]);
-  if (!t) throw Object.assign(Error(), { status: 404 });
-  return {
-    ...t,
-    summary: { ...t.summary, refundStatus: t.refund?.status },
-    lines: t.lines.map((l, i) => ({ ...l, lineId: i + 1 })),
-  };
+  throw Object.assign(Error("Unknown order action"), {status:400});
 }

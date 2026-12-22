@@ -68,8 +68,13 @@ dialog>.close-x{float:right}
 .pure i{width:13px;height:13px;display:grid;place-items:center;border:1.3px solid currentColor;border-radius:3px}
 .pure i:before{content:"";background:currentColor;width:7px;height:7px;border-radius:50%}
 .card-slides,.card-frame{position:absolute;inset:0;overflow:hidden;touch-action:pan-y pinch-zoom}
-.card-frame{animation:photo-slide .48s cubic-bezier(.2,.75,.25,1)}
-@keyframes photo-slide{from{translate:12% 0;opacity:.32}}
+@media(prefers-reduced-motion:no-preference){
+  .card-frame{animation:photo-slide .32s cubic-bezier(.22,.7,.28,1)}
+  .photo-dots i{transition:background-color .2s ease}
+  .dish-bottom .stepper{animation:stepper-in .18s ease-out}
+}
+@keyframes photo-slide{from{transform:translate3d(4%,0,0);opacity:0}}
+@keyframes stepper-in{from{transform:translateY(3px);opacity:.5}}
 .photo-dots{position:absolute;left:50%;bottom:7px;transform:translateX(-50%);display:flex;gap:3px;background:#13110f73;padding:4px 6px;border-radius:15px}
 .photo-dots i{width:4px;height:4px;border-radius:5px;background:#fff8}
 .photo-dots .lit{background:white;width:10px}
@@ -125,4 +130,16 @@ dialog>.close-x{float:right}
     -webkit-backdrop-filter:none;
     backdrop-filter:none;
   }
+}
+
+/* Keep names and active actions readable in both dense and roomy layouts. */
+.pins .dish h3,.person h3,.person p,.counter-ticket strong{overflow-wrap:anywhere}
+.pins .dish:focus-within{outline:2px solid var(--orange);outline-offset:3px}
+.pins .dish .stepper span{font-variant-numeric:tabular-nums;min-width:2ch;text-align:center}
+.menu-page .empty{background:var(--paper);border:1px dashed var(--line);border-radius:22px;padding:clamp(24px,5vw,54px) 16px}
+.menu-page .empty p{max-width:38ch;margin:8px auto 18px}
+:root .entry form input:focus-visible{outline-offset:2px}
+@media(pointer:coarse){
+  .auth.entry form .link{min-height:40px}
+  .dish-gallery button{min-width:40px;min-height:40px}
 }
