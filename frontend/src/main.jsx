@@ -9,6 +9,7 @@ import Kitchen from "./Kitchen";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import Auth from "./Auth";
+import {restoreSession,rememberSession} from "./session";
 import Admin from "./Admin";
 import { request } from "./api";
 import { useCart } from "./Cart";
@@ -439,10 +440,9 @@ function Menu({ session, logout }) {
 const demo = import.meta.env.MODE === "demo";
 const Controls = demo ? React.lazy(() => import("../demo/Controls")) : null;
 function App() {
-  const [session, setSession] = useState(
-      demo ? { token: "STUDENT", user: { role: "STUDENT" } } : null,
-    ),
+  const [session, updateSession] = useState(restoreSession),
     [notice, setNotice] = useState("");
+  function setSession(next){rememberSession(next);updateSession(next)}
   async function logout(message = "") {
     if (!message) rememberScreen(null);
     if (!demo && session && !message) {

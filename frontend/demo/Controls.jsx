@@ -1,3 +1,4 @@
+import {resetPreview} from "./previewSession";
 import React from "react";
 import { sampleRewards } from "./demoCampus";
 import "./controls.css";
@@ -39,13 +40,14 @@ export default function Controls({ session, setSession, logout }) {
         ))}
         <button
           onClick={() =>
-            logout("Use dummy details only. Accounts last until reload.")
+            logout()
           }
         >
           Login screen
         </button>
         <button
           onClick={() => {
+            resetPreview();
             localStorage.removeItem("canteen-preview-v1");
             localStorage.removeItem("demo-counter");
             localStorage.removeItem("demo-service");

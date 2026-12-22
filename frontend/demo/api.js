@@ -7,8 +7,7 @@ import { demoCounter } from "./demoCounter";
 import { kitchen } from "./fixtures";
 import { demoCart } from "./demoCart";
 import seed from "./seed.json";
-const accounts = new Map();
-const ids = new Map();
+import {authenticate,isStudent} from "./previewSession";
 const key = "canteen-preview-v1";
 export async function request(path, token, method = "GET", body, version) {
   if(path.startsWith("admin/sales?")) return demoReport(token,new URLSearchParams(path.split("?")[1]));
@@ -25,19 +24,7 @@ export async function request(path, token, method = "GET", body, version) {
     return demoPickup(path, token, body);
   if (path.startsWith("payments/") || path.startsWith("counter"))
     return demoCounter(path, token, method, body);
-  if (path === "register" || path === "login") {
-    const email = body.email.toLowerCase();
-    const existing = accounts.get(email);
-    if (path === "register") {
-      if (existing) throw Error("Already registered in this preview.");
-      accounts.set(email, body);
-      ids.set(email, crypto.randomUUID());
-      return;
-    }
-    if (!existing || existing.password !== body.password)
-      throw Error("Create a demo account first or use the preview controls.");
-    return { token: ids.get(email), user: { email, role: existing.role } };
-  }
+  if (["register","login","recover"].includes(path)) return authenticate(path,body);
   const data =
     JSON.parse(localStorage.getItem(key) || "null") || structuredClone(seed);
   if (!data.expanded) {
@@ -123,14 +110,7 @@ export async function request(path, token, method = "GET", body, version) {
   localStorage.setItem(key, JSON.stringify(data));
 }
 
-function isStudent(token) {
-  return (
-    token === "STUDENT" ||
-    [...ids].some(
-      ([email, id]) => id === token && accounts.get(email)?.role === "STUDENT",
-    )
-  );
-}
+
 function orders(menu, token, path, method, body) {
   const key = "demo-orders-" + token;
   const saved = JSON.parse(localStorage.getItem(key) || "[]");

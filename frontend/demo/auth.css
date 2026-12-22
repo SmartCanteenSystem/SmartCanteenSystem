@@ -1,0 +1,59 @@
+:root .auth.entry{width:min(94%,960px);margin:clamp(16px,4vh,48px) auto;border-radius:30px;background:var(--paper);box-shadow:0 20px 60px #47260e10;border:1px solid var(--line)}
+.entry .poster{background:linear-gradient(145deg,#fff3dc,#ffd4a5);isolation:isolate}
+.entry .poster small{font-size:11px;font-weight:800;letter-spacing:.14em}
+.entry .poster .photo{z-index:-1}
+.entry .poster .taste{display:flex;align-items:center;gap:8px;position:absolute;bottom:22px;left:24px;border-radius:32px;color:#fff;background:#20160fd9;border:1px solid #ffffff40;backdrop-filter:blur(16px);font-size:13px}
+.entry .taste:hover{transform:translateX(4px)}
+.entry form{padding:34px 0;width:min(85%,384px)}
+.entry form h2{font-size:clamp(28px,3vw,36px);line-height:1.2;letter-spacing:-.045em;margin:6px 0}
+.entry form p{font-size:14px}
+.entry form button{margin:0}
+.entry form .link{font-size:13px;padding:4px 0}
+.entry form .link:hover{text-decoration:underline}
+.entry .back,.entry .primary,.entry .password-row{display:flex;align-items:center;gap:7px}
+.entry form .back{margin-bottom:12px}
+.entry form .primary{justify-content:center;margin-top:20px;gap:10px;background:#ce400d;color:white;min-height:48px}
+.entry form .primary:hover{background:#ab340b}
+.entry form label,.entry legend{margin:13px 0 0;font-size:14px;font-weight:650}
+.entry fieldset{margin-top:16px;min-width:0}
+.entry .portraits{display:grid;grid-template-columns:repeat(9,1fr);gap:7px;margin:10px 0 3px}
+:root .entry .portraits button{border:0;border-radius:50%;aspect-ratio:1;padding:0;min-width:0}
+.entry .portraits button[aria-pressed=true]{outline:2px solid #ed5517;outline-offset:2px}
+.entry .portraits button:hover{transform:translateY(-3px)}
+.entry .password-row{justify-content:space-between;margin-top:13px}
+.entry .password-row label{margin:0}
+.entry .entry-field{display:flex;align-items:center;position:relative;margin-top:6px}
+.entry .entry-field>:first-child{position:absolute;left:14px;color:var(--muted);pointer-events:none}
+.entry .entry-field input:not([type=checkbox]){padding-left:46px;margin:0}
+.entry #entry-password{padding-right:48px}
+:root .entry .entry-field button{position:absolute;right:3px;border:0;background:transparent;color:var(--ink);padding:12px}
+.entry form input:focus,.entry form select:focus{outline:2px solid #f57734;outline-offset:1px}
+.entry .join{text-align:center;margin-top:16px;font-size:14px}
+.entry .demo-hint{display:block;border-top:1px solid var(--line);margin-top:18px;padding-top:14px;font-size:12px;color:var(--muted);text-align:center}
+.entry form [role=alert]{margin-top:12px;color:#c63710}
+[data-theme=dark] .entry form [role=alert]{color:#ffac87}
+.entry output{display:block;text-align:center;background:var(--canvas);font:700 24px monospace;letter-spacing:.12em;border-radius:12px;padding:16px;margin-top:18px;user-select:all}
+:root .preview-tools summary{padding:7px 12px}
+:root .preview-tools nav{width:245px;box-shadow:0 10px 36px #0002;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+@media(max-width:800px){
+ :root .auth.entry{grid-template-columns:1fr;max-width:500px;border-radius:22px}
+ .entry .poster{min-height:148px;padding:20px}
+ .entry .poster h1{font-size:36px;margin:10px 0}
+ .entry .poster small{font-size:9px}
+ .entry .poster p{display:none}
+ .entry .poster .photo{width:55%;height:100%;left:auto;right:0;top:0;background-size:auto 303%;mask-image:linear-gradient(to right,transparent,black 32%)}
+ .entry .poster .taste{left:auto;right:10px;bottom:10px;font-size:11px;padding:7px 9px}
+ .entry form{padding:22px 0}
+ .entry .portraits{grid-template-columns:repeat(5,1fr);gap:10px;max-width:265px}
+}
+@media(prefers-reduced-motion:no-preference){.entry form,.entry .poster .photo{animation:appear .25s ease-out}}
+@media(min-width:801px){
+ .entry .poster .photo{mask-image:linear-gradient(transparent 15%,black 51%)}
+ .entry .poster h1{margin:14px 0}
+ .entry .poster p{font-weight:550}
+ body:has(.entry) > aside[popover]{left:14px!important;right:auto!important;bottom:14px!important}
+}
+@media(max-width:800px){
+ body:has(.entry) > aside[popover]{bottom:max(8px,env(safe-area-inset-bottom))!important}
+ :root .auth.entry{margin-bottom:90px}
+}
