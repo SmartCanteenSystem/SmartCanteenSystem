@@ -34,7 +34,7 @@ This exercise creates and removes its own containers. It does not reuse the host
 
 ## UPI checkout
 
-Set UPI_ID and UPI_PAYEE together on the application service to the approved public receiving address and name. Authenticated customers see them in checkout. With either absent, use the counter QR. Keep RAZORPAY_MODE off to display Coming soon.
+Set UPI_ID and UPI_PAYEE together on the application service to the approved public receiving address and name. Authenticated customers see them in checkout. With either absent, use the counter QR. When RAZORPAY_MODE is off, the Razorpay button is disabled. With live credentials configured as described in [payment readiness](payment-readiness.md), customers can choose Place & pay with Razorpay during review. The order is saved before the real payment prompt. Declining leaves it pending. After checkout the tracker reads the server status and attempts a single recovery lookup after about two minutes if still open and visible.
 
 Check the name shown by the receiving bank before taking orders. A QR scan, app return or submitted 12-digit UTR does not settle an order. Staff must match successful credit, amount and reference against the canteen account. If a payment is disputed, check the credit before asking for another payment.
 
