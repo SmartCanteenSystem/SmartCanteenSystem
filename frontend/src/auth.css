@@ -57,3 +57,4 @@
  body:has(.entry) > aside[popover]{bottom:max(8px,env(safe-area-inset-bottom))!important}
  :root .auth.entry{margin-bottom:90px}
 }
+.entry .recovery output{display:block;margin:16px 0;padding:12px;background:var(--paper);border:1px solid var(--line);border-radius:12px;font:600 15px monospace;overflow-wrap:anywhere;user-select:all}

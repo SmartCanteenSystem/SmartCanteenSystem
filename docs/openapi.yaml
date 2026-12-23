@@ -590,7 +590,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Profile'
+                $ref: '#/components/schemas/Registration'
         '400':
           description: Invalid JSON, parameter or field value.
         '409':
@@ -602,6 +602,79 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Signup'
+  /api/recovery-code:
+    post:
+      summary: Replace the signed-in customer's recovery code after password confirmation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: {type: string, format: password, maxLength: 72}
+      responses:
+        '200':
+          description: New one-time recovery code
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: {type: string, format: uuid}
+        '400': {description: Incorrect password}
+        '403': {description: Customer access required}
+        '429': {description: Too many attempts}
+  /api/recovery:
+    post:
+      summary: Consume a customer recovery code and invalidate existing sessions
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code, password]
+              properties:
+                email: {type: string, format: email}
+                code: {type: string, maxLength: 64}
+                password: {type: string, minLength: 10, maxLength: 72}
+      responses:
+        '200':
+          description: Replacement recovery code shown once
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: {type: string, format: uuid}
+        '400': {description: Invalid recovery request}
+        '429': {description: Too many attempts}
+  /api/session:
+    post:
+      summary: Resume an unexpired session using the scoped HttpOnly cookie and matching tab ID
+      security: []
+      parameters:
+      - {in: cookie, name: canteen_session, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sessionId]
+              properties:
+                sessionId: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Existing session, with unchanged expiry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401': {description: Invalid or expired session}
   /api/login:
     post:
       summary: Issue a 30-minute access token
@@ -1324,7 +1397,15 @@ components:
         reason: {type: string, nullable: true}
         expiresAt: {type: string, format: date-time, nullable: true}
         attempts: {type: integer}
+    Registration:
+      type: object
+      required: [email, role]
+      properties:
+        email: {type: string, format: email}
+        role: {type: string}
+        code: {type: string, format: uuid, description: Issued once for full profile registrations}
     Signup:
+      description: Supply name, mobile and avatar together for profile registration.
       type: object
       additionalProperties: false
       required:
@@ -1332,6 +1413,9 @@ components:
       - password
       - role
       properties:
+        name: {type: string, minLength: 1, maxLength: 60}
+        mobile: {type: string, pattern: '^[6-9][0-9]{9}$'}
+        avatar: {type: integer, minimum: 0, maximum: 8}
         email:
           type: string
           minLength: 1
@@ -1376,6 +1460,9 @@ components:
       - email
       - role
       properties:
+        name: {type: string, minLength: 1, maxLength: 60}
+        mobile: {type: string, pattern: '^[6-9][0-9]{9}$'}
+        avatar: {type: integer, minimum: 0, maximum: 8}
         email:
           type: string
           minLength: 1
@@ -1395,7 +1482,9 @@ components:
       required:
       - token
       - user
+      - sessionId
       properties:
+        sessionId: {type: string, format: uuid}
         token:
           type: string
           minLength: 1

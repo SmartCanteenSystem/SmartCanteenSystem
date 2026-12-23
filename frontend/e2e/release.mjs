@@ -27,9 +27,18 @@ async function fit(locator) {
 }
 async function login(page,email,password,register=false) {
   if(register) await activate(page,"New here? Create account");
+  if(register){
+    await page.getByLabel("Full name").fill("Release Customer");
+    await page.locator('input[name="mobile"]').fill("9000000000");
+  }
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByLabel("Password").press("Enter");
+  await page.getByLabel("Password",{exact:true}).fill(password);
+  await page.getByLabel("Password",{exact:true}).press("Enter");
+  if(register){
+    await page.getByRole("heading",{name:"Account created"}).waitFor();
+    await activate(page,"Back to sign in");
+    await login(page,email,password);
+  }
 }
 for(const engine of [chromium,firefox]){
   const browser=await engine.launch();
@@ -48,7 +57,7 @@ for(const engine of [chromium,firefox]){
     const cart=p.locator(".cart-panel[open]");
     const reload=async()=>{
       await p.reload();
-      await login(p,email,pass);
+
       await item.waitFor();
     };
     await login(p,email,pass,true);

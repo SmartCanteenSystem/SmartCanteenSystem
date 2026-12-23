@@ -24,7 +24,7 @@ async function page(mobile = false) {
 }
 async function signIn(p, user, secret, action = "Sign in") {
   await p.getByLabel("Email").fill(user);
-  await p.getByLabel("Password").fill(secret);
+  await p.getByLabel("Password",{exact:true}).fill(secret);
   await click(p, action);
   await card(p, "Nashik Misal Pav").waitFor();
 }
@@ -41,7 +41,19 @@ try {
   await student.reload();
   await click(student, "Use light mode");
   await click(student, "New here? Create account");
-  await signIn(student, email, password, "Register");
+  await student.getByLabel("Full name").fill("Test Customer");
+  await student.locator('input[name="mobile"]').fill("9000000000");
+  await click(student,"Momo");
+  await student.reload();
+  assert.equal(await student.getByLabel("Full name").inputValue(),"Test Customer");
+  await student.getByLabel("Email").fill(email);
+  await student.getByLabel("Password",{exact:true}).fill(password);
+  await click(student,"Show password");
+  await click(student,"Hide password");
+  await click(student,"Create account");
+  await student.locator("output").waitFor();
+  await click(student,"Back to sign in");
+  await signIn(student,email,password);
   assert.equal(await student.locator("article").count(), 40);
   await click(student, "How to use Smart Canteen");
   await student.getByRole("dialog", { name: "Customer guide" }).waitFor();
@@ -233,7 +245,7 @@ try {
     .innerText();
   assert.match(reference, /^[0-9a-f-]{36}$/);
   await student.reload();
-  await signIn(student, email, password);
+  await card(student, "Nashik Misal Pav").waitFor();
   // Only this browser sees the stand-in SDK. The real server still requires proof.
   const sdk="https://checkout.razorpay.com/v1/checkout.js";
   const start="**/api/payments/"+reference+"/checkout";
@@ -267,7 +279,7 @@ try {
   await student.getByRole("button", { name: "Sign in", exact: true }).waitFor();
   const staff = await page(true);
   await staff.getByLabel("Email").fill(process.env.STAFF_EMAIL);
-  await staff.getByLabel("Password").fill(process.env.STAFF_PASSWORD);
+  await staff.getByLabel("Password",{exact:true}).fill(process.env.STAFF_PASSWORD);
   await click(staff, "Sign in");
   await click(staff, "Pause orders");
   await staff.getByText("New orders paused").waitFor();

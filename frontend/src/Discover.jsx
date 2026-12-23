@@ -1,8 +1,10 @@
+import {request} from "./api";
 import {useAvatar} from "./Mobile";
 import { useSlide } from "./Interactions";
 import { PointerSetting } from "./Experience";
 import React, { useRef, useState, useEffect } from "react";
 import {
+  LockKeyhole,
   Heart,
   House,
   ShoppingBag,
@@ -58,9 +60,44 @@ export function Shortcuts({ price, setPrice, veg, setVeg, sort, setSort }) {
   );
 }
 
-export function Account({ user, profile, logout, orders, saved, showSaved }) {
+function RecoveryCode({token,profile}){
+  const [code,setCode]=useState(""),[busy,wait]=useState(false),[error,report]=useState("");
+  const field=useRef(null);
+  useEffect(()=>{
+    const dialog=profile.current;
+    function clear(){
+      if(field.current) field.current.value="";
+      setCode(""); report("");
+    }
+    dialog.addEventListener("close",clear);
+    return ()=>dialog.removeEventListener("close",clear);
+  },[profile]);
+  async function issue(event){
+    event.preventDefault();
+    if(busy) return;
+    wait(true);report("");
+    try{
+      const result=await request("recovery-code",token,"POST",{password:field.current.value});
+      if(profile.current?.open) setCode(result.code);
+    }catch(e){report(e.status===400?"Check your current password.":e.message)}
+    finally{if(field.current)field.current.value="";wait(false)}
+  }
+  return <details>
+    <summary><LockKeyhole size={18}/>Password recovery</summary>
+    {code?<div role="status" className="p-3">Save this new code privately. Your previous code has expired.
+      <output className="block break-all select-all mt-2">{code}</output></div>:
+      <form onSubmit={issue} className="p-3">
+        <p>Generate a new code to reset your password later. This replaces any earlier code.</p>
+        <label>Current password<input type="password" ref={field} required maxLength={72} autoComplete="current-password"/></label>
+        {error&&<p role="alert">{error}</p>}
+        <button disabled={busy}>Generate recovery code</button>
+      </form>}
+  </details>
+}
+
+export function Account({ token, user, profile, logout, orders, saved, showSaved }) {
   const key = "canteen-name-" + (user.email || user.role);
-  const [avatar,picker]=useAvatar(key);
+  const [avatar,picker]=useAvatar(key,user.avatar ?? 3);
   const [name, rename] = useState(() => {
     try {
       return localStorage.getItem(key) || "";
@@ -145,6 +182,8 @@ export function Account({ user, profile, logout, orders, saved, showSaved }) {
         )}
         <div className="account-links">
           <PointerSetting />
+          {import.meta.env.MODE!=="demo" && ["STUDENT","TEACHER","CUSTOMER"].includes(user.role) &&
+            <RecoveryCode token={token} profile={profile}/>}
           {links.map(([Icon, title, action]) => (
             <button
               key={title}

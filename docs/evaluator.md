@@ -38,7 +38,7 @@ After startup check [health](http://127.0.0.1:8080/actuator/health) for UP. Open
 
 ### Additional checks
 
-- Reload during checkout, sign in again and use Resume checkout. After placing an order, resume it without creating another. Reload during pickup and request a replacement pass.
+- Reload during checkout and use Resume checkout. Sign in again only after expiry. After placing an order, resume it without creating another. Reload during pickup and request a replacement pass.
 - For a refund, place a second identical order and verify simulated cash. Staff cancel before preparation. Simulate returning the money, enter a unique fictional receipt number, and confirm the full return. Check My refunds and refresh sales. Gross ₹110 less ₹55 returned leaves ₹55 net.
 - Register Teacher and General Customer accounts separately. Neither should see the student's orders. For catalog editing use the [original walkthrough](demo.md) after the financial demo so the test price stays fixed.
 
