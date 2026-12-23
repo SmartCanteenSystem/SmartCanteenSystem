@@ -46,7 +46,7 @@ export function Pointer() {
       last = null;
     }
     function prefs() {
-      active = mouse.matches && read("canteen-pointer", "on") === "on";
+      active = mouse.matches && !reduce.matches && read("canteen-pointer", "on") === "on";
       root.toggleAttribute("data-custom-pointer", active);
       hide();
     }

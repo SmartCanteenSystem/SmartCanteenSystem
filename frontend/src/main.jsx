@@ -1,3 +1,4 @@
+import {visiblePoll} from "./visiblePoll.js";
 import Audit from "./Audit.jsx";
 import Sales from "./Sales.jsx";
 import { CampusHub, useCampus } from "./Campus";
@@ -9,6 +10,7 @@ import Kitchen from "./Kitchen";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import Auth from "./Auth";
+import {restoreSession,rememberSession} from "./session";
 import Admin from "./Admin";
 import { request } from "./api";
 import { useCart } from "./Cart";
@@ -97,11 +99,10 @@ function Menu({ session, logout }) {
     }
   }
   useEffect(() => {
-    load();
-    const timer = setInterval(load, 15000);
+    const stop = visiblePoll(load, 15000);
     return () => {
       sequence.current++;
-      clearInterval(timer);
+      stop();
     };
   }, []);
   async function mutate(path, method, data, version) {
@@ -151,20 +152,30 @@ function Menu({ session, logout }) {
     [sort, setSort] = useState("");
   const orders = useRef(null),
     profile = useRef(null);
-  const results = filterMenu(items, q, category, status).filter(
-    (item) =>
-      (!onlySaved || saved.includes(item.id)) &&
-      (!price || item.price <= price) &&
-      (!veg || item.vegetarian),
-  );
-  if (sort)
-    results.sort((a, b) =>
-      sort === "az"
-        ? a.name.localeCompare(b.name)
-        : sort === "asc"
-          ? a.price - b.price
-          : b.price - a.price,
+  const favourites = React.useMemo(() => new Set(saved), [saved]);
+  const lineByItem = React.useMemo(() => new Map(
+    (basket.cart?.lines || []).map(line => [line.itemId, line])
+  ), [basket.cart]);
+  const categoryNames = React.useMemo(() => new Map(
+    categories.map(c => [c.id, c.name])
+  ), [categories]);
+  const results = React.useMemo(() => {
+    const results = filterMenu(items, q, category, status).filter(
+      (item) =>
+        (!onlySaved || favourites.has(item.id)) &&
+        (!price || item.price <= price) &&
+        (!veg || item.vegetarian),
     );
+    if (sort)
+      results.sort((a, b) =>
+        sort === "az"
+          ? a.name.localeCompare(b.name)
+          : sort === "asc"
+            ? a.price - b.price
+            : b.price - a.price,
+      );
+    return results;
+  }, [items, q, category, status, onlySaved, favourites, price, veg, sort]);
   const active = !!(
     q ||
     category ||
@@ -359,16 +370,14 @@ function Menu({ session, logout }) {
                 <FoodCard
                   key={row.id}
                   row={row}
-                  category={
-                    categories.find((c) => c.id === row.categoryId)?.name
-                  }
+                  category={categoryNames.get(row.categoryId)}
                   basket={cardActions}
-                  line={basket.cart?.lines.find(l=>l.itemId===row.id)}
+                  line={lineByItem.get(row.id)}
                   onInfo={showIngredients}
                   unit={trends.unit}
                   rule={trends.rules[row.id]}
                   share={trends.shares[row.id]||0}
-                  liked={saved.includes(row.id)}
+                  liked={favourites.has(row.id)}
                   onLike={toggle}
                 >
                   {admin && (
@@ -439,10 +448,9 @@ function Menu({ session, logout }) {
 const demo = import.meta.env.MODE === "demo";
 const Controls = demo ? React.lazy(() => import("../demo/Controls")) : null;
 function App() {
-  const [session, setSession] = useState(
-      demo ? { token: "STUDENT", user: { role: "STUDENT" } } : null,
-    ),
+  const [session, updateSession] = useState(restoreSession),
     [notice, setNotice] = useState("");
+  function setSession(next){rememberSession(next);updateSession(next)}
   async function logout(message = "") {
     if (!message) rememberScreen(null);
     if (!demo && session && !message) {

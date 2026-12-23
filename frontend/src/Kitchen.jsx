@@ -1,3 +1,4 @@
+import {visiblePoll} from "./visiblePoll.js";
 import {TrendSettings} from "./Trends";
 import { Service, PickupTime, waiting } from "./Planner";
 import { Scanner } from "./Pickup";
@@ -50,7 +51,7 @@ export default function Kitchen({ session, logout }) {
     try {
       const entries = await request("kitchen", session.token);
       if (id !== seq.current) return;
-      setQueue(entries);
+      setQueue(old => JSON.stringify(old) === JSON.stringify(entries) ? old : entries);
       setError("");
     } catch (e) {
       if (id !== seq.current) return;
@@ -59,10 +60,9 @@ export default function Kitchen({ session, logout }) {
     }
   }
   useEffect(() => {
-    load();
-    const timer = setInterval(load, 8000);
+    const stop = visiblePoll(load, 8000);
     return () => {
-      clearInterval(timer);
+      stop();
       seq.current++;
     };
   }, []);

@@ -1,3 +1,4 @@
+import { orderStore } from "./orderStore.js";
 // Browser-only fixtures. Nothing here changes real payments.
 const key = "demo-orders-STUDENT";
 function samples() {
@@ -52,7 +53,9 @@ function samples() {
 }
 
 export function kitchen(path, method, body) {
-  const saved = samples();
+  samples();
+  const store = orderStore("STAFF");
+  const saved = store.tickets;
   const next = { PAID: "ACCEPTED", ACCEPTED: "PREPARING", PREPARING: "READY" };
   const active = saved.filter(
     (o) =>
@@ -61,7 +64,7 @@ export function kitchen(path, method, body) {
       next[o.summary.status],
   );
   if (method === "GET")
-    return active.map((o) => ({ ...o.summary, lines: o.lines }));
+    return active.sort((a,b) => Date.parse(a.summary.createdAt) - Date.parse(b.summary.createdAt)).map((o) => ({ ...o.summary, lines: o.lines }));
   const ticket = active.find((o) => o.summary.id === path.split("/")[1]);
   if (!ticket || ticket.summary.status !== body.expected)
     throw Object.assign(Error(), { status: 409 });
@@ -75,5 +78,5 @@ export function kitchen(path, method, body) {
     status: ticket.summary.status,
     at: new Date().toISOString(),
   });
-  localStorage.setItem(key, JSON.stringify(saved));
+  store.save(ticket);
 }

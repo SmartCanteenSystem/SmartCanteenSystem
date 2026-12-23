@@ -1,0 +1,102 @@
+import {test,beforeEach} from "node:test";
+import assert from "node:assert/strict";
+import {request as call} from "./api.js";
+import {openCheckout} from "./checkout.js";
+beforeEach(()=>{
+  globalThis.localStorage = Object.create({
+    getItem(k){return this[k]??null},
+    setItem(k,v){this[k]=String(v)},
+    removeItem(k){delete this[k]}
+  });
+});
+const post=(p,t,b)=>call(p,t,"POST",b);
+const add=t=>post("cart/items",t,{itemId:1});
+async function order(t){
+  await add(t);
+  const {reviewId}=await call("orders/review",t);
+  const body={reviewId,requestId:crypto.randomUUID()};
+  const ticket=await post("orders",t,body);
+  assert.equal((await post("orders",t,body)).summary.id,ticket.summary.id);
+  assert.equal((await call("cart",t)).count,0);
+  return ticket.summary.id;
+}
+test("registered customer → cash confirmation → kitchen → single pickup → receipt",async()=>{
+  const t=crypto.randomUUID(),id=await order(t),path="orders/"+id;
+  await assert.rejects(call(path,"STUDENT"),{status:404});
+  await post("payments/"+id+"/counter",t,{method:"CASH"});
+  await assert.rejects(openCheckout(id,t),{status:409});
+  const [payment]=await call("counter","STAFF");
+  const {code}=await post("counter/"+payment.id+"/issue","STAFF",{cashReceived:true});
+  const confirm="payments/"+payment.id+"/confirm-cash";
+  await assert.rejects(post(confirm,t,{code:"bad"}),{status:400});
+  await post(confirm,t,{code});
+  await assert.rejects(post(confirm,t,{code}),{status:409});
+  const queue=await call("kitchen","STAFF");
+  assert.ok(queue.some(x=>x.id===id));
+  for(const expected of ["PAID","ACCEPTED","PREPARING"])
+    await post("kitchen/"+id+"/advance","STAFF",{expected});
+  const pass=await post(path+"/pickup",t);
+  assert.equal((await post("kitchen/pickup/check","STAFF",pass)).id,id);
+  await post("kitchen/pickup/collect","STAFF",pass);
+  await assert.rejects(post("kitchen/pickup/collect","STAFF",pass),{status:409});
+  assert.equal((await call(path,t)).summary.status,"COLLECTED");
+  assert.equal((await call(path+"/receipt",t)).summary.method,"CASH");
+});
+test("UPI approval, staff cancellation, refund proof and account isolation",async()=>{
+  const t=crypto.randomUUID(),id=await order(t),other=await order("STUDENT");
+  await post("payments/"+id+"/counter",t,{method:"UPI",reference:"123456789012"});
+  const [p]=await call("counter","STAFF");
+  const review="counter/"+p.id+"/review";
+  await assert.rejects(post(review,"STAFF",{approved:true}),{status:400});
+  await post(review,"STAFF",{approved:true,creditMatched:true});
+  await assert.rejects(post("orders/"+id+"/cancel",t),{status:409});
+  await post("kitchen/"+id+"/cancel","STAFF");
+  const [refund]=await call("kitchen/refunds","STAFF");
+  assert.equal(refund.method,"UPI");
+  const path="kitchen/refunds/"+refund.id;
+  await assert.rejects(post(path,"STAFF",{returned:true,reference:"123456789012"}),{status:409});
+  await post(path,"STAFF",{returned:true,reference:"123456789013"});
+  assert.equal((await call("orders/"+id,t)).summary.paymentStatus,"REFUNDED");
+  assert.equal((await call("orders/"+other,"STUDENT")).summary.status,"AWAITING_PAYMENT");
+});
+test("admin price updates invalidate stale checkout and cart changes",async()=>{
+  const t="STUDENT",cart=await add(t),item=await call("items/1","ADMIN");
+  const {reviewId}=await call("orders/review",t);
+  const update={name:item.name,categoryId:item.categoryId,price:item.price+1};
+  await call("admin/items/1","ADMIN","PUT",update,item.version);
+  await assert.rejects(call("admin/items/1","ADMIN","PUT",update,item.version),{status:412});
+  await assert.rejects(post("orders",t,{reviewId,requestId:crypto.randomUUID()}),{status:412});
+  const adjust=body=>call("cart/items/1",t,"PUT",body,cart.version);
+  await assert.rejects(adjust({quantity:1,acceptedPrice:item.price}),{status:412});
+  for(const quantity of [0,-1,21,1.5]) await assert.rejects(adjust({quantity}),{status:409});
+  assert.equal((await adjust({quantity:2,acceptedPrice:update.price})).ready,true);
+});
+test("pause blocks checkout without clearing cart",async()=>{
+  await add("STUDENT");
+  const {reviewId}=await call("orders/review","STUDENT");
+  await call("kitchen/service","STAFF","PUT",{revision:0,accepting:false});
+  await assert.rejects(post("orders","STUDENT",{reviewId,requestId:crypto.randomUUID()}),{status:422});
+  assert.equal((await call("cart","STUDENT")).count,1);
+});
+test("expired pickup pass cannot collect a ready order",async t=>{
+ const token=crypto.randomUUID(), id=await order(token);
+ await openCheckout(id,token);
+ for(const expected of ["PAID","ACCEPTED","PREPARING"])
+   await post("kitchen/"+id+"/advance","STAFF",{expected});
+ const pass=await post("orders/"+id+"/pickup",token);
+ t.mock.method(Date,"now",()=>Date.parse(pass.expiresAt));
+ await assert.rejects(post("kitchen/pickup/collect","STAFF",pass),{status:410});
+ assert.equal((await call("orders/"+id,token)).summary.status,"READY");
+});
+test("registration cannot create staff or admin roles",async()=>{
+  for (const role of ["STAFF","ADMIN"])
+    await assert.rejects(post("register",null,{email:"demo@example.invalid",role,password:"test-only-sample"}),/customer account type/);
+});
+test("invalid UPI reference and duplicate payment do not enter the queue",async()=>{
+  const token=crypto.randomUUID(), id=await order(token);
+  const path="payments/"+id+"/counter";
+  await assert.rejects(post(path,token,{method:"UPI",reference:"123"}),{status:400});
+  await post(path,token,{method:"CASH"});
+  await assert.rejects(post(path,token,{method:"CASH"}),{status:409});
+  assert.equal((await call("kitchen","STAFF")).some(t=>t.id===id),false);
+});
