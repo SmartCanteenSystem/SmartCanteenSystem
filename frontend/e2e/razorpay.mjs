@@ -74,9 +74,15 @@ try {
     if(scenario==="dismiss"){
       await page.getByText(/Resume Razorpay/).waitFor();
       assert.equal(await page.getByText("Pay at counter").count(),0);
+      // Finish the lookup before advancing to the next order poll.
+      const lookup = page.waitForResponse("**/payments/ticket/check");
       await page.clock.fastForward(126000);
-
-      await page.clock.fastForward(9000);
+      await (await lookup).finished();
+      for (let i=0; i<2; i++) {
+        const refresh = page.waitForResponse("**/orders/ticket");
+        await page.clock.fastForward(9000);
+        await (await refresh).finished();
+      }
       await page.getByText(/^PAID$/).first().waitFor();
       assert.equal(calls.filter(p=>p.endsWith("/check")).length,1);
     }

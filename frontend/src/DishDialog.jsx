@@ -1,3 +1,4 @@
+import {visiblePoll} from "./visiblePoll.js";
 import { Photo } from "./Storefront";
 import React, { useEffect, useRef, useState } from "react";
 import { request } from "./api";
@@ -35,11 +36,10 @@ export function DishDialog({ id, token, logout, onClose, basket, liked, onLike, 
         running = false;
       }
     }
-    read();
-    const timer = setInterval(read, 15000);
+    const stop = visiblePoll(read, 15000);
     return () => {
       active = false;
-      clearInterval(timer);
+      stop();
     };
   }, [id, token, attempt]);
   const { dish, state } = result;

@@ -1,3 +1,4 @@
+import {visiblePoll} from "./visiblePoll.js";
 import React, { useEffect, useState, useRef } from "react";
 import { Banknote, Smartphone, RefreshCw } from "lucide-react";
 import { Gateway, usePaymentOptions } from "./Gateway";
@@ -24,16 +25,15 @@ function useTickets(path, token, logout) {
     const n = ++seq.current;
     try {
       const latest = await request(path, token);
-      if (n === seq.current) show(latest);
+      if (n === seq.current) show(old => JSON.stringify(old) === JSON.stringify(latest) ? old : latest);
     } catch (e) {
       if (n === seq.current) fail(e);
     }
   }
   useEffect(() => {
-    refresh();
-    const t = setInterval(refresh, 6000);
+    const stop = visiblePoll(refresh, 6000);
     return () => {
-      clearInterval(t);
+      stop();
       seq.current++;
     };
   }, [path, token]);

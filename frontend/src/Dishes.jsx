@@ -33,7 +33,7 @@ export function CardSlides({row,children}){
   const ref=useRef(null),touch=useRef(null),block=useRef(false);
   const [index,set]=useState(0),[manual,hold]=useState(false);
   useEffect(()=>{
-    if(count<2||manual||matchMedia("(prefers-reduced-motion: reduce)").matches||!window.IntersectionObserver)return;
+    if(count<2||manual||!window.IntersectionObserver)return;
     return watchSlide(ref.current,4800+(row.id%5)*670,()=>set(n=>(n+1)%count));
   },[count,manual,row.id]);
   function move(by){hold(true);set(n=>(n+by+count)%count)}
@@ -48,12 +48,13 @@ export function CardSlides({row,children}){
   },[target,url]);
   const current=ready%count;
   return <div ref={ref} className="card-slides" onDragStart={e=>e.preventDefault()}
-    onPointerDown={e=>{block.current=false;touch.current=e.clientX;e.currentTarget.setPointerCapture(e.pointerId)}}
+    onPointerDown={e=>{block.current=false;touch.current=[e.clientX,e.clientY];e.currentTarget.setPointerCapture(e.pointerId)}}
     onPointerCancel={()=>touch.current=null}
     onPointerUp={e=>{
       if(touch.current===null||count<2)return;
-      const dx=touch.current-e.clientX;touch.current=null;
-      if(Math.abs(dx)>26){block.current=true;move(dx>0?1:-1)}
+      const [x,y]=touch.current;touch.current=null;
+      const dx=x-e.clientX;
+      if(Math.abs(dx)>26 && Math.abs(dx)>Math.abs(y-e.clientY)){block.current=true;move(dx>0?1:-1)}
     }}
     onClick={e=>{if(block.current){block.current=false;e.preventDefault();e.stopPropagation()}}}>
     {children}

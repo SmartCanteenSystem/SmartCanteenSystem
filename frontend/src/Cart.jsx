@@ -1,3 +1,4 @@
+import {visiblePoll} from "./visiblePoll.js";
 import { ShoppingBag,X } from "lucide-react";
 import React, { useEffect, useState, useRef } from "react";
 import { Orders } from "./Orders";
@@ -31,10 +32,9 @@ export function useCart(session, logout) {
   }
   useEffect(() => {
     if (!enabled) return;
-    refresh();
-    const timer = setInterval(refresh, 15000);
+    const stop = visiblePoll(refresh, 15000);
     return () => {
-      clearInterval(timer);
+      stop();
       sequence.current++;
     };
   }, [session.token]);

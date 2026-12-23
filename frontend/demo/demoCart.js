@@ -24,6 +24,12 @@ export function demoCart(menu, token, path, method, body, version) {
     if (!row) throw Object.assign(Error(), { status: 404 });
     if (method === "DELETE") list.splice(list.indexOf(row), 1);
     else {
+      const item = menu.find(x => x.id === row.id);
+      if (!Number.isInteger(body.quantity) || body.quantity < 1 || body.quantity > 20 ||
+          (!item?.available && body.quantity > row.quantity))
+        throw Object.assign(Error(), { status: 409 });
+      if (body.acceptedPrice != null && body.acceptedPrice !== item?.price)
+        throw Object.assign(Error(), { status: 412 });
       row.quantity = body.quantity;
       if (body.acceptedPrice != null) row.savedPrice = body.acceptedPrice;
     }

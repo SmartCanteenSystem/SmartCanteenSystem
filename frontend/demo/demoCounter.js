@@ -11,16 +11,23 @@ async function digest(str) {
   ).join("-");
 }
 export async function demoCounter(path, token, method, body) {
-  const rows = JSON.parse(localStorage.getItem(key) || "[]");
+  const snapshot = localStorage.getItem(key);
+  const rows = JSON.parse(snapshot || "[]");
+  function checkFresh() {
+    if (snapshot !== localStorage.getItem(key)) fail();
+  }
   const save = () => localStorage.setItem(key, JSON.stringify(rows));
   const [prefix, id, op] = path.split("/");
   if (prefix === "counter" && token !== "STAFF") fail(403);
+  if (["review", "issue"].includes(op) && prefix !== "counter") fail(403);
   const visible = ({ hash, owner, issued, ...row }) => row;
   if (path === "counter")
     return rows.filter((r) => r.status === "PENDING").map(visible);
   if (op === "counter") {
     const history = rows.filter((r) => r.orderId === id && r.owner === token);
     if (method === "GET") return history.slice(0, 1).map(visible);
+    if (!["CASH", "UPI"].includes(body.method)) fail(400);
+    if (body.method === "UPI" && !/^[0-9]{12}$/.test(body.reference ?? "")) fail(400);
     const order = JSON.parse(
       localStorage.getItem("demo-orders-" + token) || "[]",
     ).find((o) => o.summary.id === id);
@@ -57,6 +64,7 @@ export async function demoCounter(path, token, method, body) {
     row.issued = Date.now();
     row.expiresAt = new Date(row.issued + 300000).toISOString();
     row.hash = await digest(id + code);
+    checkFresh();
     row.attempts = 0;
     save();
     return { code, expiresAt: row.expiresAt };
@@ -68,7 +76,9 @@ export async function demoCounter(path, token, method, body) {
       Date.now() >= Date.parse(row.expiresAt)
     )
       fail(400);
-    if (row.hash !== (await digest(id + body.code))) {
+    const hash = await digest(id + body.code);
+    checkFresh();
+    if (row.hash !== hash) {
       row.attempts++;
       save();
       fail(400);

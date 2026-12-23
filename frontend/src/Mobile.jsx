@@ -92,8 +92,8 @@ export function Greeting(){
   const [line,set]=useState(nextLine);
   return <button className="greeting" title="Next greeting" onClick={()=>set(nextLine())}><span key={line}>{line}</span><Shuffle size={14}/></button>
 }
-const names=["Momo","Kai","Pip","Mochi","Yuki","Ren","Kiwi","Kitsu","Bun"];
-function portrait(i){return {backgroundImage:"url(/friends.webp)",backgroundSize:"305% 305%",backgroundPosition:(i%3)*50+"% "+Math.floor(i/3)*50+"%"}}
+export const names=["Momo","Kai","Pip","Mochi","Yuki","Ren","Kiwi","Kitsu","Bun"];
+export function portrait(i){return {backgroundImage:"url(/friends.webp)",backgroundSize:"305% 305%",backgroundPosition:(i%3)*50+"% "+Math.floor(i/3)*50+"%"}}
 export function useAvatar(key){
   const [id,set]=useState(()=>read("sc-face-"+key,3));
   const picker=<details className="faces"><summary>Choose avatar</summary><div>{names.map((name,i)=><button key={name} title={name} aria-label={name} aria-pressed={id===i} style={portrait(i)} onClick={()=>{set(i);save("sc-face-"+key,i)}}/>)}</div></details>;

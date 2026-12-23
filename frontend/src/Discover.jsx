@@ -70,7 +70,7 @@ export function Account({ user, profile, logout, orders, saved, showSaved }) {
   });
   const [editing, edit] = useState(false),
     [draft, write] = useState("");
-  const display = name || user.email?.split("@")[0] || "Campus guest";
+  const display = name || user.name || user.email?.split("@")[0] || "Campus guest";
   function close() {
     profile.current.close();
     edit(false);
@@ -105,6 +105,7 @@ export function Account({ user, profile, logout, orders, saved, showSaved }) {
           <span style={avatar} aria-hidden="true"/>
           <div>
             <h3>{display}</h3>
+            {user.mobile && <p>+91 {user.mobile}</p>}
             <p>
               {user.email || "MET Nashik"} · {user.role.toLowerCase()}
             </p>
