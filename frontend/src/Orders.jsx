@@ -6,6 +6,7 @@ import { Tracker } from "./Pickup";
 import { Receipt } from "./Receipt";
 import { History, Care } from "./OrderCare";
 import { PaymentChoice } from "./Counter";
+import { useGateway } from "./Gateway";
 import { openCheckout } from "./checkout";
 import { ReceiptText,X } from "lucide-react";
 import React, { useRef, useState, useEffect } from "react";
@@ -84,13 +85,24 @@ export function Orders({ state, review = false, closeCart, openCart }) {
       });
     });
   }
-  async function place() {
+  const gateway = useGateway(token, !!screen?.review);
+  const directCheckout = gateway === "test" || gateway === "live";
+  async function place(direct = false) {
     // A lost POST response may already have created the order.
     rememberScreen("orders");
     const order = await request("orders", token, "POST", screen.payload);
     rememberScreen(order.summary.id);
     setScreen({ order });
     await refresh();
+    if (direct && directCheckout && order.summary.status === "AWAITING_PAYMENT" &&
+        order.summary.paymentStatus === "PENDING" && !order.summary.method) {
+      const reviewed = payable(screen.review.subtotal, screen.payload.coupon);
+      if (Math.round(reviewed * 100) !== Math.round(order.summary.total * 100)) {
+        setError("Total changed. Review the order before paying.");
+        return;
+      }
+      await pay(gateway, false, order);
+    }
   }
   function close() {
     rememberScreen(null);
@@ -143,10 +155,11 @@ export function Orders({ state, review = false, closeCart, openCart }) {
       clearInterval(timer);
     };
   }, [trackingId, stage, token, busy, order?.summary.refundStatus]);
-  async function pay(mode, checkOnly=false) {
+  async function pay(mode, checkOnly=false, target=order) {
+    const trackingId = target.summary.id;
     if (busy) return;
     if (mode==="live" && !checkOnly && !window.confirm(
-      "Real payment of "+formatPrice(order.summary.total)+" via Razorpay. Continue only if you have not already paid.")) return;
+      "Real payment of "+formatPrice(target.summary.total)+" via Razorpay. Continue only if you have not already paid.")) return;
     setBusy(true);
     setError("");
     try {
@@ -160,8 +173,11 @@ export function Orders({ state, review = false, closeCart, openCart }) {
         const outcome=await openCheckout(trackingId,token,()=>{
           ref.current.close();
           closeCart?.();
-        },mode,Math.round(order.summary.total*100));
-        if(outcome==="dismissed") message="Checkout closed. If debited, check payment status before retrying.";
+        },mode,Math.round(target.summary.total*100));
+        if(outcome==="dismissed") message=mode==="test"
+          ? "Test checkout closed. Resume this order to try again."
+          : "Checkout closed. If debited, check payment status before retrying.";
+        else message="Waiting for payment verification. Keep this order open for updates.";
       }
       const latest=await request("orders/"+trackingId,token);
       setScreen({order:latest});
@@ -179,6 +195,21 @@ export function Orders({ state, review = false, closeCart, openCart }) {
       setBusy(false);
     }
   }
+  // Recover a lost callback even if no webhook reached the server. One
+  // lookup per pending order, never another checkout or capture request.
+  const checked = useRef(null);
+  const pendingGateway = stage === "AWAITING_PAYMENT" &&
+    order?.summary.paymentStatus === "PENDING" && order.summary.method === "RAZORPAY";
+  useEffect(() => {
+    if (!pendingGateway || checked.current === trackingId) return;
+    const timer = setTimeout(() => {
+      if (document.hidden || !ref.current?.open) return;
+      checked.current = trackingId;
+      request("payments/"+trackingId+"/check",token,"POST")
+        .catch(() => {}); // The order tracker still polls and manual lookup remains available.
+    }, 125000);
+    return () => clearTimeout(timer);
+  }, [pendingGateway, trackingId, token]);
   const title = order
     ? "Order details"
     : screen?.changed
@@ -243,8 +274,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
         {screen?.review && (
           <>
             <p className="my-4">
-              Payment is separate. Preparation starts only after payment is
-              verified.
+              Preparation starts only after payment is verified.
             </p>
             <ChooseTime
               plan={screen.plan}
@@ -287,8 +317,22 @@ export function Orders({ state, review = false, closeCart, openCart }) {
                 CAMPUS10 <b>−₹10</b>
               </p>
             )}
+            {directCheckout && !error && (
+              <div className="mt-5">
+                <button type="button" className="primary w-full"
+                  disabled={busy || !screen.plan.accepting}
+                  onClick={() => run(() => place(true))}>
+                  Place &amp; pay with Razorpay
+                  {" · " + formatPrice(payable(screen.review.subtotal, screen.payload.coupon))}
+                </button>
+                <p className="mt-2 text-sm">
+                  {gateway === "test" ? "Test mode · No real charge." : "Real payment · Verified automatically."} No UTR required.
+                </p>
+                <p className="mt-3 text-sm">Or place the order and choose a payment method next.</p>
+              </div>
+            )}
             <button
-              className="primary w-full mt-5"
+              className={directCheckout && !error ? "w-full mt-2" : "primary w-full mt-5"}
               disabled={busy || !screen.plan.accepting}
               onClick={() => run(place)}
             >
@@ -341,7 +385,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
             </div>
             {stage === "AWAITING_PAYMENT" && (
               <PaymentChoice
-                key={trackingId}
+                key={trackingId + ":" + order.summary.method}
                 orderId={trackingId}
                 token={token}
                 logout={logout}
