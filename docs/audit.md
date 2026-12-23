@@ -25,7 +25,7 @@ The ledger has no request bodies, emails, passwords, OTPs, pickup codes, bearer 
 - Sign in again after this upgrade. A successful POST /api/logout revokes the current JWT ID until expiry plus a five-minute margin. Tab storage holds the matching ID and unfinished registration fields. Passwords, reset codes and bearer tokens stay out of web storage.
 - Each application instance allows up to 90 authentication requests per source address per minute. Eight login attempts per address and normalized email are allowed per minute. Success clears that pair. At capacity, the bounded limiter rejects new buckets. A shared proxy can pool addresses. Plan shared throttling before adding replicas.
 - Provide DB_PASSWORD and a JWT_SECRET of at least 32 bytes. Use HTTPS for remote frontend origins. Demo requires a loopback frontend and cannot be combined with production. Restrict demo network access separately.
-- Password recovery and Google sign-in are not implemented. No recovery or Google-specific test evidence is claimed. A password hash update emits a system event. Future recovery must attribute its own actor and revoke existing sessions.
+- Customer recovery requires a single-use code. A successful reset rotates the code, invalidates all older sessions and records PASSWORD_RESET. Customers can replace a code after confirming their current password. Google sign-in is pending.
 
 ## Retention and verification
 

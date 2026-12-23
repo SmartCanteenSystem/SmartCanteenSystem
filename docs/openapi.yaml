@@ -602,6 +602,30 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Signup'
+  /api/recovery-code:
+    post:
+      summary: Replace the signed-in customer's recovery code after password confirmation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: {type: string, format: password, maxLength: 72}
+      responses:
+        '200':
+          description: New one-time recovery code
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: {type: string, format: uuid}
+        '400': {description: Incorrect password}
+        '403': {description: Customer access required}
+        '429': {description: Too many attempts}
   /api/recovery:
     post:
       summary: Consume a customer recovery code and invalidate existing sessions

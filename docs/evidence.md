@@ -45,7 +45,7 @@ Verified historical tags include [v0.0.90](https://github.com/SmartCanteenSystem
 | --- | --- | --- |
 | Online payment | Razorpay tests use doubles. External delivery and live settlement are unverified. | Keep live payments disabled. Use simulated cash for evaluation. Verify provider Test Mode separately. |
 | UPI and cash | A reference alone proves no credit. The application cannot observe physical cash. | Staff verify actual credit or receipt before confirmation. Record returned funds once. |
-| Login | Google sign-in, email verification and password recovery are pending. | Use temporary email and password accounts. Never promise a recovery email. |
+| Login | Recovery uses a one-time code. Google sign-in and email verification are pending. | Use temporary email and password accounts. Never promise a recovery email. |
 | Browser preview | Local role switching and demo-only trend settings cannot demonstrate server permissions. | Use the packaged demo for grading. Use disposable profiles for privacy. |
 | Availability | Current menu availability does not guarantee ingredient stock or chef attendance. | Staff update availability and pause new orders when needed. |
 | Accessibility | Narrow Chromium and Firefox checks do not establish Safari or screen reader conformance. | Test on target devices before campus rollout. Manual pickup entry is available. |

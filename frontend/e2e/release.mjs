@@ -35,6 +35,7 @@ async function login(page,email,password,register=false) {
   await page.getByLabel("Password",{exact:true}).fill(password);
   await page.getByLabel("Password",{exact:true}).press("Enter");
   if(register){
+    await page.getByRole("heading",{name:"Account created"}).waitFor();
     await activate(page,"Back to sign in");
     await login(page,email,password);
   }

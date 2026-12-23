@@ -196,6 +196,7 @@ function Menu({ session, logout }) {
     });
   }
   const account = {
+    token: session.token,
     user: session.user,
     profile,
     logout,

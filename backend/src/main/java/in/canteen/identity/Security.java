@@ -78,7 +78,7 @@ class Security {
                 .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/*.svg", "/*.webp").permitAll()
                 .requestMatchers(HttpMethod.HEAD, "/", "/index.html", "/assets/**", "/*.svg", "/*.webp").permitAll()
                 .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
-                .requestMatchers("/api/cart","/api/cart/**","/api/orders","/api/orders/**","/api/payments/**").hasAnyAuthority("SCOPE_STUDENT","SCOPE_TEACHER","SCOPE_CUSTOMER")
+                .requestMatchers("/api/recovery-code","/api/cart","/api/cart/**","/api/orders","/api/orders/**","/api/payments/**").hasAnyAuthority("SCOPE_STUDENT","SCOPE_TEACHER","SCOPE_CUSTOMER")
                 .requestMatchers("/api/kitchen","/api/kitchen/**","/api/counter","/api/counter/**").hasAuthority("SCOPE_STAFF")
                 .requestMatchers("/api/admin/**").hasAuthority("SCOPE_ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/**").authenticated()

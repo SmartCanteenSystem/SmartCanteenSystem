@@ -145,6 +145,16 @@ class CanteenTest {
         }
     }
 
+    @Test void olderCustomersCanGetACodeAfterPasswordConfirmation() throws Exception {
+        String email=UUID.randomUUID()+"@example.test";
+        call("POST","register",null,Map.of("email",email,"password",password,"role","CUSTOMER"),201);
+        var token=login(email);
+        call("POST","recovery-code",token,Map.of("password","incorrect"),400);
+        var code=call("POST","recovery-code",token,Map.of("password",password),200);
+        assertTrue(code.hasNonNull("code"));
+        call("POST","recovery-code",login(staffEmail),Map.of("password",password),403);
+    }
+
     @Test void customerProfileRecoveryAndRevocation() throws Exception {
         String email=UUID.randomUUID()+"@example.test";
         var signup=Map.of("email",email,"password",password,"role","STUDENT",

@@ -119,6 +119,26 @@ class Identity {
         return Map.of("email",email,"role",input.role);
     }
 
+    record ConfirmPassword(@NotBlank @Size(max=72) String password) {}
+
+    @PostMapping("/recovery-code")
+    @org.springframework.transaction.annotation.Transactional
+    public Map<String,String> issueCode(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ConfirmPassword input) {
+        checkLength(input.password);
+        if(!limits.admit("issue:"+jwt.getSubject(),5,Instant.now()))
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
+        var user=accounts.findById(Long.valueOf(jwt.getSubject())).orElseThrow();
+        if(!passwords.matches(input.password,user.passwordHash))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        String code=UUID.randomUUID().toString();
+        if(db.update("update users set recovery_hash=? where id=? and password_hash=?",
+                passwords.encode(code),user.id,user.passwordHash)!=1)
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        db.update("insert into audit_logs(actor_id,action,target_type,target_id,result) values(?,'RECOVERY_CODE_ISSUED','ACCOUNT',?,'SUCCESS')",
+            user.id,user.id.toString());
+        return Map.of("code",code);
+    }
+
     @PostMapping("/recovery")
     @org.springframework.transaction.annotation.Transactional
     public Map<String,String> recover(@Valid @RequestBody Recovery input) {
