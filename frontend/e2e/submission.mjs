@@ -250,8 +250,8 @@ try {
     .click();
   await student.getByText(reference, { exact: true }).waitFor();
   await student.getByText("Total ₹55", { exact: true }).waitFor();
-  await click(student,"Pay with Razorpay · Test mode");
-  await student.getByText(/Checkout closed/).waitFor();
+  await click(student,"Pay with Razorpay · Test mode · ₹55");
+  await student.getByText(/Test checkout closed/).waitFor();
   await student.getByText("Awaiting payment",{exact:true}).waitFor();
   await student.unroute(sdk);
   await student.unroute(start);
