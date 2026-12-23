@@ -145,6 +145,28 @@ class CanteenTest {
         }
     }
 
+    @Test void customerProfileRecoveryAndRevocation() throws Exception {
+        String email=UUID.randomUUID()+"@example.test";
+        var signup=Map.of("email",email,"password",password,"role","STUDENT",
+            "name","Test Customer","mobile","9000000000","avatar",0);
+        var registration=call("POST","register",null,signup,201);
+        var token=login(email);
+        var profile=call("GET","me",token,null,200);
+        assertEquals("Test Customer",profile.path("name").asText());
+        assertEquals("9000000000",profile.path("mobile").asText());
+        assertEquals(0,profile.path("avatar").asInt(-1));
+        assertFalse(profile.has("code"));
+        String code=registration.get("code").asText();
+        var next=UUID.randomUUID().toString();
+        var recovery=Map.of("email",email,"code",code,"password",next);
+        call("POST","recovery",null,Map.of("email",email,"code","wrong","password",next),400);
+        assertNotEquals(code,call("POST","recovery",null,recovery,200).get("code").asText());
+        call("POST","recovery",null,recovery,400);
+        call("GET","me",token,null,401);
+        call("POST","login",null,Map.of("email",email,"password",password),401);
+        call("POST","login",null,Map.of("email",email,"password",next),200);
+    }
+
     @Test void accessBoundaries() throws Exception {
         String email = UUID.randomUUID()+"@example.test";
         for (String role : List.of("STAFF","ADMIN"))

@@ -448,8 +448,20 @@ function Menu({ session, logout }) {
 const demo = import.meta.env.MODE === "demo";
 const Controls = demo ? React.lazy(() => import("../demo/Controls")) : null;
 function App() {
-  const [session, updateSession] = useState(restoreSession),
+  const [session, updateSession] = useState(() => demo ? restoreSession() : undefined),
     [notice, setNotice] = useState("");
+  const [retry,setRetry]=useState(0);
+  useEffect(()=>{
+    if(demo) return;
+    let active=true;
+    restoreSession().then(value=>{if(active) updateSession(value)})
+      .catch(()=>{if(active) setNotice("Could not reconnect. Check your connection.")});
+    return ()=>{active=false};
+  },[retry]);
+  if(session===undefined) return <main className="p-8 text-center" role="status">
+    {notice || "Restoring session…"}
+    {notice && <button onClick={()=>{setNotice("");setRetry(n=>n+1)}}>Retry</button>}
+  </main>;
   function setSession(next){rememberSession(next);updateSession(next)}
   async function logout(message = "") {
     if (!message) rememberScreen(null);

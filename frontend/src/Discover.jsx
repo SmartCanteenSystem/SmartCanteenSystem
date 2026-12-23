@@ -60,7 +60,7 @@ export function Shortcuts({ price, setPrice, veg, setVeg, sort, setSort }) {
 
 export function Account({ user, profile, logout, orders, saved, showSaved }) {
   const key = "canteen-name-" + (user.email || user.role);
-  const [avatar,picker]=useAvatar(key);
+  const [avatar,picker]=useAvatar(key,user.avatar ?? 3);
   const [name, rename] = useState(() => {
     try {
       return localStorage.getItem(key) || "";

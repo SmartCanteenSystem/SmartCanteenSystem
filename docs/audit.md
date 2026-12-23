@@ -21,8 +21,8 @@ The ledger has no request bodies, emails, passwords, OTPs, pickup codes, bearer 
 
 ## Session and deployment behavior
 
-- Send bearer tokens in the Authorization header. No cookie authentication or server-side HTTP sessions. Browser CORS permits the configured origin. Cookie-only requests cannot authorize writes. Revisit CSRF before introducing cookies.
-- Sign in again after this upgrade. A successful POST /api/logout revokes the current JWT ID until expiry plus a five-minute margin. Closing the page only clears the in-memory token.
+- Send bearer tokens in the Authorization header. Only POST /api/session reads the HttpOnly, SameSite=Strict cookie scoped to that path and requires the matching tab ID in a JSON body. HTTPS origins use Secure. This operation returns the existing token without extending its expiry. Browser CORS permits the configured origin. Cookie-only requests cannot authorize writes.
+- Sign in again after this upgrade. A successful POST /api/logout revokes the current JWT ID until expiry plus a five-minute margin. Tab storage holds the matching ID and unfinished registration fields. Passwords, reset codes and bearer tokens stay out of web storage.
 - Each application instance allows up to 90 authentication requests per source address per minute. Eight login attempts per address and normalized email are allowed per minute. Success clears that pair. At capacity, the bounded limiter rejects new buckets. A shared proxy can pool addresses. Plan shared throttling before adding replicas.
 - Provide DB_PASSWORD and a JWT_SECRET of at least 32 bytes. Use HTTPS for remote frontend origins. Demo requires a loopback frontend and cannot be combined with production. Restrict demo network access separately.
 - Password recovery and Google sign-in are not implemented. No recovery or Google-specific test evidence is claimed. A password hash update emits a system event. Future recovery must attribute its own actor and revoke existing sessions.

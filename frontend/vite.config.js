@@ -5,10 +5,10 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     alias:
       mode === "demo"
-        ? ["api", "checkout", "session", "Auth"].map((name) => ({
+        ? ["api", "checkout", "session"].map((name) => ({
             find: new RegExp("^\\./" + name + "$"),
             replacement: fileURLToPath(
-              new URL("./demo/" + (name==="Auth" ? "Auth.jsx" : name==="session" ? "previewSession.js" : name+".js"), import.meta.url),
+              new URL("./demo/" + (name==="session" ? "previewSession.js" : name+".js"), import.meta.url),
             ),
           }))
         : [],

@@ -45,8 +45,11 @@ class Security {
             if(jwt.getId()!=null && jwt.getExpiresAt()!=null) {
                 try {
                     var id=java.util.UUID.fromString(jwt.getId());
-                    if(!db.queryForObject("select exists(select 1 from revoked_sessions where session_id=?)",
-                            Boolean.class,id)) return result;
+                    Object version=jwt.getClaims().getOrDefault("ver",0);
+                    if(version instanceof Number n && db.queryForObject("""
+                            select exists(select 1 from users where id=? and auth_version=?)
+                            and not exists(select 1 from revoked_sessions where session_id=?)
+                            """,Boolean.class,Long.valueOf(jwt.getSubject()),n.intValue(),id)) return result;
                 } catch(IllegalArgumentException ignored) { /* invalid session */ }
             }
             return org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.failure(
@@ -66,11 +69,11 @@ class Security {
         cors.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE"));
         var source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", cors);
-        // Bearer headers only. No cookies or server-side sessions.
+        // Protected routes require bearer headers. Only /api/session accepts a scoped cookie plus a tab ID.
         return http.cors(c -> c.configurationSource(source)).csrf(c -> c.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
-                .requestMatchers(HttpMethod.POST, "/api/register", "/api/login", "/api/payments/webhook").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/register", "/api/login", "/api/session", "/api/recovery", "/api/payments/webhook").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/logout").authenticated()
                 .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/*.svg", "/*.webp").permitAll()
                 .requestMatchers(HttpMethod.HEAD, "/", "/index.html", "/assets/**", "/*.svg", "/*.webp").permitAll()

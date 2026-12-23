@@ -12,6 +12,11 @@ class Account {
     String email;
     String passwordHash;
     String role;
+    String fullName;
+    String mobile;
+    Integer avatar;
+    String recoveryHash;
+    int authVersion;
 
     protected Account() {}
 
