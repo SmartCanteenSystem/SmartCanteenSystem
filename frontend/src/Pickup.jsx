@@ -1,3 +1,4 @@
+import {visiblePoll} from "./visiblePoll.js";
 import {estimate} from "./prep.js";
 import React, { useState, useEffect, useRef } from "react";
 import { QRCodeSVG } from "qrcode.react";
@@ -25,15 +26,17 @@ const format = (code) => code.match(/.{1,4}/g)?.join(" ");
 
 export function Activity({ token, orders, logout }) {
   const [ticket, set] = useState(null);
+  const [stale, warn] = useState(false);
   useEffect(() => {
     let active = true,
       loading = false;
     async function load() {
-      if (loading || document.hidden) return;
+      if (loading || document.hidden || !navigator.onLine) return;
       loading = true;
       try {
         const rows = await request("orders?active=true", token);
-        if (active)
+        if (active) {
+          warn(false);
           set(
             rows.find((t) => t.status === "READY") ||
               rows.find(
@@ -41,24 +44,22 @@ export function Activity({ token, orders, logout }) {
               ) ||
               null,
           );
+        }
       } catch (e) {
         if (active) {
-          set(null);
+          warn(true);
           if (e.status === 401) logout(e.message);
         }
       } finally {
         loading = false;
       }
     }
-    load();
+    const stop = visiblePoll(load,12000);
     window.addEventListener("campus-refresh", load);
-    const timer = setInterval(load, 12000);
-    document.addEventListener("visibilitychange", load);
     return () => {
       window.removeEventListener("campus-refresh", load);
       active = false;
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", load);
+      stop();
     };
   }, [token]);
   if (!ticket) return null;
@@ -75,7 +76,7 @@ export function Activity({ token, orders, logout }) {
         )}
       </span>
       <span>
-        {stageLabel[ticket.status]}
+        <span aria-live="polite">{stale ? "Last update · " : ""}{stageLabel[ticket.status]}</span>
         <small>
           {short(ticket.id)} · {ticket.firstDish}
         </small>

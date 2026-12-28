@@ -1,3 +1,4 @@
+import {visiblePoll} from "./visiblePoll.js";
 import React, { useState, useRef, useEffect } from "react";
 import {
   Bell,
@@ -20,7 +21,7 @@ export function useCampus(token, enabled) {
     let active = true,
       seq = 0;
     async function load() {
-      if (document.hidden) return;
+      if (document.hidden || !navigator.onLine) return;
       const id = ++seq;
       try {
         const result = await request("orders/campus", token);
@@ -29,14 +30,11 @@ export function useCampus(token, enabled) {
         if (active && id === seq) set({ failed: true });
       }
     }
-    load();
-    const timer = setInterval(load, 20000);
-    document.addEventListener("visibilitychange", load);
+    const stop = visiblePoll(load,20000);
     window.addEventListener("campus-refresh", load);
     return () => {
       active = false;
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", load);
+      stop();
       window.removeEventListener("campus-refresh", load);
     };
   }, [token, enabled]);

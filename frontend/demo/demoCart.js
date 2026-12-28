@@ -1,3 +1,4 @@
+import {prep} from "../src/prep.js";
 export function demoCart(menu, token, path, method, body, version) {
   const key = "demo-cart-" + token;
   const cart = JSON.parse(
@@ -47,6 +48,7 @@ export function demoCart(menu, token, path, method, body, version) {
       price,
       priceChanged: price !== line.savedPrice,
       available: !!item?.available,
+      prepMinutes: prep(item ?? {}),
       amount: item?.available
         ? (Math.round(price * 100) * line.quantity) / 100
         : 0,

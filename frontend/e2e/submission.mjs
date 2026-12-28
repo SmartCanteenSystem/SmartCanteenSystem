@@ -228,9 +228,8 @@ try {
   await student.getByText(/Break pickup ·/).waitFor();
   await student.getByText("Awaiting payment", { exact: true }).waitFor();
   assert.equal(await student.getByRole("button",{name:/Pay with Razorpay/}).count(),0);
-  const coming = student.getByRole("button", {name:"Razorpay · Disabled on this server"});
-  await coming.waitFor();
-  assert.ok(await coming.isDisabled());
+  await student.getByText("Choose UPI or pay cash at the counter.",{exact:true}).waitFor();
+  assert.equal(await student.getByRole("button",{name:/Razorpay/}).count(),0);
   await click(student, "UPI");
   await student.getByText(/Pay ₹55 using the canteen counter QR/).waitFor();
   const utr = student.getByLabel("12-digit UPI reference (UTR)");

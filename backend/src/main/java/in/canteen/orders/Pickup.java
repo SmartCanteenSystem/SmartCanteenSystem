@@ -88,8 +88,8 @@ class Pickup {
                 if(!rs.getBoolean(3))throw new ResponseStatusException(UNPROCESSABLE_ENTITY);
                 return true;
             },id,hash);
-        return new Ticket(id,db.query("select name,quantity from order_items where order_id=? order by id",
-            (rs,n)->new Kitchen.Portion(rs.getString(1),rs.getInt(2)),id));
+        return new Ticket(id,db.query("select name,quantity,prep_minutes from order_items where order_id=? order by id",
+            (rs,n)->new Kitchen.Portion(rs.getString(1),rs.getInt(2),rs.getInt(3)),id));
     }
 
     @PostMapping("/kitchen/pickup/check")

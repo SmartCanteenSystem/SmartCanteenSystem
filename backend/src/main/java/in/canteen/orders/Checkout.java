@@ -71,8 +71,8 @@ class Checkout {
         for (var line : current.cart.lines()) {
             db.update("""
                 insert into order_items(order_id,menu_item_id,name,unit_price,quantity,prep_minutes)
-                values (?,?,?,?,?,(select prep_minutes from menu_items where id=?))
-                """,id,line.itemId(),line.name(),line.price(),line.quantity(),line.itemId());
+                values (?,?,?,?,?,?)
+                """,id,line.itemId(),line.name(),line.price(),line.quantity(),line.prepMinutes());
         }
         db.update("insert into order_status_history(order_id,status,actor_id) values(?,?,?)",
             id,"AWAITING_PAYMENT",owner);

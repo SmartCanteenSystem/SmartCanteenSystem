@@ -1,38 +1,84 @@
-.preview-tools {
-  position: relative;
-  z-index: 60;
+:root .preview-tools {
+  background: #172923;
+  color: #f7faf8;
+  font-size: 14px;
+}
+.preview-tools nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 8px;
+  flex-wrap: wrap;
+}
+.preview-tools nav strong {
+  color: #b2f5ce;
+  letter-spacing: 1px;
+  font-size: 11px;
+  margin-right: 10px;
+}
+.preview-tools nav strong span {
+  letter-spacing: 0;
+}
+:root .preview-tools button {
+  border-radius: 12px;
+  min-height: 36px;
+  min-width: 0;
+  line-height: 1.3;
+  background: #ffffff0c;
+  color: #fff;
+  border: 1px solid #ffffff24;
+  padding: 6px 14px;
   font-size: 13px;
-  background: #fff5ed;
-  text-align: center;
+  font-weight: 600;
+  box-shadow: none;
 }
-.preview-tools summary {
-  font-size: 12px;
-  padding: 4px;
-  cursor: pointer;
-  color: #993714;
-  font-weight: 650;
-  list-style: none;
+:root .preview-tools button:hover {
+  background: #ffffff21;
 }
-.preview-tools nav {
-  background: white;
-  border: 1px solid #ddd;
-  border-radius: 18px;
-  box-shadow: 0 4px 20px #30200a20;
-  padding: 8px 16px;
-  cursor: pointer;
-  font-weight: 700;
-  list-style: none;
+:root .preview-tools button[aria-pressed="true"],
+:root .preview-tools button[aria-expanded="true"] {
+  background: #bbf4cf;
+  color: #133723;
 }
-.preview-tools nav {
-  position: absolute;
-  top: 26px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: grid;
+#demo-guide {
+  margin: auto;
+  max-width: 780px;
+  line-height: 1.6;
+  padding: 16px 20px 24px;
+}
+#demo-guide p {
+  color: #bbead3;
+  margin: 4px 0 12px;
+}
+#demo-guide ol {
+  list-style: decimal;
+  padding-left: 18px;
+}
+#demo-guide li {
+  margin: 6px 0;
+}
+.demo-actions {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  width: 210px;
-  text-align: center;
-  padding: 16px;
-  max-height: 75dvh;
-  overflow: auto;
+  margin-top: 16px;
+}
+@media (max-width: 520px) {
+  .preview-tools nav {
+    gap: 3px;
+    padding: 5px 3px;
+  }
+  .preview-tools nav strong {
+    margin: 0 2px;
+    font-size: 10px;
+  }
+  .preview-tools nav strong span {
+    display: block;
+  }
+  :root .preview-tools button {
+    padding: 7px clamp(5px, 1.8vw, 10px);
+    font-size: 12px;
+    min-height: 40px;
+  }
 }

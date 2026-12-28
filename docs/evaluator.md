@@ -46,4 +46,4 @@ After startup check [health](http://127.0.0.1:8080/actuator/health) for UP. Open
 
 Stop the launcher with Ctrl+C. It removes only the container it created. Close the disposable browser profiles to clear saved preferences. Rerun the launcher for an empty order history and original menu. The generated database is temporary, so use a separate persistent environment for real data. If startup fails, check Docker availability, port 8080, JDK 21 and the package checksum. Rebuild from the same revision if the checksum fails.
 
-The browser preview uses **Demo · Switch role** and **Reset demo**. Its local fixtures simulate payment and access. Only the Java and PostgreSQL setup above demonstrates actual role enforcement, persistence across requests and server verification.
+The browser preview has Customer, Kitchen and Admin buttons. Choose **Guide → Reset demo** to clear the sample data. Its local fixtures simulate payment and access. Only the Java and PostgreSQL setup above demonstrates actual role enforcement, persistence across requests and server verification.

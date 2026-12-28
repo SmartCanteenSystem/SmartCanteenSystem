@@ -1,3 +1,5 @@
+import {leadTime} from "./prep.js";
+import {visiblePoll} from "./visiblePoll.js";
 import React, { useEffect, useState } from "react";
 import { ChefHat, Clock3, CalendarClock, ChevronDown } from "lucide-react";
 import { request } from "./api";
@@ -20,8 +22,8 @@ const label = (value) =>
 export const waiting = (t) =>
   Boolean(
     t.pickupAt &&
-    t.status === "ACCEPTED" &&
-    Date.parse(t.pickupAt) > Date.now() + 900000,
+    ["ACCEPTED","PREPARING"].includes(t.status) &&
+    Date.parse(t.pickupAt) > Date.now() + leadTime(t),
   );
 
 export function PickupTime({ ticket }) {
@@ -33,7 +35,7 @@ export function PickupTime({ ticket }) {
         Break pickup · {label(ticket.pickupAt)}
         {waiting(ticket) && (
           <small>
-            Start at {time(Date.parse(ticket.pickupAt) - 900000)} IST
+            {ticket.status==="PREPARING"?"Mark ready from":"Start at"} {time(Date.parse(ticket.pickupAt) - leadTime(ticket))} IST
           </small>
         )}
       </span>
@@ -68,7 +70,7 @@ export function ChooseTime({ plan, value, choose, disabled }) {
       </select>
       <small>
         {value
-          ? "Target time only. Pay early so the kitchen can start 15 minutes before pickup."
+          ? "Target time only. Pay early to allow enough time for preparation."
           : "Choose a break time to order ahead."}
       </small>
     </fieldset>
@@ -92,14 +94,8 @@ export function Service({ token, queue, children, staff = false }) {
         if (current) set(null);
       }
     }
-    load();
-    const timer = setInterval(load, 15000);
-    document.addEventListener("visibilitychange", load);
-    return () => {
-      current = false;
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", load);
-    };
+    const stop = visiblePoll(load, 15000);
+    return () => { current = false; stop(); };
   }, [path, token]);
   async function toggle() {
     wait(true);
@@ -123,7 +119,7 @@ export function Service({ token, queue, children, staff = false }) {
   const items = new Map();
   let total = 0;
   for (const t of queue || []) {
-    if (t.pickupAt && Date.parse(t.pickupAt) > Date.now() + 900000) continue;
+    if (t.status !== "PREPARING" && t.pickupAt && Date.parse(t.pickupAt) > Date.now() + leadTime(t)) continue;
     for (const l of t.lines) {
       total += l.quantity;
       items.set(l.name, (items.get(l.name) || 0) + l.quantity);
@@ -173,7 +169,7 @@ export function Service({ token, queue, children, staff = false }) {
       {staff && queue && (
         <details className="prep-totals">
           <summary>
-            {total} portions in progress or due within 15 min{" "}
+            {total} portions in progress or due to start{" "}
             <ChevronDown size={16} />
           </summary>
           {[...items]

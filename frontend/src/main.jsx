@@ -1,3 +1,5 @@
+import {ConnectionNotice} from "./Connection";
+import "./release.css";
 import {visiblePoll} from "./visiblePoll.js";
 import Audit from "./Audit.jsx";
 import Sales from "./Sales.jsx";
@@ -356,7 +358,7 @@ function Menu({ session, logout }) {
             basket.refresh();
           }}
         />
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{error} <button onClick={load}>Retry menu</button></p>}
         {loading ? (
           <MenuSkeleton />
         ) : !results.length ? (
@@ -494,7 +496,7 @@ function App() {
   }
   return (
     <>
-      <AppSounds/><MenuMotion/><Pointer />
+      <ConnectionNotice/><AppSounds/><MenuMotion/><Pointer />
       {demo && (
         <React.Suspense fallback={null}>
           <Controls {...{ session, setSession, logout }} />

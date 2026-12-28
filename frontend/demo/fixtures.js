@@ -1,3 +1,4 @@
+import {leadTime} from "../src/prep.js";
 import { orderStore } from "./orderStore.js";
 // Browser-only fixtures. Nothing here changes real payments.
 const key = "demo-orders-STUDENT";
@@ -64,13 +65,13 @@ export function kitchen(path, method, body) {
       next[o.summary.status],
   );
   if (method === "GET")
-    return active.sort((a,b) => Date.parse(a.summary.createdAt) - Date.parse(b.summary.createdAt)).map((o) => ({ ...o.summary, lines: o.lines }));
+    return active.sort((a,b) => Date.parse(a.summary.createdAt) - Date.parse(b.summary.createdAt)).map((o) => ({ ...o.summary, lines: o.lines, paidAt:o.history.find(h=>h.status==="PAID")?.at, startedAt:o.history.find(h=>h.status==="PREPARING")?.at }));
   const ticket = active.find((o) => o.summary.id === path.split("/")[1]);
   if (!ticket || ticket.summary.status !== body.expected)
     throw Object.assign(Error(), { status: 409 });
   if (
     body.expected !== "PAID" &&
-    Date.parse(ticket.summary.pickupAt) > Date.now() + 900000
+    Date.parse(ticket.summary.pickupAt) > Date.now() + leadTime({...ticket.summary,lines:ticket.lines})
   )
     throw Object.assign(Error(), { status: 409 });
   ticket.summary.status = next[ticket.summary.status];

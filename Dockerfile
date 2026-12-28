@@ -3,7 +3,7 @@ WORKDIR /build/frontend
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
-RUN npm run build && ! grep -rF "Demo · Switch role" dist/assets --include='*.js'
+RUN npm run build && ! grep -rE "Preview controls|Simulate Razorpay|Reset demo" dist/assets --include='*.js'
 
 FROM eclipse-temurin:21-jdk-jammy AS build
 WORKDIR /build/backend

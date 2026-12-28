@@ -1,3 +1,6 @@
+import {useOffline,ConnectionNotice} from "./Connection";
+import {prepDuration} from "./prep.js";
+import {visiblePoll} from "./visiblePoll.js";
 import {rememberScreen} from "./resume";
 import { Stars, Offer, changed } from "./Campus";
 import { payable } from "./campus";
@@ -16,6 +19,7 @@ import { request } from "./api";
 export function Orders({ state, review = false, closeCart, openCart }) {
   const { token, logout, refresh, cart } = state;
   const ref = useRef(null);
+  const offline = useOffline();
   const [screen, setScreen] = useState(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -134,7 +138,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
       return;
     let active = true,
       running = false;
-    const timer = setInterval(async () => {
+    const stop = visiblePoll(async () => {
       if (running) return;
       running = true;
       try {
@@ -149,10 +153,10 @@ export function Orders({ state, review = false, closeCart, openCart }) {
       } finally {
         running = false;
       }
-    }, 8000);
+    }, 8000, false);
     return () => {
       active = false;
-      clearInterval(timer);
+      stop();
     };
   }, [trackingId, stage, token, busy, order?.summary.refundStatus]);
   async function pay(mode, checkOnly=false, target=order) {
@@ -225,7 +229,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
         hidden={review && !cart?.lines.length}
         className={review ? "primary mt-4 w-full" : "orders-trigger"}
         aria-label={review ? "Review order" : "My orders"}
-        disabled={review && (!cart?.ready || state.busy || !!state.error)}
+        disabled={review && (offline || !cart?.ready || state.busy || !!state.error)}
         onClick={() => start(false)}
       >
         {review ? (
@@ -257,6 +261,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
             ". Payment "+order.summary.paymentStatus+
             (order.summary.refundStatus?". Refund "+order.summary.refundStatus:"")}
         </div>
+        <ConnectionNotice/>
         {busy && <p>Please wait…</p>}
         {error && <p role="alert">{error}</p>}
         {screen?.unavailable && (
@@ -273,9 +278,12 @@ export function Orders({ state, review = false, closeCart, openCart }) {
         )}
         {screen?.review && (
           <>
-            <p className="my-4">
-              Preparation starts only after payment is verified.
-            </p>
+            <section className="prep-summary">
+              <strong>Estimated prep · {prepDuration(screen.review.lines)} min</strong>
+              <div>Preparation starts after payment verification. Queue time may vary.</div>
+              {screen.payload.pickupAt && Date.parse(screen.payload.pickupAt)-Date.now()<prepDuration(screen.review.lines)*60000 &&
+                <b role="status">This slot is too soon for the full prep time. Choose a later break for on-time pickup.</b>}
+            </section>
             <ChooseTime
               plan={screen.plan}
               value={screen.payload.pickupAt}
@@ -320,7 +328,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
             {directCheckout && !error && (
               <div className="mt-5">
                 <button type="button" className="primary w-full"
-                  disabled={busy || !screen.plan.accepting}
+                  disabled={offline || busy || !screen.plan.accepting}
                   onClick={() => run(() => place(true))}>
                   Place &amp; pay with Razorpay
                   {" · " + formatPrice(payable(screen.review.subtotal, screen.payload.coupon))}
@@ -333,7 +341,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
             )}
             <button
               className={directCheckout && !error ? "w-full mt-2" : "primary w-full mt-5"}
-              disabled={busy || !screen.plan.accepting}
+              disabled={offline || busy || !screen.plan.accepting}
               onClick={() => run(place)}
             >
               {error
@@ -383,7 +391,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
                   </p>
                 )}
             </div>
-            {stage === "AWAITING_PAYMENT" && (
+            {!offline && stage === "AWAITING_PAYMENT" && (
               <PaymentChoice
                 key={trackingId + ":" + order.summary.method}
                 orderId={trackingId}
@@ -411,7 +419,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
                   <span>{event.status.replaceAll("_", " ")}</span>
                   <time dateTime={event.at}>
                     {new Date(event.at).toLocaleTimeString("en-IN", {
-                      hour: "2-digit",
+                      timeZone: "Asia/Kolkata", hour: "2-digit",
                       minute: "2-digit",
                     })}
                   </time>

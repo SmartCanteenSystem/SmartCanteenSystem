@@ -4,6 +4,8 @@
 
 [Payment setup and recovery](docs/payment-readiness.md) · Razorpay defaults to off. The preview uses simulated transactions.
 
+[v1.00 classroom walkthrough and pilot checklist](docs/v1-demo.md)
+
 [Start the academic demo](docs/evaluator.md) · [Design diagrams](docs/design.md) · [API inventory](docs/routes.md) · [Verification and limits](docs/evidence.md)
 
 [Build and rehearse the single-JAR release](docs/release.md)

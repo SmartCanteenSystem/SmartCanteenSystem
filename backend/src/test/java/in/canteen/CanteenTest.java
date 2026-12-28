@@ -561,6 +561,8 @@ class CanteenTest {
         assertEquals(2,ticket.get("lines").size());
         assertEquals(2,ticket.at("/lines/0/quantity").asInt());
         assertFalse(ticket.has("userId"));
+        assertTrue(ticket.at("/lines/0/prepMinutes").asInt()>0);
+        assertTrue(ticket.get("paidAt").isTextual());
         call("POST",command,staff,prepare,409);
         try (var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
             java.util.concurrent.Callable<Integer> task = () -> mvc.perform(post("/api/"+command)
@@ -572,8 +574,13 @@ class CanteenTest {
         }
         db.update("update orders set pickup_at=now()+interval '45 minutes' where id=?",id);
         call("POST",command,staff,prepare,409);
-        db.update("update orders set pickup_at=now()+interval '14 minutes' where id=?",id);
+        db.update("update order_items set prep_minutes=30 where order_id=?",id);
+        db.update("update orders set pickup_at=now()+interval '28 minutes' where id=?",id);
         call("POST",command,staff,prepare,204);
+        var cooking = call("GET","kitchen?status=PREPARING",staff,null,200);
+        assertTrue(cooking.findParents("id").stream().anyMatch(n -> n.get("id").asText().equals(id.toString()) && n.path("startedAt").isTextual()));
+        call("POST",command,staff,Map.of("expected","PREPARING"),409);
+        db.update("update orders set pickup_at=now()+interval '14 minutes' where id=?",id);
         call("POST",command,staff,Map.of("expected","PREPARING"),204);
         assertFalse(call("GET","kitchen",staff,null,200).toString().contains(id.toString()));
         var order = call("GET","orders/"+id,customer,null,200);

@@ -13,7 +13,7 @@ try {
     page.on("pageerror", e=>errors.push(e.message));
     page.on("dialog", d=>scenario==="decline" ? d.dismiss() : d.accept());
     const cart = {ready:true,subtotal:55,lines:[{id:1,quantity:1,name:"Lunch",unitPrice:55,amount:55}]};
-    const summary = {id:"ticket",status:"AWAITING_PAYMENT",paymentStatus:"PENDING",
+    const summary = {id:"ticket",createdAt:new Date().toISOString(),status:"AWAITING_PAYMENT",paymentStatus:"PENDING",
       total:scenario==="changed"?56:55};
     await page.route("**/*", async route=>{
       const url=new URL(route.request().url());
@@ -65,7 +65,7 @@ try {
     const direct=page.getByRole("button",{name:/Place & pay with Razorpay/});
     if(scenario==="off"){
       await page.getByText(/Place order ·/).click();
-      await page.getByText(/Disabled on this server/).waitFor();
+      await page.getByText(/Choose UPI or pay cash at the counter/).waitFor();
     } else {
       await direct.click();
       await page.getByText({success:/^PAID$/,decline:/Pay with Razorpay ·/,dismiss:/Checkout closed/,

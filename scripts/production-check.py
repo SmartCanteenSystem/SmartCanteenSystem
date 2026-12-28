@@ -43,7 +43,7 @@ def login(role):
 html = urllib.request.urlopen(base, timeout=10).read().decode()
 entry = re.search(r'src="(/assets/[^"]+\.js)"', html).group(1)
 js = urllib.request.urlopen(base+entry, timeout=10).read().decode()
-assert "Switch role" not in js and "New here? Create account" in js
+assert "Preview controls" not in js and "New here? Create account" in js
 api("items", denied=401)
 if sys.argv[1] == "place":
     admin = login("ADMIN")

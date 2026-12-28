@@ -1,3 +1,5 @@
+import {useOffline} from "./Connection";
+import {kitchenTime} from "./prep.js";
 import {visiblePoll} from "./visiblePoll.js";
 import {TrendSettings} from "./Trends";
 import { Service, PickupTime, waiting } from "./Planner";
@@ -14,11 +16,14 @@ const stages = {
 };
 
 export default function Kitchen({ session, logout }) {
+  const offline = useOffline();
   const [queue, setQueue] = useState(null),
     [filter, setFilter] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState("");
+  const [now,tick] = useState(Date.now);
+  const [lateOnly, showLate] = useState(false);
   const [revision, bump] = useState(0);
   async function cancel(ticket) {
     if (
@@ -51,6 +56,7 @@ export default function Kitchen({ session, logout }) {
     try {
       const entries = await request("kitchen", session.token);
       if (id !== seq.current) return;
+      tick(Date.now());
       setQueue(old => JSON.stringify(old) === JSON.stringify(entries) ? old : entries);
       setError("");
     } catch (e) {
@@ -100,7 +106,11 @@ export default function Kitchen({ session, logout }) {
   }
   const [query,search]=useState("");
   const term=query.trim().replace(/^#/,"").toLowerCase();
-  const visible=queue?.filter(t=>(!filter||t.status===filter)&&t.id.toLowerCase().startsWith(term));
+  const timings = new Map(queue?.map(t=>[t.id,kitchenTime(t,now)]));
+  const late = queue?.filter(t=>timings.get(t.id).left<=0).length || 0;
+  const visible=queue?.filter(t=>(!filter||t.status===filter)
+    && (!lateOnly || timings.get(t.id).left<=0)
+    && (t.id.toLowerCase().startsWith(term)||t.lines.some(l=>l.name.toLowerCase().includes(term))));
   return (
     <main>
       <small>Staff · Verified payments only</small>
@@ -116,21 +126,23 @@ export default function Kitchen({ session, logout }) {
       <Scanner token={session.token} logout={logout} load={load} />
       <Refunds token={session.token} logout={logout} revision={revision} />
       <label className="queue-find">Find order
-        <input type="search" maxLength={37} value={query} placeholder="Order ID or first few characters"
+        <input type="search" maxLength={37} value={query} placeholder="Order ID or dish name"
           onChange={e=>search(e.target.value)}/>
       </label>
       <div className="tools mb-6">
         {["", ...Object.keys(stages)].map((stage) => (
           <button
             key={stage}
-            aria-pressed={stage === filter}
-            className={stage === filter ? "primary" : ""}
-            onClick={() => setFilter(stage)}
+            aria-pressed={!lateOnly && stage === filter}
+            className={!lateOnly && stage === filter ? "primary" : ""}
+            onClick={() => {setFilter(stage);showLate(false)}}
           >
             {stage ? stages[stage][0] : "All"} (
             {queue?.filter((x) => !stage || stage === x.status).length ?? 0})
           </button>
         ))}
+        <button aria-pressed={lateOnly} className={lateOnly?"primary":""}
+          onClick={()=>{setFilter("");showLate(!lateOnly)}}>Due now ({late})</button>
       </div>
       {error && <p role="alert">{error}</p>}
       <p role="status" aria-atomic="true" className="mb-4">
@@ -151,13 +163,14 @@ export default function Kitchen({ session, logout }) {
                   {Math.max(
                     0,
                     Math.floor(
-                      (Date.now() - Date.parse(ticket.createdAt)) / 60000,
+                      (now - Date.parse(ticket.createdAt)) / 60000,
                     ),
                   )}{" "}
                   min ago
                 </span>
               </div>
               <h3 id={"order-"+ticket.id}>#{ticket.id.slice(0, 8)}</h3>
+              <KitchenEstimate timing={timings.get(ticket.id)} />
               <PickupTime ticket={ticket} />
               <ul className="mb-6 mt-3 grow">
                 {ticket.lines.map((line, index) => (
@@ -172,7 +185,7 @@ export default function Kitchen({ session, logout }) {
               </ul>
               <button
                 className="primary w-full"
-                disabled={busy || !!error || waiting(ticket)}
+                disabled={offline || busy || !!error || waiting(ticket)}
                 aria-describedby={"order-"+ticket.id}
                 onClick={() => advance(ticket)}
               >
@@ -181,7 +194,7 @@ export default function Kitchen({ session, logout }) {
               {ticket.status !== "PREPARING" && (
                 <button
                   className="danger mt-2"
-                  disabled={busy || !!error}
+                  disabled={offline || busy || !!error}
                   aria-describedby={"order-"+ticket.id}
                   onClick={() => cancel(ticket)}
                 >
@@ -194,4 +207,11 @@ export default function Kitchen({ session, logout }) {
       )}
     </main>
   );
+}
+
+function KitchenEstimate({timing:{left,minutes,due}}) {
+  return <div className="ticket-eta" data-late={left<=0}>
+    <b>{left<0 ? Math.abs(left)+" min overdue" : left===0 ? "Due now" : "Target "+new Date(due).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata",hour:"numeric",minute:"2-digit"})}</b>
+    <span>{minutes} min prep</span>
+  </div>;
 }

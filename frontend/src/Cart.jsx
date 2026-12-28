@@ -1,3 +1,5 @@
+import {prepDuration} from "./prep.js";
+import {ConnectionNotice} from "./Connection";
 import {visiblePoll} from "./visiblePoll.js";
 import { ShoppingBag,X } from "lucide-react";
 import React, { useEffect, useState, useRef } from "react";
@@ -214,6 +216,8 @@ export function CartButton({ state }) {
               <strong>Subtotal</strong>
               <strong>{formatPrice(cart.subtotal)}</strong>
             </div>
+            <ConnectionNotice/>
+            {cart.ready && <div className="prep-summary">Estimated prep · <b>{prepDuration(cart.lines)} min</b></div>}
             <p className="mt-3">
               {cart.ready
                 ? import.meta.env.MODE === "demo"

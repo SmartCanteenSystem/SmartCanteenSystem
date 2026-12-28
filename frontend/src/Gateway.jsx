@@ -25,7 +25,7 @@ export function Gateway({summary,mode,busy,pay}) {
   const pending=summary.method==="RAZORPAY";
   if(mode==="loading") return <p role="status">Checking online payment options…</p>;
   if(mode==="off" && !pending) return (
-    <button type="button" className="mb-3 w-full" disabled>Razorpay · Disabled on this server</button>
+    <p className="mb-3">Choose UPI or pay cash at the counter.</p>
   );
   if(mode==="off" || mode==="unknown") return <p role="status" className="mb-3">
     {pending?"Online payment unavailable. If debited, contact the counter before retrying.":
@@ -38,7 +38,7 @@ export function Gateway({summary,mode,busy,pay}) {
       <button type="button" className="link" disabled={busy} onClick={()=>pay(mode,true)}>Check payment status</button>
     </div>}
     <button type="button" disabled={busy} className="primary mb-4 w-full" onClick={()=>pay(mode)}>
-      {mode==="demo" ? "Simulate Razorpay · No charge" :
+      {import.meta.env.MODE==="demo" && mode==="demo" ? "Simulate Razorpay · No charge" :
        mode==="test" ? (pending?"Resume Razorpay":"Pay with Razorpay")+" · Test mode · "+amount :
        (pending?"Resume Razorpay · ":"Pay with Razorpay · ")+amount}
     </button>

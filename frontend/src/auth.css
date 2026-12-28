@@ -33,8 +33,6 @@
 .entry form [role=alert]{margin-top:12px;color:#c63710}
 [data-theme=dark] .entry form [role=alert]{color:#ffac87}
 .entry output{display:block;text-align:center;background:var(--canvas);font:700 24px monospace;letter-spacing:.12em;border-radius:12px;padding:16px;margin-top:18px;user-select:all}
-:root .preview-tools summary{padding:7px 12px}
-:root .preview-tools nav{width:245px;box-shadow:0 10px 36px #0002;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
 @media(max-width:800px){
  :root .auth.entry{grid-template-columns:1fr;max-width:500px;border-radius:22px}
  .entry .poster{min-height:148px;padding:20px}

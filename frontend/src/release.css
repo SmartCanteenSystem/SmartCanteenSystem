@@ -1,0 +1,56 @@
+:root .offline-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.45;
+  background: #ffedc9;
+  color: #693500;
+  padding: 10px 14px;
+  text-align: center;
+}
+:root .prep-summary,
+:root .ticket-eta {
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin: 14px 0;
+  background: #e6f5ed;
+  color: #154e39;
+  font-size: 14px;
+  line-height: 1.5;
+}
+:root .ticket-eta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: space-between;
+}
+:root .ticket-eta[data-late="true"] {
+  background: #ffebd9;
+  color: #8d370a;
+}
+:root[data-theme="dark"] :is(.prep-summary, .ticket-eta) {
+  background: #163b30;
+  color: #b3f1d4;
+}
+:root[data-theme="dark"] .ticket-eta[data-late="true"] {
+  background: #4b2d1e;
+  color: #ffcca2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open]:is(.cart-panel, .order-panel) {
+    animation: order-appear 0.19s ease-out;
+  }
+  @keyframes order-appear {
+    from {
+      opacity: 0.35;
+      translate: 0 6px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+}

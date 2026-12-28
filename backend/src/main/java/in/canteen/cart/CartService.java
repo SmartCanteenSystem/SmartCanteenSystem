@@ -13,7 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class CartService {
     public record Line(long id, Long itemId, String name, int quantity, BigDecimal price,
                        BigDecimal savedPrice, boolean available, boolean priceChanged,
-                       BigDecimal amount) {}
+                       BigDecimal amount, int prepMinutes) {}
     public record Cart(long version, List<Line> lines, int count, BigDecimal subtotal, boolean ready) {}
     private record Dish(String name, BigDecimal price, boolean available) {}
 
@@ -34,7 +34,7 @@ public class CartService {
             select c.id, c.item_id, c.quantity, c.saved_price,
                    coalesce(m.name, c.saved_name) as name,
                    coalesce(m.price, c.saved_price) as price,
-                   coalesce(m.available, false) as available
+                   coalesce(m.available, false) as available, coalesce(m.prep_minutes,10) as prep_minutes
             from cart_items c left join menu_items m on m.id=c.item_id
             where c.user_id=? order by c.id
             """, (rs,n) -> {
@@ -44,7 +44,7 @@ public class CartService {
                 int quantity = rs.getInt("quantity");
                 return new Line(rs.getLong("id"),rs.getObject("item_id",Long.class),rs.getString("name"),
                     quantity,price,saved,available,price.compareTo(saved)!=0,
-                    available ? price.multiply(BigDecimal.valueOf(quantity)) : BigDecimal.ZERO);
+                    available ? price.multiply(BigDecimal.valueOf(quantity)) : BigDecimal.ZERO, rs.getInt("prep_minutes"));
             },owner);
         return new Cart(version,lines,lines.stream().mapToInt(Line::quantity).sum(),
             lines.stream().map(Line::amount).reduce(BigDecimal.ZERO,BigDecimal::add),
