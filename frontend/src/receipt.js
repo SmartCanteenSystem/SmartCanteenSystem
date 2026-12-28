@@ -16,6 +16,7 @@ export const stamp = (value) =>
 export function totals(receipt) {
   return [
     ...(receipt.summary?.coupon === "CAMPUS10" ? [["CAMPUS10", -10]] : []),
+    ...(receipt.summary?.reviewPenalty>0 ? [["Review penalty",receipt.summary.reviewPenalty]] : []),
     ["Paid", receipt.paid],
     ["Refunded", receipt.refunded],
     ["Net paid", receipt.net],

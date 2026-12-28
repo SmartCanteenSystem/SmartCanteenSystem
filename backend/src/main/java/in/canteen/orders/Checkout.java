@@ -16,9 +16,10 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @Transactional
 class Checkout {
-    record Review(Cart cart, String reviewId, Campus.Wallet wallet) {}
-    record Line(String name, BigDecimal unitPrice, int quantity,long lineId,Integer stars, int prepMinutes) {}
-    record Summary(UUID id, BigDecimal total, String status, String paymentStatus, Instant createdAt, String method, String firstDish, int quantity, String refundStatus, Instant pickupAt, String coupon) {}
+    record Penalty(long line, int amount, UUID pendingOrder) {}
+    record Review(Cart cart, String reviewId, Campus.Wallet wallet, Penalty penalty) {}
+    record Line(String name, BigDecimal unitPrice, int quantity,long lineId,Integer stars, int prepMinutes, boolean reviewed, Long itemId) {}
+    record Summary(UUID id, BigDecimal total, String status, String paymentStatus, Instant createdAt, String method, String firstDish, int quantity, String refundStatus, Instant pickupAt, String coupon, int reviewPenalty) {}
     record Milestone(String status, Instant at) {}
     record Order(Summary summary, List<Line> lines, List<Milestone> history) {}
     private record Prior(UUID id, String reviewId, Instant pickupAt, String coupon) {}
@@ -34,15 +35,23 @@ class Checkout {
 
     Review review(long owner) {
         Cart cart = carts.read(owner);
+        var penalty=db.query("""
+            select r.line_id,r.penalty,(select id from orders p where p.penalty_line=r.line_id and p.status<>'CANCELLED' limit 1) from dish_reviews r
+            join order_items i on i.id=r.line_id join orders original on original.id=i.order_id
+            where original.user_id=? and r.state='REMOVED'
+              and not exists(select 1 from orders used where used.penalty_line=r.line_id
+                     and (used.payment_status in ('VERIFIED','REFUNDED')))
+            order by r.moderated_at,r.line_id limit 1
+            """,(rs,n)->new Penalty(rs.getLong(1),rs.getInt(2),rs.getObject(3,UUID.class)),owner).stream().findFirst().orElse(null);
         try {
-            var digest = MessageDigest.getInstance("SHA-256").digest(mapper.writeValueAsBytes(cart));
-            return new Review(cart, HexFormat.of().formatHex(digest),Campus.wallet(db,owner));
+            var digest = MessageDigest.getInstance("SHA-256").digest(mapper.writeValueAsBytes(penalty==null ? cart : List.of(cart,penalty)));
+            return new Review(cart, HexFormat.of().formatHex(digest),Campus.wallet(db,owner),penalty);
         } catch (java.io.IOException | java.security.NoSuchAlgorithmException failure) {
             throw new IllegalStateException("Could not prepare checkout", failure);
         }
     }
 
-    Order place(long owner, UUID requestId, String reviewId, Instant pickupAt, String coupon) {
+    Order place(long owner, UUID requestId, String reviewId, Instant pickupAt, String coupon, Integer acceptedPenalty) {
         // Serialize retries before inspecting a possibly cleared cart.
         carts.lockForPlacement(owner);
         var prior = db.query("select id,review_id,pickup_at,coupon from orders where user_id=? and request_id=?",
@@ -65,9 +74,15 @@ class Checkout {
                 throw new ResponseStatusException(HttpStatus.CONFLICT);
             total=total.subtract(BigDecimal.TEN);
         }
+        Penalty fee=current.penalty;
+        if (fee!=null && fee.pendingOrder!=null) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        int amount=fee==null?0:fee.amount;
+        if (!Objects.equals(acceptedPenalty,fee==null?null:fee.amount))
+            throw new ResponseStatusException(HttpStatus.PRECONDITION_FAILED);
+        total=total.add(BigDecimal.valueOf(amount));
         UUID id = UUID.randomUUID();
-        db.update("insert into orders(id,user_id,request_id,review_id,total,pickup_at,coupon) values(?,?,?,?,?,?,?)",
-            id,owner,requestId,reviewId,total,pickupAt==null?null:java.sql.Timestamp.from(pickupAt),coupon);
+        db.update("insert into orders(id,user_id,request_id,review_id,total,pickup_at,coupon,penalty_line,review_penalty,created_at) values(?,?,?,?,?,?,?,?,?,clock_timestamp())",
+            id,owner,requestId,reviewId,total,pickupAt==null?null:java.sql.Timestamp.from(pickupAt),coupon,fee==null?null:fee.line,amount);
         for (var line : current.cart.lines()) {
             db.update("""
                 insert into order_items(order_id,menu_item_id,name,unit_price,quantity,prep_minutes)
@@ -81,7 +96,7 @@ class Checkout {
     }
 
     private static final String SUMMARY = """
-        select id,total,status,payment_status,created_at,payment_method,pickup_at,coupon,
+        select id,total,status,payment_status,created_at,payment_method,pickup_at,coupon,review_penalty,
             (select name from order_items where order_id=o.id order by id limit 1) dish,
             (select sum(quantity) from order_items where order_id=o.id) quantity,
             (select status from refunds where order_id=o.id) refund_status
@@ -96,7 +111,7 @@ class Checkout {
     static Summary map(java.sql.ResultSet rs,int row) throws java.sql.SQLException {
         return new Summary(rs.getObject("id",UUID.class),rs.getBigDecimal("total"),
             rs.getString("status"),rs.getString("payment_status"),rs.getTimestamp("created_at").toInstant(),
-            rs.getString("payment_method"),rs.getString("dish"),rs.getInt("quantity"),rs.getString("refund_status"),instant(rs,"pickup_at"),rs.getString("coupon"));
+            rs.getString("payment_method"),rs.getString("dish"),rs.getInt("quantity"),rs.getString("refund_status"),instant(rs,"pickup_at"),rs.getString("coupon"),rs.getInt("review_penalty"));
     }
 
     List<Summary> recent(long owner, int offset, boolean refunds, boolean active, UUID before) {
@@ -118,8 +133,8 @@ class Checkout {
     Order find(long owner, UUID id) {
         var summary = db.query(SUMMARY+" and id=?",Checkout::map,owner,id).stream().findFirst()
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        var lines = db.query("select name,unit_price,quantity,id,stars::integer,prep_minutes from order_items where order_id=? order by id",
-            (rs,n) -> new Line(rs.getString(1),rs.getBigDecimal(2),rs.getInt(3),rs.getLong(4),(Integer)rs.getObject(5),rs.getInt(6)),id);
+        var lines = db.query("select name,unit_price,quantity,id,stars::integer,prep_minutes,exists(select 1 from dish_reviews r where r.line_id=i.id),menu_item_id from order_items i where order_id=? order by id",
+            (rs,n) -> new Line(rs.getString(1),rs.getBigDecimal(2),rs.getInt(3),rs.getLong(4),(Integer)rs.getObject(5),rs.getInt(6),rs.getBoolean(7),"COLLECTED".equals(summary.status)?rs.getObject(8,Long.class):null),id);
         var history = db.query("""
             select status,changed_at from order_status_history where order_id=? order by id
             """,(rs,n) -> new Milestone(rs.getString(1),rs.getTimestamp(2).toInstant()),id);

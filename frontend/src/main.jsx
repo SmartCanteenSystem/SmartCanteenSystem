@@ -1,3 +1,4 @@
+import {Reviews} from "./Reviews";
 import {ConnectionNotice} from "./Connection";
 import "./release.css";
 import {visiblePoll} from "./visiblePoll.js";
@@ -268,10 +269,11 @@ function Menu({ session, logout }) {
         )}
         {admin && <Sales token={session.token}/>}
         {admin && <Audit token={session.token}/>}
+        {admin && <Reviews admin token={session.token}/>}
         {admin && <TrendSettings token={session.token}/>}
         {basket.enabled && (
           <Service token={session.token}>
-            <CampusHub data={campus} owner={storageKey} orders={orders} />
+            <CampusHub token={session.token} data={campus} owner={storageKey} orders={orders} />
           </Service>
         )}
         {basket.enabled && (

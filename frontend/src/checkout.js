@@ -39,7 +39,7 @@ export async function openCheckout(id, token, hideDialogs, mode, expectedPaise) 
     amount !== expectedPaise ||
     currency !== "INR" ||
     !Number.isSafeInteger(amount) ||
-    amount < 1
+    amount < 100
   )
     throw new Error("Invalid checkout");
   await loadCheckout();

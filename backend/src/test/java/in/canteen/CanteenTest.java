@@ -44,6 +44,17 @@ class CanteenTest {
     @Autowired BCryptPasswordEncoder passwords;
     @Autowired MockMvc mvc;
 
+    // These tests share a database and create many orders in the same quarter hour.
+    // Isolate unrelated scenarios from the accumulated bookings and restore the site limit.
+    private int previousCapacity;
+    @org.junit.jupiter.api.BeforeEach void reserveTestSpace(){
+        previousCapacity=db.queryForObject("select capacity from kitchen_service",Integer.class);
+        db.update("update kitchen_service set capacity=500");
+    }
+    @org.junit.jupiter.api.AfterEach void restoreTestSpace(){
+        db.update("update kitchen_service set capacity=?",previousCapacity);
+    }
+
     @Test void contractMatchesRegisteredRoutes() throws Exception {
         var mapping = mvc.getDispatcherServlet().getWebApplicationContext().getBean(
             "requestMappingHandlerMapping",
@@ -447,6 +458,102 @@ class CanteenTest {
         }
     }
 
+    @org.springframework.transaction.annotation.Transactional
+    @Test void orderAlertsAndLimits() throws Exception {
+        String email=UUID.randomUUID()+"@example.test";
+        call("POST","register",null,Map.of("email",email,"password",password,"role","STUDENT"),201);
+        String user=login(email),chef=login(staffEmail),path="orders/alerts";
+        var state=call("GET",path,user,null,200);
+        assertFalse(state.get("enabled").asBoolean());
+        String key=state.get("applicationKey").asText();
+        assertEquals(87,key.length());
+        var sub=Map.of("endpoint","https://fcm.googleapis.com/fcm/send/test-device","dh",key,"auth","a".repeat(22));
+        call("PUT",path,user,Map.of("endpoint","https://example.org/fake","dh",key,"auth","a".repeat(22)),400);
+        call("PUT",path,user,sub,204);
+        assertTrue(call("GET",path,user,null,200).get("enabled").asBoolean());
+        UUID ticket=UUID.randomUUID();
+        db.update("insert into orders(id,user_id,request_id,review_id,total,status,payment_status,payment_method) select ?,id,?,?,25,'PREPARING','VERIFIED','CASH' from users where email=?",
+            ticket,UUID.randomUUID(),"a".repeat(64),email);
+        db.update("update orders set status='READY' where id=?",ticket);
+        assertEquals("READY",db.queryForObject("select event from push_queue where ticket=?",String.class,ticket));
+        call("DELETE",path,user,null,204);
+        assertEquals(0,db.queryForObject("select count(*) from push_queue where ticket=?",Integer.class,ticket));
+        assertFalse(call("GET",path,user,null,200).get("enabled").asBoolean());
+        var plan=call("GET","kitchen/service",chef,null,200);
+        for(double cap:new double[]{0,-1,1.5,501})
+            call("PUT","kitchen/service",chef,Map.of("revision",plan.get("revision"),"accepting",true,"capacity",cap),400);
+        var reduced=call("PUT","kitchen/service",chef,Map.of("revision",plan.get("revision"),"accepting",true,"capacity",1),200);
+        var slot=reduced.at("/slots/0").asText();
+        UUID id=UUID.randomUUID();
+        try {
+            db.update("insert into orders(id,user_id,request_id,review_id,total,pickup_at) select ?,id,?,?,25,?::timestamptz from users where email=?",
+                id,UUID.randomUUID(),"d".repeat(64),slot,email);
+            assertFalse(call("GET","orders/service",user,null,200).get("slots").toString().contains(slot));
+            db.update("update orders set status='CANCELLED' where id=?",id);
+            assertTrue(call("GET","orders/service",user,null,200).get("slots").toString().contains(slot));
+        } finally {
+            call("PUT","kitchen/service",chef,Map.of("revision",reduced.get("revision"),"accepting",true,"capacity",plan.get("capacity")),200);
+        }
+    }
+
+    @Test void dishReportAndPenalty() throws Exception {
+        String manager=login(admin), email=UUID.randomUUID()+"@example.test";
+        var tokens=new ArrayList<String>();
+        for(int i=0;i<4;i++) {
+            String address=i+email;
+            call("POST","register",null,Map.of("email",address,"password",password,"role","STUDENT"),201);
+            tokens.add(login(address));
+        }
+        String owner=tokens.getFirst();
+        long category=call("POST","admin/categories",manager,Map.of("name",UUID.randomUUID().toString()),201).get("id").asLong();
+        long dish=call("POST","admin/items",manager,Map.of("name","Toast","categoryId",category,
+            "price",25,"available",true,"description","Fresh"),201).get("id").asLong();
+        UUID id=UUID.randomUUID();
+        db.update("""
+            insert into orders(id,user_id,request_id,review_id,total,status,payment_status,payment_method)
+            select ?,id,?,?,25,'READY','VERIFIED','CASH' from users where email=?
+            """,id,UUID.randomUUID(),"c".repeat(64),"0"+email);
+        long line=db.queryForObject("insert into order_items(order_id,menu_item_id,name,quantity,unit_price) values (?,?,'Toast',1,25) returning id",Long.class,id,dish);
+        String write="orders/"+id+"/reviews/"+line, list="orders/dishes/"+dish+"/reviews",
+               report="orders/reviews/"+line+"/report", decision="admin/reviews/"+line;
+        var body=Map.of("message","Nice toast");
+        call("POST",write,owner,body,409);
+        db.update("update orders set status='COLLECTED' where id=?",id);
+        call("POST",write,tokens.get(1),body,409);
+        call("POST",write,owner,Map.of("message"," "),400);
+        call("POST",write,owner,body,204);
+        call("POST",write,owner,body,409);
+        assertEquals("Nice toast",call("GET",list,tokens.get(1),null,200).at("/0/message").asText());
+        var reason=Map.of("reason","SPAM");
+        call("POST",report,owner,reason,409);
+        call("POST",report,tokens.get(1),reason,204);
+        call("POST",report,tokens.get(1),reason,409);
+        call("POST",report,tokens.get(2),reason,204);
+        var sanction=Map.of("remove",true,"amount",12);
+        call("POST",decision,manager,sanction,409);
+        call("POST",report,tokens.get(3),reason,204);
+        assertEquals(0,call("GET",list,owner,null,200).size());
+        call("POST",decision,owner,sanction,403);
+        call("POST",decision,manager,Map.of("remove",true,"amount",501),400);
+        call("POST",decision,manager,Map.of("remove",true,"amount",2.5),400);
+        call("POST","cart/items",owner,Map.of("itemId",dish,"quantity",1),200);
+        var old=call("GET","orders/review",owner,null,200);
+        assertTrue(old.path("penalty").isNull());
+        call("POST",decision,manager,sanction,204);
+        call("POST",decision,manager,sanction,409);
+        String key=UUID.randomUUID().toString();
+        call("POST","orders",owner,Map.of("requestId",key,"reviewId",old.get("reviewId")),412);
+        var review=call("GET","orders/review",owner,null,200);
+        assertEquals(12,review.at("/penalty/amount").asInt());
+        call("POST","orders",owner,Map.of("requestId",key,"reviewId",review.get("reviewId")),412);
+        var accepted=Map.of("requestId",key,"reviewId",review.get("reviewId"),"acceptedPenalty",12);
+        var placed=call("POST","orders",owner,accepted,200);
+        assertEquals(37,placed.at("/summary/total").asInt());
+        assertEquals(placed,call("POST","orders",owner,accepted,200));
+        assertEquals(placed.at("/summary/id"),call("GET","orders/review",owner,null,200).at("/penalty/pendingOrder"));
+        call("POST","orders/"+placed.at("/summary/id").asText()+"/cancel",owner,null,204);
+        assertEquals(12,call("GET","orders/review",owner,null,200).at("/penalty/amount").asInt());
+    }
     @Test void checkoutRejectsChangesAndDeduplicates() throws Exception {
         String email = UUID.randomUUID()+"@example.test";
         for (String address : List.of(email,"other"+email))
@@ -527,7 +634,8 @@ class CanteenTest {
     @ValueSource(strings={"RAZORPAY","UPI","CASH"})
     void kitchenRequiresVerifiedPayment(String method) throws Exception {
         var email = UUID.randomUUID()+"@example.test";
-        call("POST","register",null,Map.of("email",email,"password",password,"role","STUDENT"),201);
+        call("POST","register",null,Map.of("email",email,"password",password,"role","STUDENT",
+            "name","Aditya Dhote","mobile","9000000000","avatar",1),201);
         String customer = login(email), staff = login(staffEmail);
         var owner = db.queryForObject("select id from users where email=?",Long.class,email);
         UUID id = UUID.randomUUID();
@@ -561,6 +669,8 @@ class CanteenTest {
         assertEquals(2,ticket.get("lines").size());
         assertEquals(2,ticket.at("/lines/0/quantity").asInt());
         assertFalse(ticket.has("userId"));
+        assertEquals("Aditya Dhote",ticket.path("customerName").asText());
+        assertFalse(ticket.has("mobile") || ticket.has("email"));
         assertTrue(ticket.at("/lines/0/prepMinutes").asInt()>0);
         assertTrue(ticket.get("paidAt").isTextual());
         call("POST",command,staff,prepare,409);
@@ -624,6 +734,10 @@ class CanteenTest {
         call("POST",path+"/checkout",null,null,401);
         call("POST",path+"/checkout",login(staffEmail),null,403);
         call("POST",path+"/checkout",other,null,404);
+        db.update("update orders set total=0.99 where id=?",id);
+        call("POST",path+"/checkout",customer,null,400);
+        assertEquals(0,db.queryForObject("select count(*) from payments where order_id=?",Integer.class,id));
+        db.update("update orders set total=60 where id=?",id);
         var checkout=call("POST",path+"/checkout",customer,Map.of("amount",1),200);
         assertEquals(6000,checkout.get("amount").asInt());
         assertEquals(checkout,call("POST",path+"/checkout",customer,null,200));
@@ -945,7 +1059,8 @@ class CanteenTest {
         assertEquals(id.toString(),call("GET","orders?active=true",customer,null,200).at("/0/id").asText());
         var old=Map.of("code",call("POST",issue,customer,null,200).get("code").asText());
         call("POST",check,customer,old,403);
-        call("POST",check,staff,old,200);
+        assertTrue(call("POST",check,staff,old,200).path("customerName").isNull());
+        db.update("update users set full_name='Aditya Dhote' where email=?",email);
         db.update("update pickup_qr set issued_at=now()-interval '10 minutes',expires_at=now()-interval '5 minutes' where order_id=?",id);
         call("POST",collect,staff,old,410);
         var revoked=Map.of("code",call("POST",issue,customer,null,200).get("code").asText());
@@ -954,7 +1069,10 @@ class CanteenTest {
         call("POST",collect,staff,revoked,404);
         db.update("update orders set status='READY' where id=?",id);
         var code=Map.of("code",call("POST",issue,customer,null,200).get("code").asText());
-        assertEquals("Poha",call("POST",check,staff,code,200).at("/lines/0/name").asText());
+        var verifiedTicket=call("POST",check,staff,code,200);
+        assertEquals("Poha",verifiedTicket.at("/lines/0/name").asText());
+        assertEquals("Aditya Dhote",verifiedTicket.path("customerName").asText());
+        assertFalse(verifiedTicket.has("mobile") || verifiedTicket.has("email"));
         var gate=new java.util.concurrent.CyclicBarrier(2);
         try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
             java.util.concurrent.Callable<Integer> attempt=()->{

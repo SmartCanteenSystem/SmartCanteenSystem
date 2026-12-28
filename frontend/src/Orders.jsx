@@ -1,3 +1,5 @@
+import {WriteReview} from "./Reviews";
+import {createPortal} from "react-dom";
 import {useOffline,ConnectionNotice} from "./Connection";
 import {prepDuration} from "./prep.js";
 import {visiblePoll} from "./visiblePoll.js";
@@ -83,6 +85,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
       }
       setScreen({
         review: data.cart,
+        penalty: data.penalty,
         wallet: data.wallet,
         plan,
         payload: { requestId: crypto.randomUUID(), reviewId: data.reviewId },
@@ -90,7 +93,11 @@ export function Orders({ state, review = false, closeCart, openCart }) {
     });
   }
   const gateway = useGateway(token, !!screen?.review);
-  const directCheckout = gateway === "test" || gateway === "live";
+  const canPayOnline = gateway === "test" || gateway === "live";
+  const reviewedTotal=screen?.review ? payable(screen.review.subtotal,screen.payload.coupon)+(screen.penalty?.amount||0):0;
+  const needsAcceptance=screen?.penalty && (screen.penalty.pendingOrder || screen.payload.acceptedPenalty!==screen.penalty.amount);
+  const directCheckout = canPayOnline && screen?.review &&
+    Math.round(reviewedTotal*100) >= 100;
   async function place(direct = false) {
     // A lost POST response may already have created the order.
     rememberScreen("orders");
@@ -100,7 +107,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
     await refresh();
     if (direct && directCheckout && order.summary.status === "AWAITING_PAYMENT" &&
         order.summary.paymentStatus === "PENDING" && !order.summary.method) {
-      const reviewed = payable(screen.review.subtotal, screen.payload.coupon);
+      const reviewed = reviewedTotal;
       if (Math.round(reviewed * 100) !== Math.round(order.summary.total * 100)) {
         setError("Total changed. Review the order before paying.");
         return;
@@ -195,8 +202,8 @@ export function Orders({ state, review = false, closeCart, openCart }) {
       } catch { /* The tracker retries when connectivity returns. */ }
       setError("Payment unconfirmed. If debited, do not pay again. Check My orders or contact the counter.");
     } finally {
-      if (ref.current && !ref.current.open) ref.current.showModal();
       setBusy(false);
+      if (ref.current?.isConnected && !ref.current.open) ref.current.showModal();
     }
   }
   // Recover a lost callback even if no webhook reached the server. One
@@ -241,7 +248,8 @@ export function Orders({ state, review = false, closeCart, openCart }) {
           </>
         )}
       </button>
-      <dialog
+      {/* Checkout closes the cart. Keep the returning modal outside that hidden subtree. */}
+      {createPortal(<dialog
         ref={ref}
         className="order-panel"
         aria-label={title}
@@ -261,12 +269,13 @@ export function Orders({ state, review = false, closeCart, openCart }) {
             ". Payment "+order.summary.paymentStatus+
             (order.summary.refundStatus?". Refund "+order.summary.refundStatus:"")}
         </div>
+        {(screen?.review || (order && stage!=="CANCELLED")) && <CheckoutSteps stage={stage}/>}
         <ConnectionNotice/>
         {busy && <p>Please wait…</p>}
         {error && <p role="alert">{error}</p>}
         {screen?.unavailable && (
           <p role="alert">
-            Kitchen paused or pickup time expired. Your cart is saved. Close and
+            Kitchen paused, slot full or pickup time expired. Your cart is saved. Close and
             review again.
           </p>
         )}
@@ -304,7 +313,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
                 choose={(coupon) =>
                   setScreen({
                     ...screen,
-                    payload: { ...screen.payload, coupon },
+                    payload: { ...screen.payload, coupon, acceptedPenalty: undefined },
                   })
                 }
               />
@@ -320,35 +329,47 @@ export function Orders({ state, review = false, closeCart, openCart }) {
                 <strong>{formatPrice(line.amount)}</strong>
               </div>
             ))}
+            {screen.penalty && <section className="fee-note">
+              <strong>Review penalty · {formatPrice(screen.penalty.amount)}</strong>
+              {screen.penalty.pendingOrder ? <>
+                <p>This fee is already on an unpaid order. Pay or cancel it before placing another.</p>
+                <button type="button" onClick={()=>{close();closeCart?.();state.orders.current(false,screen.penalty.pendingOrder)}}>Open unpaid order</button>
+              </> : <>
+                <p>An admin confirmed a review violation after 3 reports. Contact the counter to dispute it. If cancelled unpaid, this fee carries over.</p>
+                <label><input type="checkbox" disabled={busy} checked={!needsAcceptance}
+                  onChange={e=>setScreen({...screen,payload:{...screen.payload,acceptedPenalty:e.target.checked?screen.penalty.amount:undefined}})}/> I accept the total of {formatPrice(reviewedTotal)}</label>
+              </>}
+            </section>}
             {screen.payload.coupon && (
               <p className="discount-line">
                 CAMPUS10 <b>−₹10</b>
               </p>
             )}
+            {canPayOnline && !directCheckout && <p>Razorpay needs at least ₹1. Choose UPI or cash after placing this order.</p>}
             {directCheckout && !error && (
               <div className="mt-5">
                 <button type="button" className="primary w-full"
-                  disabled={offline || busy || !screen.plan.accepting}
+                  disabled={offline || busy || !!needsAcceptance || (screen.plan.remaining===0 && !screen.payload.pickupAt) || !screen.plan.accepting}
                   onClick={() => run(() => place(true))}>
                   Place &amp; pay with Razorpay
-                  {" · " + formatPrice(payable(screen.review.subtotal, screen.payload.coupon))}
+                  {" · " + formatPrice(reviewedTotal)}
                 </button>
                 <p className="mt-2 text-sm">
                   {gateway === "test" ? "Test mode · No real charge." : "Real payment · Verified automatically."} No UTR required.
                 </p>
-                <p className="mt-3 text-sm">Or place the order and choose a payment method next.</p>
+                <p className="mt-3 text-sm">Prefer UPI or cash? Use the button below and choose how to pay.</p>
               </div>
             )}
             <button
               className={directCheckout && !error ? "w-full mt-2" : "primary w-full mt-5"}
-              disabled={offline || busy || !screen.plan.accepting}
+              disabled={offline || busy || !!needsAcceptance || (screen.plan.remaining===0 && !screen.payload.pickupAt) || !screen.plan.accepting}
               onClick={() => run(place)}
             >
               {error
                 ? "Retry same order"
                 : "Place order · " +
                   formatPrice(
-                    payable(screen.review.subtotal, screen.payload.coupon),
+                    reviewedTotal,
                   )}
             </button>
           </>
@@ -374,9 +395,9 @@ export function Orders({ state, review = false, closeCart, openCart }) {
               logout={logout}
             />
             <Receipt order={order} token={token} logout={logout} />
-            <small>Order reference</small>
+            <small>Order reference · #{trackingId.slice(0,8)}</small>
             <PickupTime ticket={order.summary} />
-            <p className="break-all mb-4">{order.summary.id}</p>
+            <p className="break-all mb-4 text-xs">{order.summary.id}</p>
             <div className="rounded-xl bg-amber-50 p-4 mb-4">
               <strong>
                 {order.summary.status === "AWAITING_PAYMENT"
@@ -386,8 +407,7 @@ export function Orders({ state, review = false, closeCart, openCart }) {
               {stage === "AWAITING_PAYMENT" &&
                 order.summary.paymentStatus === "PENDING" && (
                   <p>
-                    Waiting for verification before sending this order to the
-                    kitchen.
+                    Choose one payment method below. Your order goes to the kitchen after verification.
                   </p>
                 )}
             </div>
@@ -410,7 +430,9 @@ export function Orders({ state, review = false, closeCart, openCart }) {
             {trackingError && (
               <p role="alert">Tracking is temporarily offline. Retrying…</p>
             )}
-            <ol className="mb-4" aria-label="Order timeline">
+            <details className="order-log">
+              <summary>Order timeline</summary>
+              <ol className="mb-4" aria-label="Order timeline">
               {order.history?.map((event, i) => (
                 <li
                   key={i}
@@ -425,7 +447,8 @@ export function Orders({ state, review = false, closeCart, openCart }) {
                   </time>
                 </li>
               ))}
-            </ol>
+              </ol>
+            </details>
             {stage === "COLLECTED" && <h3>Rate your food</h3>}
             {order.lines.map((line, i) => (
               <div key={line.lineId ?? i}>
@@ -434,15 +457,17 @@ export function Orders({ state, review = false, closeCart, openCart }) {
                   each
                 </p>
                 {stage === "COLLECTED" && line.lineId != null && (
-                  <Stars
+                  <><Stars
                     line={line}
                     token={token}
                     id={trackingId}
                     logout={logout}
                   />
+                  {line.itemId!=null && <WriteReview key={trackingId+":"+line.lineId} line={line} token={token} id={trackingId}/>}</>
                 )}
               </div>
             ))}
+            {order.summary.reviewPenalty>0 && <p>Review penalty · {formatPrice(order.summary.reviewPenalty)}</p>}
             {order.summary.coupon && (
               <p className="discount-line">
                 CAMPUS10 <b>−₹10</b>
@@ -471,7 +496,28 @@ export function Orders({ state, review = false, closeCart, openCart }) {
             )}
           </section>
         )}
-      </dialog>
+      </dialog>, document.body)}
     </>
   );
+}
+
+function CheckoutSteps({stage}) {
+  const step = !stage ? 0 : stage==="AWAITING_PAYMENT" ? 1 :
+    ["READY","COLLECTED"].includes(stage) ? 3 : 2;
+  const next = {
+    PAID:"Payment verified. The kitchen will accept your order next.",
+    ACCEPTED:"Order accepted. You can close this window and track it in My orders.",
+    PREPARING:"Wait for Ready before going to the pickup counter.",
+    READY:"At the counter, show your pickup QR to staff.",
+    COLLECTED:"Picked up. Your receipt is available in My orders."
+  };
+  return <>
+    <ol className="checkout-steps" aria-label="Checkout progress">
+      {["Review","Pay","Kitchen","Pickup"].map((label,i)=>
+        <li key={label} aria-current={i===step?"step":undefined} data-complete={i<step || stage==="COLLECTED"}>
+          <span>{i<step || stage==="COLLECTED"?"✓":i+1}</span>{label}
+        </li>)}
+    </ol>
+    {next[stage] && <p className="next-step">{next[stage]}</p>}
+  </>;
 }

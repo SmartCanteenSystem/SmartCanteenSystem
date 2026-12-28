@@ -18,7 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 class Kitchen {
     enum Stage { PAID, ACCEPTED, PREPARING }
     record Portion(String name, int quantity, int prepMinutes) {}
-    record Ticket(UUID id, String status, Instant createdAt, Instant pickupAt, Instant paidAt, Instant startedAt, List<Portion> lines) {}
+    record Ticket(UUID id, String customerName, String status, Instant createdAt, Instant pickupAt, Instant paidAt, Instant startedAt, List<Portion> lines) {}
     record Advance(@NotNull Stage expected) {}
     private final JdbcTemplate db;
     Kitchen(JdbcTemplate db) { this.db = db; }
@@ -27,9 +27,9 @@ class Kitchen {
     List<Ticket> queue(@RequestParam(required=false) Stage status) {
         var tickets = new LinkedHashMap<UUID, Ticket>();
         db.query("""
-            select o.id,o.status,o.created_at,o.pickup_at,i.name,i.quantity,i.prep_minutes,
+            select o.id,u.full_name,o.status,o.created_at,o.pickup_at,i.name,i.quantity,i.prep_minutes,
                    timing.paid_at,timing.started_at
-              from orders o join order_items i on i.order_id=o.id
+              from orders o join users u on u.id=o.user_id join order_items i on i.order_id=o.id
              cross join lateral (
                 select min(changed_at) filter(where status='PAID') paid_at,
                        min(changed_at) filter(where status='PREPARING') started_at
@@ -41,7 +41,7 @@ class Kitchen {
             """, rs -> {
                 UUID id = rs.getObject("id",UUID.class);
                 if (!tickets.containsKey(id)) {
-                    tickets.put(id,new Ticket(id,rs.getString("status"),
+                    tickets.put(id,new Ticket(id,rs.getString("full_name"),rs.getString("status"),
                         rs.getTimestamp("created_at").toInstant(),Checkout.instant(rs,"pickup_at"),
                         Checkout.instant(rs,"paid_at"),Checkout.instant(rs,"started_at"),new ArrayList<>()));
                 }

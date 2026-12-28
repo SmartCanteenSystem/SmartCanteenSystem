@@ -1,3 +1,4 @@
+import {DeviceAlerts} from "./Alerts";
 import {visiblePoll} from "./visiblePoll.js";
 import React, { useState, useRef, useEffect } from "react";
 import {
@@ -58,7 +59,7 @@ const alerts = {
   PROCESSED: "Refunded",
   FAILED: "Refund needs review",
 };
-export function CampusHub({ data, owner, orders }) {
+export function CampusHub({ token, data, owner, orders }) {
   const modal = useRef(null);
   const storage = "canteen-read-" + owner;
   const [seen, mark] = useState(() => {
@@ -138,7 +139,9 @@ export function CampusHub({ data, owner, orders }) {
             </p>
           </div>
         )}
+        <DeviceAlerts token={token} orders={orders}/>
         <div className="hub-head">
+
           <h3>Notifications</h3>
           {unread > 0 && (
             <button onClick={() => read(rows.map(noticeKey))}>

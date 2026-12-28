@@ -28,7 +28,7 @@ import {
 } from "lucide-react";
 import { formatPrice } from "./menu";
 import { CartButton } from "./Cart";
-import { sheets } from "./photos";
+import { sheets, localCover, canonical } from "./photos";
 import { Theme, Guide } from "./Interactions";
 import { badgeFor, shareLabel } from "./shares";
 const photos = [
@@ -69,8 +69,11 @@ export function Photo({name,hero=false,custom}){
   return <DefaultPhoto name={name} hero={hero}/>;
 }
 function DefaultPhoto({ name, hero }) {
+  name=canonical(name);
+  const extra=localCover(name);
   const sheet = sheets.findIndex((names) => names.includes(name));
-  const state = usePhoto(sheet < 0 ? "/menu.webp" : sheet ? "/plates.webp" : "/bites.webp");
+  const state = usePhoto(extra ? extra.src : sheet < 0 ? "/menu.webp" : sheet ? "/plates.webp" : "/bites.webp");
+  if(extra)return <div className="photo square" aria-hidden="true" data-photo={state} style={{backgroundImage:"url("+extra.src+")",backgroundSize:"401% 401%",backgroundPosition:extra.position}}/>;
   if (sheet >= 0) {
     const pos = sheets[sheet].indexOf(name);
     return (

@@ -15,8 +15,8 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api")
 @Transactional
 class ServicePlan {
-    record Plan(boolean accepting, long revision, List<Instant> slots) {}
-    record Change(@NotNull Boolean accepting, @NotNull Long revision) {}
+    record Plan(boolean accepting, long revision, List<Instant> slots, int capacity, int remaining) {}
+    record Change(@NotNull Boolean accepting, @NotNull Long revision, @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(500) @jakarta.validation.constraints.Digits(integer=3,fraction=0) java.math.BigDecimal capacity) {}
     private final JdbcTemplate db;
     ServicePlan(JdbcTemplate db) { this.db=db; }
 
@@ -27,27 +27,36 @@ class ServicePlan {
 
     @PutMapping("/kitchen/service")
     Plan change(@Valid @RequestBody Change input) {
-        if (db.update("update kitchen_service set accepting=?,revision=revision+1 where revision=?",
-                input.accepting(),input.revision())!=1)
+        if (db.update("update kitchen_service set accepting=?,capacity=coalesce(?,capacity),revision=revision+1 where revision=?",
+                input.accepting(),input.capacity(),input.revision())!=1)
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         return read();
     }
 
-    // Shared locks allow concurrent checkouts but serialize them with a staff pause.
+    // Hold the singleton until insertion. Count after acquiring it so waiters see committed orders.
     static Plan load(JdbcTemplate db,boolean lock) {
-        return db.queryForObject("select accepting,revision,clock_timestamp() from kitchen_service"
-            +(lock?" for share":""), (rs,n)->{
-                boolean open=rs.getBoolean(1);
-                long first=(rs.getTimestamp(3).toInstant().getEpochSecond()+600)/900+1;
-                List<Instant> slots=open ? LongStream.range(first,first+8)
-                    .mapToObj(i->Instant.ofEpochSecond(i*900)).toList() : List.of();
-                return new Plan(open,rs.getLong(2),slots);
-            });
+        record Settings(boolean open,long revision,int capacity) {}
+        var settings=db.queryForObject("select accepting,revision,capacity from kitchen_service"+
+            (lock?" for update":""),(rs,n)->new Settings(rs.getBoolean(1),rs.getLong(2),rs.getInt(3)));
+        long now=db.queryForObject("select floor(extract(epoch from clock_timestamp()))::bigint",Long.class);
+        long current=now/900, first=(now+600)/900+1;
+        var counts=new java.util.HashMap<Long,Integer>();
+        db.query("""
+            select floor(extract(epoch from coalesce(pickup_at,created_at))/900)::bigint,count(*)
+            from orders where status<>'CANCELLED' and coalesce(pickup_at,created_at)>=to_timestamp(?)
+            and coalesce(pickup_at,created_at)<to_timestamp(?) group by 1
+            """,(org.springframework.jdbc.core.RowCallbackHandler)rs->{counts.put(rs.getLong(1),rs.getInt(2));},
+            current*900,(first+8)*900);
+        var slots=LongStream.range(first,first+8)
+            .filter(i->settings.open && counts.getOrDefault(i,0)<settings.capacity)
+            .mapToObj(i->Instant.ofEpochSecond(i*900)).toList();
+        return new Plan(settings.open,settings.revision,slots,settings.capacity,
+            Math.max(0,settings.capacity-counts.getOrDefault(current,0)));
     }
 
     static void validate(JdbcTemplate db, Instant pickup) {
         var plan=load(db,true);
-        if(!plan.accepting() || (pickup!=null && !plan.slots().contains(pickup)))
+        if(!plan.accepting() || (pickup==null ? plan.remaining()==0 : !plan.slots().contains(pickup)))
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY);
     }
 }

@@ -1,3 +1,4 @@
+import {Reviews} from "./Reviews";
 import {cover} from "./Personal";
 import {visiblePoll} from "./visiblePoll.js";
 import { Photo } from "./Storefront";
@@ -94,6 +95,7 @@ export function DishDialog({ id, token, logout, onClose, basket, liked, onLike, 
             <small>{recipe ? "Sample recipe. Check with the kitchen for allergies." : "Ask the kitchen for ingredients."}</small>
           </div>
         </>}
+        {dish && basket.enabled && <Reviews key={dish.id} token={token} dish={dish.id}/>}
         {state==="offline" && <button onClick={()=>{setResult({state:"loading"});retry(n=>n+1)}}>Retry</button>}
         {changed && basket.error && <p role="alert">{basket.error}</p>}
       </div>

@@ -34,7 +34,7 @@ class Pickup {
 
     record Code(@NotNull @Pattern(regexp="[A-HJ-NP-Z2-9]{16}") String code) {}
     record Pass(String code,Instant expiresAt) {}
-    record Ticket(UUID id,List<Kitchen.Portion> lines) {}
+    record Ticket(UUID id,String customerName,List<Kitchen.Portion> lines) {}
     record Receipt(Checkout.Summary summary,List<Checkout.Line> lines,
                    Instant paidAt,BigDecimal paid,BigDecimal refunded,BigDecimal net) {}
 
@@ -76,19 +76,19 @@ class Pickup {
             where q.token_hash=? for update of o
             """,(rs,n)->rs.getObject(1,UUID.class),hash).stream().findFirst()
             .orElseThrow(()->new ResponseStatusException(NOT_FOUND));
-        db.query("""
+        String customerName = db.query("""
             select q.consumed_at is not null, q.expires_at<=clock_timestamp(),
-                   o.status='READY' and o.payment_status='VERIFIED'
-            from pickup_qr q join orders o on o.id=q.order_id
+                   o.status='READY' and o.payment_status='VERIFIED',u.full_name
+            from pickup_qr q join orders o on o.id=q.order_id join users u on u.id=o.user_id
             where q.order_id=? and q.token_hash=? for update of q
             """,rs->{
                 if(!rs.next())throw new ResponseStatusException(NOT_FOUND);
                 if(rs.getBoolean(1))throw new ResponseStatusException(CONFLICT);
                 if(rs.getBoolean(2))throw new ResponseStatusException(GONE);
                 if(!rs.getBoolean(3))throw new ResponseStatusException(UNPROCESSABLE_ENTITY);
-                return true;
+                return rs.getString(4);
             },id,hash);
-        return new Ticket(id,db.query("select name,quantity,prep_minutes from order_items where order_id=? order by id",
+        return new Ticket(id,customerName,db.query("select name,quantity,prep_minutes from order_items where order_id=? order by id",
             (rs,n)->new Kitchen.Portion(rs.getString(1),rs.getInt(2),rs.getInt(3)),id));
     }
 

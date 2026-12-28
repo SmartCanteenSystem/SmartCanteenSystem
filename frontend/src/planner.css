@@ -122,3 +122,10 @@
     font-size: 11px;
   }
 }
+.slot-limit{margin-top:12px;border-top:1px solid #8885;padding-top:10px;font-size:14px}
+.slot-limit summary{cursor:pointer;font-weight:700}
+.slot-limit p{max-width:62ch;margin:10px 0}
+.slot-limit input{background:transparent;color:inherit;width:72px;border:1px solid #8889;margin:6px;border-radius:10px;padding:8px}
+.slot-limit button{background:#17664c;color:white;border-radius:10px;padding:9px 14px}
+.slot-limit button:disabled{opacity:.55}
+.slot-limit small{display:block}

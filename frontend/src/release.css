@@ -54,3 +54,18 @@
     }
   }
 }
+
+.ticket-owner {display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;margin-top:10px}
+.ticket-owner h3 {margin:0}
+.ticket-owner bdi {font-weight:700;overflow-wrap:anywhere;font-size:1rem}
+.checkout-steps {list-style:none;display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0;padding:0;gap:5px}
+.checkout-steps li {border-top:3px solid var(--line);padding-top:8px;font-size:12px;font-weight:650;display:flex;align-items:center;gap:4px}
+.checkout-steps li[aria-current] {border-color:var(--accent)}
+.checkout-steps span {border-radius:50%;display:grid;place-items:center;height:18px;width:18px;font-size:11px;background:var(--line)}
+.checkout-steps li[aria-current] span {background:#b83109;color:white}
+.checkout-steps li[data-complete=true] {border-color:#23ab79}
+.checkout-steps li[data-complete=true] span {background:#11603f;color:white}
+.next-step {font-size:14px;font-weight:550;line-height:1.5}
+.order-log {margin:12px 0;font-size:14px}
+.order-log summary {padding:10px 0;font-weight:650;cursor:pointer}
+@media(max-width:400px){.checkout-steps li{flex-direction:column;gap:3px}}

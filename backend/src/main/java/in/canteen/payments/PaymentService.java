@@ -46,6 +46,7 @@ class PaymentService {
                     throw new ResponseStatusException(HttpStatus.CONFLICT);
                 return rs.getBigDecimal(1).movePointRight(2).longValueExact();
             },id,owner).stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (amount < 100) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         var pending = db.queryForList("""
             select provider_order from payments where order_id=? and method='RAZORPAY' and status='PENDING'
             """,String.class,id);

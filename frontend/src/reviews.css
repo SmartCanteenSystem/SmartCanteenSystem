@@ -1,0 +1,11 @@
+.food-reviews,.fee-note{padding:14px;margin:12px 0;border:1px solid #8886;border-radius:16px;font-size:14px;line-height:1.5;overflow-wrap:anywhere;text-align:left}
+.food-reviews summary{cursor:pointer;font-weight:700;padding:5px 0}
+.food-reviews article{border-top:1px solid #8885;margin-top:12px;padding-top:12px}
+.food-reviews p,.food-reviews label{display:block;margin:8px 0;white-space:pre-wrap}
+.food-reviews :is(textarea,input,select){display:block;width:100%;background:transparent;color:inherit;border-radius:10px;padding:10px;border:1px solid #8889;font-size:16px;margin:8px 0}
+.food-reviews textarea{min-height:90px}
+.food-reviews option{color:#222;background:#fff}
+.food-reviews button:not(.primary){border:1px solid #8888;border-radius:12px;padding:9px 12px;font-weight:600}
+.food-reviews button:disabled{opacity:.55}
+.fee-note{background:#ecad301a}
+.fee-note input[type=checkbox]{width:18px;height:18px;vertical-align:middle;appearance:auto}

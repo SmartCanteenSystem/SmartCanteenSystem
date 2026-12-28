@@ -61,5 +61,5 @@ export async function demoPickup(path, token, body) {
     t.history.push({ status: s.status, at: new Date().toISOString() });
     store.save(t);
   }
-  return { id: s.id, lines: t.lines };
+  return { id: s.id, customerName: t.customerName, lines: t.lines };
 }

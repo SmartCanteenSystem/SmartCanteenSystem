@@ -341,7 +341,11 @@ export function Scanner({ token, logout, load }) {
       {error && <p role="alert">{error}</p>}
       {ticket ? (
         <div>
-          <h3>{short(ticket.id)} · Ready</h3>
+          <div className="ticket-owner">
+            <h3>{short(ticket.id)} · Ready</h3>
+            <bdi>{ticket.customerName?.trim() || "Customer"}</bdi>
+          </div>
+          <p>Match the order number and items before handing over the food.</p>
           {ticket.lines.map((row, i) => (
             <p key={i}>
               {row.quantity} × {row.name}

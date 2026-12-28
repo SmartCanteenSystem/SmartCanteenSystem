@@ -1,3 +1,4 @@
+import {Photo} from "./Storefront";
 import React,{useRef,useState} from "react";
 import {Camera,MessageSquareText,Send,Check,X} from "lucide-react";
 import {request} from "./api";
@@ -26,7 +27,7 @@ export function PhotoEditor({row,photo,onPhoto,working,onWorking}){
     finally{bitmap?.close();onWorking(false)}
   }
   return <div className="upload-box">
-    {src?<img src={src} alt="Dish cover preview"/>:<Camera size={26}/>}
+    {src?<img src={src} alt="Dish cover preview"/>:row?.name?<div style={{width:64,height:64,overflow:"hidden",borderRadius:12}}><Photo name={row.name}/></div>:<Camera size={26}/>}
     <div><strong>Dish photo</strong><small>JPG, PNG or WebP · 5 MB max</small>
     <label className="file-choice">{working?"Preparing…":src?"Replace photo":"Upload photo"}
     <input disabled={working} type="file" accept="image/jpeg,image/webp,image/png" onChange={read}/></label>

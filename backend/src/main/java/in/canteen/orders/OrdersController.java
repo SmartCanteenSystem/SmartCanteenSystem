@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/orders")
 class OrdersController {
-    record Placement(@NotNull UUID requestId, @NotNull @Pattern(regexp="[0-9a-f]{64}") String reviewId, java.time.Instant pickupAt, @Pattern(regexp="CAMPUS10") String coupon) {}
+    record Placement(@NotNull UUID requestId, @NotNull @Pattern(regexp="[0-9a-f]{64}") String reviewId, java.time.Instant pickupAt, @Pattern(regexp="CAMPUS10") String coupon, @Min(1) @Max(500) @Digits(integer=3,fraction=0) java.math.BigDecimal acceptedPenalty) {}
     private final Checkout checkout;
 
     OrdersController(Checkout checkout) { this.checkout = checkout; }
@@ -23,7 +23,7 @@ class OrdersController {
 
     @PostMapping
     Checkout.Order place(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Placement input) {
-        return checkout.place(Long.parseLong(jwt.getSubject()),input.requestId,input.reviewId,input.pickupAt,input.coupon);
+        return checkout.place(Long.parseLong(jwt.getSubject()),input.requestId,input.reviewId,input.pickupAt,input.coupon,input.acceptedPenalty==null?null:input.acceptedPenalty.intValueExact());
     }
 
     @GetMapping

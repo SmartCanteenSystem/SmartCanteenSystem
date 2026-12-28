@@ -68,8 +68,8 @@ export function rate(path, token, body) {
   ticket.lines[Number(line) - 1].stars = body.stars;
   localStorage.setItem("demo-orders-" + token, JSON.stringify(rows));
 }
-export function sampleRewards() {
-  const rows = read("STUDENT");
+export function sampleRewards(owner="STUDENT") {
+  const rows = read(owner);
   if (rows.some((t) => t.rewardDemo)) return;
   const samples = seed.items
     .filter((i) => i.available)
@@ -105,7 +105,7 @@ export function sampleRewards() {
       };
     });
   localStorage.setItem(
-    "demo-orders-STUDENT",
+    "demo-orders-"+owner,
     JSON.stringify([...rows, ...samples]),
   );
 }

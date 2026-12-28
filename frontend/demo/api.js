@@ -1,3 +1,4 @@
+import {reviews,reviewed,due} from "./reviews.js";
 import {prep} from "../src/prep.js";
 import {demoReport} from "./sales.js";
 import { campus, rate } from "./demoCampus.js";
@@ -11,6 +12,7 @@ import seed from "./seed.json" with { type: "json" };
 import {authenticate,isStudent,restoreSession} from "./previewSession.js";
 const key = "canteen-preview-v1";
 export async function request(path, token, method = "GET", body, version) {
+  if(path.includes("/reviews"))return reviews(path,token,method,body);
   if(path==="orders/feedback"||path==="admin/feedback"){
     const all=JSON.parse(localStorage.getItem("sc-feedback")||"[]");
     if(path==="admin/feedback"&&token==="ADMIN"&&method==="GET")return all;
@@ -135,13 +137,14 @@ function orders(menu, token, path, method, body) {
     return {
       ...ticket,
       summary: {...ticket.summary, refundStatus:ticket.refund?.status},
-      lines:ticket.lines.map((line,i)=>({...line,lineId:i+1})),
+      lines:ticket.lines.map((line,i)=>({...line,lineId:i+1,reviewed:reviewed(ticket.summary.id,i+1)})),
     };
   }
   const cart = demoCart(menu, token, "cart", "GET");
-  const reviewId = JSON.stringify(cart);
+  const penalty=due(token,saved);
+  const reviewId = JSON.stringify(penalty?[cart,penalty]:cart);
   const { wallet } = campus(token, isStudent(token));
-  if (path === "orders/review") return { cart, reviewId, wallet };
+  if (path === "orders/review") return { cart, reviewId, wallet, penalty };
   if (method === "POST") {
     const prior = saved.find((entry) => entry.requestId === body.requestId);
     if (prior) {
@@ -159,11 +162,14 @@ function orders(menu, token, path, method, body) {
     )
       throw Object.assign(Error(), { status: 409 });
     validate(body);
+    if(penalty?.pendingOrder || body.acceptedPenalty!==penalty?.amount)throw Object.assign(Error(),{status:412});
     if (!cart.ready || reviewId !== body.reviewId)
       throw Object.assign(Error(), { status: 412 });
     const order = {
+      penaltyLine:penalty?.line,
       requestId: body.requestId,
       reviewId,
+      customerName: restoreSession()?.token === token ? restoreSession()?.user.name || null : null,
       history: [{ status: "AWAITING_PAYMENT", at: new Date().toISOString() }],
       summary: {
         pickupAt: body.pickupAt || null,
@@ -172,8 +178,9 @@ function orders(menu, token, path, method, body) {
         paymentStatus: "PENDING",
         createdAt: new Date().toISOString(),
         coupon: body.coupon || null,
+        reviewPenalty:penalty?.amount||0,
         total:
-          (Math.round(cart.subtotal * 100) - (body.coupon ? 1000 : 0)) / 100,
+          (Math.round(cart.subtotal * 100) + (penalty?.amount||0)*100 - (body.coupon ? 1000 : 0)) / 100,
       },
       lines: cart.lines.map((row) => ({
         itemId: row.itemId,

@@ -31,6 +31,8 @@ export function Gateway({summary,mode,busy,pay}) {
     {pending?"Online payment unavailable. If debited, contact the counter before retrying.":
       "Online payment unavailable. Choose UPI or cash below."}
   </p>;
+  if (!pending && Math.round(summary.total*100)<100)
+    return <p className="mb-3">Razorpay needs at least ₹1. Choose UPI or cash below.</p>;
   const amount=formatPrice(summary.total);
   return <>
     {pending && mode!=="demo" && <div className="mb-3">

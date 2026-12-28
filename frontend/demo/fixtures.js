@@ -38,6 +38,7 @@ function samples() {
       }));
     return {
       fixture: true,
+      customerName: ["Aarav Patil","Neha Shah","Kabir Joshi"][i],
       summary: {
         id: ref + "0000-0000-4000-8000-000000000000",
         status: history.at(-1).status,
@@ -65,7 +66,7 @@ export function kitchen(path, method, body) {
       next[o.summary.status],
   );
   if (method === "GET")
-    return active.sort((a,b) => Date.parse(a.summary.createdAt) - Date.parse(b.summary.createdAt)).map((o) => ({ ...o.summary, lines: o.lines, paidAt:o.history.find(h=>h.status==="PAID")?.at, startedAt:o.history.find(h=>h.status==="PREPARING")?.at }));
+    return active.sort((a,b) => Date.parse(a.summary.createdAt) - Date.parse(b.summary.createdAt)).map((o) => ({ ...o.summary, customerName:o.customerName, lines: o.lines, paidAt:o.history.find(h=>h.status==="PAID")?.at, startedAt:o.history.find(h=>h.status==="PREPARING")?.at }));
   const ticket = active.find((o) => o.summary.id === path.split("/")[1]);
   if (!ticket || ticket.summary.status !== body.expected)
     throw Object.assign(Error(), { status: 409 });

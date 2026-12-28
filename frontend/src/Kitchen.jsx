@@ -110,7 +110,7 @@ export default function Kitchen({ session, logout }) {
   const late = queue?.filter(t=>timings.get(t.id).left<=0).length || 0;
   const visible=queue?.filter(t=>(!filter||t.status===filter)
     && (!lateOnly || timings.get(t.id).left<=0)
-    && (t.id.toLowerCase().startsWith(term)||t.lines.some(l=>l.name.toLowerCase().includes(term))));
+    && (t.id.toLowerCase().startsWith(term)||t.customerName?.toLowerCase().includes(term)||t.lines.some(l=>l.name.toLowerCase().includes(term))));
   return (
     <main>
       <small>Staff · Verified payments only</small>
@@ -126,7 +126,7 @@ export default function Kitchen({ session, logout }) {
       <Scanner token={session.token} logout={logout} load={load} />
       <Refunds token={session.token} logout={logout} revision={revision} />
       <label className="queue-find">Find order
-        <input type="search" maxLength={37} value={query} placeholder="Order ID or dish name"
+        <input type="search" maxLength={60} value={query} placeholder="Order ID, customer or dish"
           onChange={e=>search(e.target.value)}/>
       </label>
       <div className="tools mb-6">
@@ -152,7 +152,8 @@ export default function Kitchen({ session, logout }) {
       {!visible ? (
         !error && <p>Loading orders…</p>
       ) : !visible.length ? (
-        <p>No orders in this queue.</p>
+        <p>{term ? "No match. Try the order number, customer name or dish." : "No orders in this queue."}
+          {(term || filter || lateOnly) && <button onClick={()=>{search("");setFilter("");showLate(false)}}>Show all orders</button>}</p>
       ) : (
         <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {visible.map((ticket) => (
@@ -169,7 +170,10 @@ export default function Kitchen({ session, logout }) {
                   min ago
                 </span>
               </div>
-              <h3 id={"order-"+ticket.id}>#{ticket.id.slice(0, 8)}</h3>
+              <div className="ticket-owner">
+                <h3 id={"order-"+ticket.id}>#{ticket.id.slice(0, 8)}</h3>
+                <bdi>{ticket.customerName?.trim() || "Customer"}</bdi>
+              </div>
               <KitchenEstimate timing={timings.get(ticket.id)} />
               <PickupTime ticket={ticket} />
               <ul className="mb-6 mt-3 grow">

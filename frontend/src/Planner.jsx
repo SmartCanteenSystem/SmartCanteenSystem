@@ -61,13 +61,14 @@ export function ChooseTime({ plan, value, choose, disabled }) {
         value={value || ""}
         onChange={(e) => choose(e.target.value || null)}
       >
-        <option value="">As soon as possible</option>
+        <option value="" disabled={plan.remaining===0}>{plan.remaining===0?"Current slot full · Pick a later time":"As soon as possible"}</option>
         {plan.slots.map((s) => (
           <option key={s} value={s}>
             {label(s)}
           </option>
         ))}
       </select>
+      {plan.remaining===0&&!value && <b role="status">{plan.slots.length?"Choose a later pickup to continue.":"All slots are full. Your cart is saved."}</b>}
       <small>
         {value
           ? "Target time only. Pay early to allow enough time for preparation."
@@ -97,16 +98,18 @@ export function Service({ token, queue, children, staff = false }) {
     const stop = visiblePoll(load, 15000);
     return () => { current = false; stop(); };
   }, [path, token]);
-  async function toggle() {
+  const [limit,edit]=useState("");
+  async function toggle(capacity) {
     wait(true);
     warn("");
     try {
       set(
         await request(path, token, "PUT", {
-          accepting: !plan.accepting,
+          accepting: capacity ? plan.accepting : !plan.accepting, capacity,
           revision: plan.revision,
         }),
       );
+      edit("");
     } catch {
       warn(
         "Status may have changed. Check the latest service setting before retrying.",
@@ -148,16 +151,16 @@ export function Service({ token, queue, children, staff = false }) {
               : !plan.accepting
                 ? "Existing orders continue"
                 : staff
-                  ? "Accepting orders · Break pickup enabled"
-                  : "Break pickup available"}
+                  ? plan.remaining==null?"Accepting orders":plan.remaining+" of "+plan.capacity+" places left this quarter hour"
+                  : plan.remaining===0?"Current slot full · Check later times":"Break pickup available"}
           </small>
         </div>
         {staff ? (
-          <button disabled={!plan || busy} onClick={toggle}>
+          <button disabled={!plan || busy} onClick={()=>toggle()}>
             {plan && !plan.accepting ? "Resume orders" : "Pause orders"}
           </button>
         ) : (
-          plan?.accepting && (
+          plan?.accepting && plan.slots.length>0 && (
             <span className="next-break">
               <Clock3 size={14} />
               {time(plan.slots[0])} IST
@@ -166,6 +169,15 @@ export function Service({ token, queue, children, staff = false }) {
         )}
         {children}
       </div>
+      {staff && plan && <details className="slot-limit">
+        <summary>Kitchen capacity · {plan.capacity} orders per 15 min</summary>
+        <p>Each quarter hour has its own limit. Unpaid orders reserve a place. Cancellations free it. Lowering the limit keeps existing orders.</p>
+        <label>Orders per slot
+          <input inputMode="numeric" value={limit} placeholder={String(plan.capacity)} onChange={e=>edit(e.target.value)}/>
+        </label>
+        <button type="button" disabled={busy||!(/^[1-9]\d{0,2}$/.test(limit)&&Number(limit)<=500)} onClick={()=>toggle(Number(limit))}>Save limit</button>
+        <small>Enter 1–500 orders</small>
+      </details>}
       {staff && queue && (
         <details className="prep-totals">
           <summary>
