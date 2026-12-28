@@ -1,3 +1,4 @@
+import {cover} from "./Personal";
 import {visiblePoll} from "./visiblePoll.js";
 import { Photo } from "./Storefront";
 import React, { useEffect, useRef, useState } from "react";
@@ -75,7 +76,7 @@ export function DishDialog({ id, token, logout, onClose, basket, liked, onLike, 
         </button>}
         <button autoFocus aria-label="Close dish details" onClick={onClose}><X size={21}/></button>
       </div>
-      {dish && <Gallery key={dish.name} name={dish.name}/>}
+      {dish && <Gallery custom={cover(dish)} key={dish.name+(dish.version||0)} name={dish.name}/>}
       <div className="dish-copy">
         {dish && <div className="dish-status">
           <span className={dish.available?"available":"sold"}>{dish.available?"Available":"Sold out"}</span>
@@ -112,12 +113,12 @@ export function DishDialog({ id, token, logout, onClose, basket, liked, onLike, 
   </dialog>
 }
 
-function Gallery({name}){
+function Gallery({name,custom}){
   const [index,set]=useState(0);
   const [paused,pause]=useState(()=>matchMedia("(prefers-reduced-motion: reduce)").matches);
   const x=useRef(null);
-  const images=angles(name).map((style,i)=><div key={i} className="photo square" style={style}/>);
-  images.splice(1,0,<Photo key="menu" name={name}/>);
+  const images=(custom?[]:angles(name)).map((style,i)=><div key={i} className="photo square" style={style}/>);
+  images.splice(1,0,<Photo custom={custom} key="menu" name={name}/>);
   const n=images.length;
   function go(step){pause(true);set(i=>(i+step+n)%n)}
   useEffect(()=>{

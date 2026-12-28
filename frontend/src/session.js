@@ -3,14 +3,14 @@ import {request} from "./api.js";
 const key="canteen-session-id", draft="canteen-signup";
 export function rememberSession(next) {
   try {
-    if(next?.sessionId) sessionStorage.setItem(key,next.sessionId);
-    else sessionStorage.removeItem(key);
+    if(next?.sessionId) localStorage.setItem(key,next.sessionId);
+    else localStorage.removeItem(key);
     sessionStorage.removeItem(draft);
   } catch { /* The current page still works with storage disabled. */ }
 }
 export async function restoreSession() {
   let sessionId;
-  try { sessionId=sessionStorage.getItem(key); } catch { return null; }
+  try { sessionId=localStorage.getItem(key); } catch { return null; }
   if(!sessionId) return null;
   try { return await request("session",null,"POST",{sessionId}); }
   catch(e) {

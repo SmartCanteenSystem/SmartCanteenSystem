@@ -38,6 +38,8 @@ class Dish {
     public BigDecimal price;
     public boolean available;
     public boolean vegetarian;
+    public int prepMinutes = 10;
+    public java.util.UUID photoId;
 }
 
 interface Categories extends JpaRepository<Category, Long> {
@@ -72,7 +74,9 @@ class Catalog {
     record DishInput(@NotBlank @Size(max=100) String name,
                      @NotNull @Size(max=300) String description,
                      @NotNull @Positive @Digits(integer=6, fraction=2) BigDecimal price,
-                     @NotNull Long categoryId, @NotNull Boolean available, boolean vegetarian) {}
+                     @NotNull Long categoryId, @NotNull Boolean available, boolean vegetarian,
+                     @Size(max=650000) String photo,
+                     @Min(1) @Max(60) Integer prepMinutes) {}
     record Availability(@NotNull Boolean available) {}
 
     private ResponseStatusException missing() {
@@ -144,6 +148,36 @@ class Catalog {
         return dishes.findById(id).orElseThrow(this::missing);
     }
 
+    @GetMapping(value="/photos/{id}",produces="image/jpeg")
+    byte[] photo(@PathVariable java.util.UUID id){
+        return db.query("select jpeg from dish_photos where id=?",(r,n)->r.getBytes(1),id)
+            .stream().findFirst().orElseThrow(this::missing);
+    }
+
+    private java.util.UUID upload(String data) {
+        if(data.isEmpty())return null;
+        String prefix="data:image/jpeg;base64,";
+        if(!data.startsWith(prefix)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        try(var bytes=new java.io.ByteArrayOutputStream();
+            var stream=new javax.imageio.stream.MemoryCacheImageInputStream(
+                new java.io.ByteArrayInputStream(java.util.Base64.getDecoder().decode(data.substring(prefix.length()))))){
+            var reader=javax.imageio.ImageIO.getImageReadersByFormatName("JPEG").next();
+            try{
+                reader.setInput(stream);
+                if(reader.getWidth(0)>800 || reader.getHeight(0)>800)
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+                // Re-encode only pixels, discarding embedded metadata.
+                if(!javax.imageio.ImageIO.write(reader.read(0),"jpeg",bytes))
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+            }finally{reader.dispose();}
+            var id=java.util.UUID.randomUUID();
+            db.update("insert into dish_photos(id,jpeg) values(?,?)",id,bytes.toByteArray());
+            return id;
+        }catch(java.io.IOException | IllegalArgumentException e){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+    }
+
     private Dish save(Dish dish, DishInput input) {
         if (!categories.existsById(input.categoryId))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
@@ -153,7 +187,12 @@ class Catalog {
         dish.price = input.price;
         dish.available = input.available;
         dish.vegetarian = input.vegetarian;
-        return dishes.save(dish);
+        if (input.prepMinutes != null) dish.prepMinutes = input.prepMinutes;
+        var old=dish.photoId;
+        if(input.photo!=null) dish.photoId=upload(input.photo);
+        var result=dishes.saveAndFlush(dish);
+        if(old!=null && input.photo!=null) db.update("delete from dish_photos where id=?",old);
+        return result;
     }
 
     @PostMapping("/admin/items")
@@ -191,6 +230,8 @@ class Catalog {
         var dish = item(id);
         requireVersion(expected, dish.version);
         dishes.delete(dish);
+        dishes.flush();
+        if(dish.photoId!=null)db.update("delete from dish_photos where id=?",dish.photoId);
         audit("DELETE","ITEM",id);
     }
 }

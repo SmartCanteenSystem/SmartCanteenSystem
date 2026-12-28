@@ -59,11 +59,12 @@ try {
   await student.getByRole("dialog", { name: "Customer guide" }).waitFor();
   await click(student, "Close guide");
   assert.equal(await student.locator(".sales-panel").count(), 0);
-  assert.equal(await student.getByLabel("Dish card size").inputValue(), "0");
-  await click(student, "Larger dishes");
-  assert.equal(await student.getByLabel("Dish card size").inputValue(), "1");
+  const slider = student.getByLabel("Dish card size");
+  assert.equal(await slider.inputValue(), "4");
   await click(student, "Smaller dishes");
-  assert.equal(await student.getByLabel("Dish card size").inputValue(), "0");
+  assert.equal(await slider.inputValue(), "3");
+  await click(student, "Larger dishes");
+  assert.equal(await slider.inputValue(), "4");
   await click(student, "Open cart");
   await click(modal(student), "Close cart");
   await student.keyboard.press("Control+k");

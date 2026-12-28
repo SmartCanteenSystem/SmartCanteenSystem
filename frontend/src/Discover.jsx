@@ -95,16 +95,9 @@ function RecoveryCode({token,profile}){
   </details>
 }
 
-export function Account({ token, user, profile, logout, orders, saved, showSaved }) {
+export function Account({ name, rename, token, user, profile, logout, orders, saved, showSaved }) {
   const key = "canteen-name-" + (user.email || user.role);
   const [avatar,picker]=useAvatar(key,user.avatar ?? 3);
-  const [name, rename] = useState(() => {
-    try {
-      return localStorage.getItem(key) || "";
-    } catch {
-      return "";
-    }
-  });
   const [editing, edit] = useState(false),
     [draft, write] = useState("");
   const display = name || user.name || user.email?.split("@")[0] || "Campus guest";

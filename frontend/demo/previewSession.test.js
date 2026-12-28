@@ -27,8 +27,8 @@ test("reload keeps drafts, account identity and basket until logout or reset",as
  assert.deepEqual(app.loadDraft(),{});
  assert.equal(demoCart(menu,app.restoreSession().token,"cart","GET").lines[0].quantity,1);
  assert.ok(app.isStudent(account.token));
- assert.ok(!sessionStorage.values().join("").includes(input.password));
- assert.ok(!sessionStorage.values().join("").includes('"'+code+'"'));
+ assert.ok(!localStorage.values().join("").includes(input.password));
+ assert.ok(!localStorage.values().join("").includes('"'+code+'"'));
  app.rememberSession(null);
  app=await reload();
  assert.equal(app.restoreSession(),null);
@@ -44,4 +44,19 @@ test("reload keeps drafts, account identity and basket until logout or reset",as
  app=await reload();
  assert.equal(app.restoreSession(),null);
  await assert.rejects(app.authenticate("login",changed));
+});
+test("Aditya keeps his own greeting when returning from Admin, but not after logout",async()=>{
+ globalThis.localStorage=storage();
+ const {greeting}=await import("../src/greeting.js");
+ const app=await import("./previewSession.js?greeting");
+ const details={name:"Aditya Dhote",email:"aditya@example.invalid",mobile:"9000000000",role:"STUDENT",password:"demo-only-123"};
+ await app.authenticate("register",details);
+ app.rememberSession(await app.authenticate("login",details));
+ app.rememberSession({token:"ADMIN"});
+ const back=app.customerSession();
+ assert.equal(greeting(back.user.name,new Date("2026-12-24T09:00Z")),"Good Afternoon, Aditya Ji!");
+ app.rememberSession(back);
+ assert.equal(app.restoreSession().user.name,details.name);
+ app.rememberSession(null);
+ assert.equal(app.customerSession().user.name,undefined);
 });

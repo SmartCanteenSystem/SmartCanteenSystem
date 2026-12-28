@@ -7,6 +7,44 @@ info:
 security:
 - bearerAuth: []
 paths:
+  /api/photos/{id}:
+    get:
+      summary: Read a public dish cover
+      security: []
+      parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Normalized dish cover
+          content:
+            image/jpeg:
+              schema: {type: string, format: binary}
+        '404': {description: Cover removed}
+  /api/orders/feedback:
+    get:
+      summary: Read my private feedback
+      responses:
+        '200': {description: Zero or one note}
+    put:
+      summary: Save or replace my canteen feedback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message: {type: string, minLength: 1, maxLength: 500}
+      responses:
+        '200': {description: Saved note}
+        '400': {description: Invalid message}
+  /api/admin/feedback:
+    get:
+      summary: Read latest feedback per customer in descending update order
+      responses:
+        '200': {description: Feedback inbox}
+        '403': {description: Administrator required}
   /actuator/health:
     get:
       summary: Check readiness without component details
@@ -654,7 +692,7 @@ paths:
         '429': {description: Too many attempts}
   /api/session:
     post:
-      summary: Resume an unexpired session using the scoped HttpOnly cookie and matching tab ID
+      summary: Resume an unexpired session using the scoped HttpOnly cookie and matching device session ID
       security: []
       parameters:
       - {in: cookie, name: canteen_session, required: true, schema: {type: string}}
@@ -669,7 +707,7 @@ paths:
                 sessionId: {type: string, format: uuid}
       responses:
         '200':
-          description: Existing session, with unchanged expiry
+          description: Fresh 30-minute bearer for the same revocable device session
           content:
             application/json:
               schema:
@@ -1531,6 +1569,8 @@ components:
       - price
       - available
       properties:
+        prepMinutes: {type: integer, minimum: 1, maximum: 60, default: 10}
+        photo: {type: string, maxLength: 650000, description: Optional JPEG data URL. Empty removes the cover.}
         vegetarian: {type: boolean, default: false}
         name:
           type: string
@@ -1562,6 +1602,8 @@ components:
       - price
       - available
       properties:
+        prepMinutes: {type: integer, minimum: 1, maximum: 60, default: 10}
+        photoId: {type: string, format: uuid, nullable: true}
         vegetarian: {type: boolean, default: false}
         id:
           type: integer
@@ -1799,6 +1841,7 @@ components:
       - unitPrice
       - quantity
       properties:
+        prepMinutes: {type: integer, minimum: 1, maximum: 60, default: 10}
         lineId: {type: integer, format: int64}
         stars: {type: integer, nullable: true, minimum: 1, maximum: 5}
         name:

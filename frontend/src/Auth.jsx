@@ -79,7 +79,7 @@ export default function Auth({onLogin,notice}){
    {error&&<p role="alert">{error}</p>}
    <button className="primary w-full" disabled={busy}>{busy?"Please wait…":done?"Back to sign in":login?"Sign in":titles[page]}<ArrowRight size={18}/></button>
    {login&&<div className="join">New here? <button type="button" className="link" aria-label="New here? Create account" onClick={()=>go("signup")}>Create account</button></div>}
-   {demo&&<small className="demo-hint">Demo only · Use dummy details. Saved in this tab until you close it.</small>}
+   {demo&&<small className="demo-hint">Demo only · Use dummy details. Saved in this browser. Sign out when finished.</small>}
   </form>
  </main>
 }

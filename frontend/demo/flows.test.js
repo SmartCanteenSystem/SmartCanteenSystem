@@ -100,3 +100,53 @@ test("invalid UPI reference and duplicate payment do not enter the queue",async(
   await assert.rejects(post(path,token,{method:"CASH"}),{status:409});
   assert.equal((await call("kitchen","STAFF")).some(t=>t.id===id),false);
 });
+test("feedback is private, editable and visible to the admin",async()=>{
+  const path="orders/feedback";
+  await assert.rejects(call(path,"STUDENT","PUT",{message:" "}));
+  await call(path,"STUDENT","PUT",{message:"Great tea"});
+  assert.deepEqual(await call(path,"other"),[]);
+  await call(path,"STUDENT","PUT",{message:"More chai please"});
+  assert.equal((await call(path,"STUDENT"))[0].message,"More chai please");
+  await assert.rejects(call("admin/feedback","STUDENT"));
+  const inbox=await call("admin/feedback","ADMIN");
+  assert.equal(inbox.length,1);assert.equal(inbox[0].message,"More chai please");
+});
+test("only admin can replace or remove the cover and edits preserve it",async()=>{
+ const [dish]=await call("items","ADMIN");
+ const path="admin/items/"+dish.id;
+ const photo="data:image/jpeg;base64,fixture";
+ await assert.rejects(call(path,"STUDENT","PUT",{...dish,photo},0));
+ await call(path,"ADMIN","PUT",{...dish,photo},0);
+ assert.equal((await call("items/"+dish.id,"STUDENT")).photo,photo);
+ await call(path,"ADMIN","PUT",{...dish,photo:""},1);
+ assert.equal((await call("items/"+dish.id,"STUDENT")).photo,"");
+});
+
+import {estimate} from "../src/prep.js";
+test("admin prep edits apply to new orders only", async () => {
+  const t = crypto.randomUUID();
+  const edit = async prepMinutes => {
+    const dish = await call("items/1","ADMIN");
+    await call("admin/items/1","ADMIN","PUT",{...dish,prepMinutes},dish.version);
+  };
+  await edit(17);
+  const id = await order(t);
+  await edit(9);
+  assert.equal((await call("orders/"+id,t)).lines[0].prepMinutes,17);
+  assert.equal((await call("orders/"+await order(t),t)).lines[0].prepMinutes,9);
+});
+test("prep follows kitchen timestamps, scheduled pickup and manual readiness", () => {
+  const start = Date.parse("2026-12-28T08:00:00Z");
+  const time = n => new Date(start + n*60000).toISOString();
+  const ticket = {summary:{status:"PAID",createdAt:time(-5)},lines:[{prepMinutes:4},{prepMinutes:10}],
+    history:[{status:"PAID",at:time(0)}]};
+  assert.equal(estimate(ticket,start).due,Date.parse(time(10)));
+  ticket.summary.status="PREPARING";
+  ticket.history.push({status:"PREPARING",at:time(3)});
+  assert.equal(estimate(ticket,Date.parse(time(8))).percent,50);
+  assert.equal(estimate(ticket,Date.parse(time(15))).percent,99);
+  ticket.summary.pickupAt=time(30);
+  assert.equal(estimate(ticket,start).left,30);
+  ticket.summary.status="READY";
+  assert.equal(estimate(ticket,Date.parse(time(9))).percent,100);
+});

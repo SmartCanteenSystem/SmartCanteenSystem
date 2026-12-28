@@ -1,0 +1,23 @@
+.personal-row,.review-title,.upload-box,.review-trigger,.saved-note{display:flex;align-items:center;gap:10px}
+.personal-row,.review-title{justify-content:space-between}
+.personal-row{margin:6px 0 18px;flex-wrap:wrap}
+:root .personal-row .greeting{padding:0;min-width:0}
+.greeting strong{font-size:clamp(19px,2.5vw,26px);letter-spacing:-.045em;display:block;overflow-wrap:anywhere}
+.greeting small{display:block;color:var(--muted);font-size:14px;font-weight:500;margin-top:4px;letter-spacing:0}
+:root .review-trigger{border:1px solid var(--line);border-radius:99px;background:var(--paper);color:var(--ink);font-weight:650;font-size:14px;padding:10px 14px}
+.review-trigger svg,.file-choice{color:var(--orange)}
+:root .review-dialog{width:min(92vw,465px);padding:24px;max-height:82dvh;overflow:auto}
+.review-title{margin-bottom:14px}
+.review-title h2{font-size:22px;font-weight:750;letter-spacing:-.04em}
+.review-dialog form p,.upload-box small,.review-note small{display:block;color:var(--muted);font-size:14px}
+.review-dialog textarea{width:100%;display:block;margin-top:8px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:14px;resize:vertical;padding:14px;font:400 16px/1.5 system-ui}
+.review-dialog textarea:focus{outline:2px solid var(--orange)}
+.review-dialog .primary svg{display:inline}
+.review-note{padding:16px 0;border-top:1px solid var(--line);overflow-wrap:anywhere;white-space:pre-wrap}
+.review-note p{margin-top:7px}
+.upload-box{margin:14px 0;padding:14px;border:1px dashed var(--line);border-radius:16px}
+.upload-box img{width:80px;height:80px;object-fit:cover;border-radius:12px}
+.upload-box .file-choice{display:inline-block;position:relative;overflow:hidden;cursor:pointer;margin:6px 12px 0 0;font-weight:700;vertical-align:middle}
+.file-choice input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.file-choice:focus-within{outline:2px solid var(--orange)}
+@media(max-width:540px){.personal-row{gap:8px}.personal-row .greeting{flex:1}.greeting small{font-size:12px}:root .review-trigger{font-size:12px;padding:9px}.greeting svg{display:none}}

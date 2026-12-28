@@ -28,6 +28,7 @@ import "./dish.css";
 import "./mobile.css";
 import "./access.css";
 import {readResume,rememberScreen} from "./resume";
+import {Feedback} from "./Personal";
 import {AppSounds,Greeting} from "./Mobile";
 import {TrendSettings,useTrends} from "./Trends";
 import { PinBoard, MenuSkeleton } from "./PinBoard";
@@ -195,7 +196,12 @@ function Menu({ session, logout }) {
         : "smooth",
     });
   }
+  const [displayName,rename]=useState(()=>{
+    try{return localStorage.getItem("canteen-name-"+(session.user.email||session.user.role))?.trim()||""}
+    catch{return ""}
+  });
   const account = {
+    name:displayName,rename,
     token: session.token,
     user: session.user,
     profile,
@@ -244,7 +250,10 @@ function Menu({ session, logout }) {
         />
       </Top>
       <main className="menu-page">
-        {basket.enabled && <Greeting/>}
+        {(basket.enabled||admin)&&<div className="personal-row">
+          {basket.enabled?<Greeting name={displayName||session.user.name}/>:<strong>Menu management</strong>}
+          <Feedback token={session.token} admin={admin}/>
+        </div>}
         {basket.enabled && resume && !selected && (
           <section className="resume-actions" aria-label="Continue after sign-in">
             <button className="primary" onClick={()=>{
@@ -459,6 +468,14 @@ function App() {
       .catch(()=>{if(active) setNotice("Could not reconnect. Check your connection.")});
     return ()=>{active=false};
   },[retry]);
+  useEffect(()=>{
+    if(demo)return;
+    function changed(e){
+      if(e.key==="canteen-session-id" && e.newValue!==session?.sessionId) location.reload();
+    }
+    window.addEventListener("storage",changed);
+    return ()=>window.removeEventListener("storage",changed);
+  },[session]);
   if(session===undefined) return <main className="p-8 text-center" role="status">
     {notice || "Restoring session…"}
     {notice && <button onClick={()=>{setNotice("");setRetry(n=>n+1)}}>Retry</button>}

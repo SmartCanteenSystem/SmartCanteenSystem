@@ -28,7 +28,7 @@ function preload(url){
   return pending.get(url);
 }
 export function CardSlides({row,children}){
-  const images=React.useMemo(()=>angles(row.name),[row.name]);
+  const images=React.useMemo(()=>row.photoId||row.photo?[]:angles(row.name),[row.name,row.photoId,row.photo]);
   const count=images.length+1;
   const ref=useRef(null),touch=useRef(null),block=useRef(false);
   const [index,set]=useState(0),[manual,hold]=useState(false);

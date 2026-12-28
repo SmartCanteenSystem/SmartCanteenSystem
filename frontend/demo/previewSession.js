@@ -1,13 +1,13 @@
-// Tab-local demo data only. Production authentication stays on the server.
+// Browser-local demo data only. Production authentication stays on the server.
 const prefix = "canteen-review-v2:";
 function read(key) {
-  try { return JSON.parse(sessionStorage.getItem(prefix + key)); }
+  try { return JSON.parse(localStorage.getItem(prefix + key)); }
   catch { return null; }
 }
 function write(key, value) {
   try {
-    if (value == null) sessionStorage.removeItem(prefix + key);
-    else sessionStorage.setItem(prefix + key, JSON.stringify(value));
+    if (value == null) localStorage.removeItem(prefix + key);
+    else localStorage.setItem(prefix + key, JSON.stringify(value));
     return true;
   } catch { return false; }
 }
@@ -16,13 +16,21 @@ const roles = ["STUDENT","STAFF","ADMIN"];
 function session({id,email,name,mobile,role}) {
   return {token:id,user:{email,name,mobile,role}};
 }
+export function customerSession(){
+  const id=read("signedInCustomer");
+  const account=[...accounts.values()].find(a=>a.id===id);
+  return account ? session(account) : {token:"STUDENT",user:{role:"STUDENT"}};
+}
 export function restoreSession() {
   const token = read("active");
+  if(token==="STUDENT")return customerSession();
   if (roles.includes(token)) return {token,user:{role:token}};
   const account = [...accounts.values()].find(a=>a.id===token);
   return account ? session(account) : null;
 }
 export function rememberSession(next) {
+  if(!next)write("signedInCustomer",null);
+  else if(!roles.includes(next.token))write("signedInCustomer",next.token);
   write("active",next?.token);
   write("draft",null);
 }
@@ -56,7 +64,7 @@ export async function authenticate(path,body) {
     throw Error("Choose a customer account type.");
   if(path==="register" && account) throw Error("Already registered in this preview.");
   if(path==="recover" && (!account || await verifier(body.code.trim().toLowerCase(),"reset-"+account.salt)!==account.codeHash))
-    throw Error("Check your email and recovery code. Use the same demo tab.");
+    throw Error("Check your email and recovery code. Use the same demo browser.");
   if(body.password.length<10) throw Error("Use at least 10 characters.");
   const salt=crypto.randomUUID(),code=crypto.randomUUID().slice(0,8);
   const [passwordHash,codeHash]=await Promise.all([verifier(body.password,salt),verifier(code,"reset-"+salt)]);

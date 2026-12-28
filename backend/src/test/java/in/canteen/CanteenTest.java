@@ -195,6 +195,49 @@ class CanteenTest {
         }
     }
 
+    @Test void deviceAndMenuFeedback() throws Exception {
+        String email=UUID.randomUUID()+"@example.test";
+        call("POST","register",null,Map.of("email",email,"password",password,"role","STUDENT"),201);
+        var response=mvc.perform(post("/api/login").contentType("application/json")
+            .content(json.writeValueAsBytes(Map.of("email",email,"password",password)))).andReturn().getResponse();
+        var cookie=response.getCookie("canteen_session");
+        assertNotNull(cookie);
+        assertTrue(cookie.isHttpOnly());
+        assertTrue(cookie.getSecure());
+        var result=json.readTree(response.getContentAsString());
+        var id=result.get("sessionId").asText();
+        var token=result.get("token").asText();
+        var body=json.writeValueAsBytes(Map.of("sessionId",id));
+        call("POST","session",null,Map.of("sessionId",id),401);
+        assertEquals(200,mvc.perform(post("/api/session").cookie(cookie).contentType("application/json")
+            .content(body)).andReturn().getResponse().getStatus());
+        var manager=login(admin);
+        call("GET","admin/feedback",token,null,403);
+        call("PUT","orders/feedback",token,Map.of("message","  "),400);
+        call("PUT","orders/feedback",token,Map.of("message","More tea"),200);
+        call("PUT","orders/feedback",token,Map.of("message","More coffee"),200);
+        assertEquals(1,call("GET","orders/feedback",token,null,200).size());
+        assertEquals("More coffee",call("GET","admin/feedback",manager,null,200).at("/0/message").asText());
+        var cat=call("POST","admin/categories",manager,Map.of("name",UUID.randomUUID()),201).get("id").asLong();
+        var data=new HashMap<String,Object>(Map.of("categoryId",cat,"name","Coffee","price",12,
+            "description","Hot","available",true,"photo","data:image/jpeg;base64,AAAA"));
+        call("POST","admin/items",manager,data,400);
+        var image=new java.awt.image.BufferedImage(12,12,java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var bytes=new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(image,"jpg",bytes);
+        data.put("photo","data:image/jpeg;base64,"+Base64.getEncoder().encodeToString(bytes.toByteArray()));
+        call("POST","admin/items",token,data,403);
+        var item=call("POST","admin/items",manager,data,201);
+        var path="/api/photos/"+item.get("photoId").asText();
+        assertEquals(200,mvc.perform(get(path)).andReturn().getResponse().getStatus());
+        data.put("photo","");
+        call("PUT","admin/items/"+item.get("id"),manager,data,200,0);
+        assertEquals(404,mvc.perform(get(path)).andReturn().getResponse().getStatus());
+        call("POST","logout",token,null,204);
+        assertEquals(401,mvc.perform(post("/api/session").cookie(cookie).contentType("application/json")
+            .content(body)).andReturn().getResponse().getStatus());
+    }
+
     @Test void sharedCatalog() throws Exception {
         String email = UUID.randomUUID()+"@example.test";
         call("POST","register",null,Map.of("email",email,"password",password,"role","STUDENT"),201);
@@ -214,9 +257,13 @@ class CanteenTest {
             "description","Ginger","available",true));
         call("POST","admin/items",manager,dish,400);
         dish.put("price",12.50);
+        dish.put("prepMinutes",61);
+        call("POST","admin/items",manager,dish,400);
+        dish.put("prepMinutes",17);
         var path = "items/"+call("POST","admin/items",manager,dish,201).get("id").asLong();
         call("DELETE",category,manager,null,409,1);
         dish.put("name","Masala tea");
+        assertEquals(17,call("GET",path,manager,null,200).get("prepMinutes").asInt());
         var otherEditor = call("GET",path,manager,null,200).get("version").asInt();
         var saved = call("PUT","admin/"+path,manager,dish,200,0);
         assertEquals(1,saved.get("version").asInt());

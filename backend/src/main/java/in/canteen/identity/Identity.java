@@ -24,20 +24,18 @@ class Identity {
     private final Accounts accounts;
     private final BCryptPasswordEncoder passwords;
     private final JwtEncoder encoder;
-    private final JwtDecoder decoder;
     private final String dummy;
 
     private final AuthLimit limits;
     private final org.springframework.jdbc.core.JdbcTemplate db;
 
-    Identity(Accounts accounts, BCryptPasswordEncoder passwords, JwtEncoder encoder, JwtDecoder decoder,
+    Identity(Accounts accounts, BCryptPasswordEncoder passwords, JwtEncoder encoder,
              AuthLimit limits, org.springframework.jdbc.core.JdbcTemplate db) {
         this.limits=limits;
         this.db=db;
         this.accounts = accounts;
         this.passwords = passwords;
         this.encoder = encoder;
-        this.decoder = decoder;
         dummy = passwords.encode(UUID.randomUUID().toString());
     }
 
@@ -65,7 +63,7 @@ class Identity {
     private void sessionCookie(HttpServletResponse response, String token) {
         var cookie=ResponseCookie.from("canteen_session",token).path("/api/session")
             .httpOnly(true).sameSite("Strict").secure(origin.startsWith("https://"))
-            .maxAge(token.isEmpty()?0:1800).build();
+            .maxAge(token.isEmpty()?0:31536000).build();
         response.addHeader("Set-Cookie",cookie.toString());
     }
 
@@ -158,20 +156,30 @@ class Identity {
         if(changed!=1) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         db.update("insert into audit_logs(actor_id,action,target_type,target_id,result) values(?,'PASSWORD_RESET','ACCOUNT',?,'SUCCESS')",
             user.id,user.id.toString());
+        db.update("delete from device_sessions where user_id=?",user.id);
         return Map.of("code",next);
     }
 
-    @PostMapping("/session")
-    Session resume(@CookieValue(value="canteen_session",defaultValue="") String token,
-                   @Valid @RequestBody Resume input) {
+    private byte[] digest(String secret) {
         try {
-            var jwt=decoder.decode(token);
-            if(input.sessionId.toString().equals(jwt.getId()) && Instant.now().isBefore(jwt.getExpiresAt()))
-                return new Session(token,me(jwt),jwt.getId());
-        } catch(JwtException | IllegalArgumentException invalid) {
-            // Missing, expired or revoked session.
-        }
-        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+            return java.security.MessageDigest.getInstance("SHA-256")
+                .digest(secret.getBytes(StandardCharsets.UTF_8));
+        } catch(java.security.NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
+    }
+
+    @PostMapping("/session")
+    @org.springframework.transaction.annotation.Transactional
+    public Session resume(@CookieValue(value="canteen_session",defaultValue="") String secret,
+                          @Valid @RequestBody Resume input, HttpServletResponse response) {
+        var ids=db.queryForList("""
+            update device_sessions d set valid_until=now()+interval '365 days'
+              from users u where d.id=? and d.user_id=u.id and d.auth_version=u.auth_version
+              and d.valid_until>now() and d.secret_hash=? returning d.user_id
+            """,Long.class,input.sessionId,digest(secret));
+        if(ids.isEmpty())throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        var user=accounts.findById(ids.getFirst()).orElseThrow();
+        sessionCookie(response,secret);
+        return issue(user,input.sessionId);
     }
 
     @PostMapping("/login")
@@ -187,12 +195,23 @@ class Identity {
         if (!passwords.matches(input.password, user == null ? dummy : user.passwordHash) || user == null)
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         limits.clear(key);
+        var id=UUID.randomUUID();
+        String secret=UUID.randomUUID().toString()+UUID.randomUUID();
+        db.update("delete from device_sessions where user_id=? and valid_until<=now()",user.id);
+        db.update("""
+            insert into device_sessions(id,user_id,secret_hash,auth_version,valid_until)
+            values(?,?,?,?,now()+interval '365 days')
+            """,id,user.id,digest(secret),user.authVersion);
+        sessionCookie(response,secret);
+        return issue(user,id);
+    }
+
+    private Session issue(Account user,UUID id) {
         var now = Instant.now();
         var claims = JwtClaimsSet.builder().issuer("smart-canteen").subject(user.id.toString())
-            .id(UUID.randomUUID().toString()).issuedAt(now).expiresAt(now.plusSeconds(1800)).claim("scope", user.role).claim("ver",user.authVersion).build();
+            .id(id.toString()).issuedAt(now).expiresAt(now.plusSeconds(1800)).claim("scope", user.role).claim("ver",user.authVersion).build();
         var header = JwsHeader.with(MacAlgorithm.HS256).build();
         var token = encoder.encode(JwtEncoderParameters.from(header, claims));
-        sessionCookie(response,token.getTokenValue());
         return new Session(token.getTokenValue(),new Profile(user),claims.getId());
     }
 
@@ -201,8 +220,9 @@ class Identity {
     @org.springframework.transaction.annotation.Transactional
     public void logout(@AuthenticationPrincipal Jwt jwt, HttpServletResponse response) {
         sessionCookie(response,"");
+        db.update("delete from device_sessions where id=?",UUID.fromString(jwt.getId()));
         int inserted = db.update("insert into revoked_sessions(session_id,expires_at) values(?,?) on conflict do nothing",
-            UUID.fromString(jwt.getId()), java.sql.Timestamp.from(jwt.getExpiresAt()));
+            UUID.fromString(jwt.getId()), java.sql.Timestamp.from(Instant.now().plusSeconds(1800)));
         if(inserted==1)
             db.update("insert into audit_logs(actor_id,action,target_type,target_id,result) values(?,'SESSION_REVOKED','ACCOUNT',?,'SUCCESS')",
                 Long.valueOf(jwt.getSubject()),jwt.getSubject());

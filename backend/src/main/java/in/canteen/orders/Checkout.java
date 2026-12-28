@@ -17,7 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Transactional
 class Checkout {
     record Review(Cart cart, String reviewId, Campus.Wallet wallet) {}
-    record Line(String name, BigDecimal unitPrice, int quantity,long lineId,Integer stars) {}
+    record Line(String name, BigDecimal unitPrice, int quantity,long lineId,Integer stars, int prepMinutes) {}
     record Summary(UUID id, BigDecimal total, String status, String paymentStatus, Instant createdAt, String method, String firstDish, int quantity, String refundStatus, Instant pickupAt, String coupon) {}
     record Milestone(String status, Instant at) {}
     record Order(Summary summary, List<Line> lines, List<Milestone> history) {}
@@ -70,9 +70,9 @@ class Checkout {
             id,owner,requestId,reviewId,total,pickupAt==null?null:java.sql.Timestamp.from(pickupAt),coupon);
         for (var line : current.cart.lines()) {
             db.update("""
-                insert into order_items(order_id,menu_item_id,name,unit_price,quantity)
-                values (?,?,?,?,?)
-                """,id,line.itemId(),line.name(),line.price(),line.quantity());
+                insert into order_items(order_id,menu_item_id,name,unit_price,quantity,prep_minutes)
+                values (?,?,?,?,?,(select prep_minutes from menu_items where id=?))
+                """,id,line.itemId(),line.name(),line.price(),line.quantity(),line.itemId());
         }
         db.update("insert into order_status_history(order_id,status,actor_id) values(?,?,?)",
             id,"AWAITING_PAYMENT",owner);
@@ -118,8 +118,8 @@ class Checkout {
     Order find(long owner, UUID id) {
         var summary = db.query(SUMMARY+" and id=?",Checkout::map,owner,id).stream().findFirst()
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        var lines = db.query("select name,unit_price,quantity,id,stars::integer from order_items where order_id=? order by id",
-            (rs,n) -> new Line(rs.getString(1),rs.getBigDecimal(2),rs.getInt(3),rs.getLong(4),(Integer)rs.getObject(5)),id);
+        var lines = db.query("select name,unit_price,quantity,id,stars::integer,prep_minutes from order_items where order_id=? order by id",
+            (rs,n) -> new Line(rs.getString(1),rs.getBigDecimal(2),rs.getInt(3),rs.getLong(4),(Integer)rs.getObject(5),rs.getInt(6)),id);
         var history = db.query("""
             select status,changed_at from order_status_history where order_id=? order by id
             """,(rs,n) -> new Milestone(rs.getString(1),rs.getTimestamp(2).toInstant()),id);

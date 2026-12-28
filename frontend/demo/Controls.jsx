@@ -1,4 +1,4 @@
-import {resetPreview} from "./previewSession";
+import {resetPreview,customerSession} from "./previewSession";
 import React from "react";
 import { sampleRewards } from "./demoCampus";
 import "./controls.css";
@@ -29,7 +29,7 @@ export default function Controls({ session, setSession, logout }) {
             key={role}
             aria-pressed={session?.user.role === role}
             className={session?.user.role === role ? "primary" : ""}
-            onClick={() => setSession({ token: role, user: { role } })}
+            onClick={() => setSession(role==="STUDENT"?customerSession():{token:role,user:{role}})}
           >
             {role === "ADMIN"
               ? "Admin"
@@ -49,6 +49,7 @@ export default function Controls({ session, setSession, logout }) {
           onClick={() => {
             resetPreview();
             localStorage.removeItem("canteen-preview-v1");
+            localStorage.removeItem("sc-feedback");
             localStorage.removeItem("demo-counter");
             localStorage.removeItem("demo-service");
             localStorage.removeItem("demo-dish-settings");

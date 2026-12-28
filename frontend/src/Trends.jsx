@@ -1,4 +1,3 @@
-import {prep} from "./Mobile";
 import React, {useState,useEffect} from "react";
 import {TrendingUp} from "lucide-react";
 import {request} from "./api";
@@ -66,10 +65,7 @@ function SettingsForm({dish,rule,share}) {
     }catch{say("Could not save. Check browser storage.")}
   }
   return <form onSubmit={save} onChange={()=>say("")}>
-    <label className="prep-slider">Estimated prep time <b>{prep(dish,rule)} min</b><input aria-label="Preparation minutes" type="range" min="1" max="60" value={prep(dish,rule)} onChange={e=>{
-      try{const rules=JSON.parse(localStorage.getItem(key)||"{}");rules[dish.id]={...rules[dish.id],minutes:+e.target.value};localStorage.setItem(key,JSON.stringify(rules));window.dispatchEvent(new Event("dish-settings"));}
-      catch{say("Could not update preparation time.")}
-    }}/><small>1 to 60 min · Updates instantly in this browser</small></label>
+    <p>Edit the dish to change its preparation time.</p>
     <p>{shareLabel(share)} of today’s verified orders · {badgeFor({mode,minimum:Number(minimum)},share)||"No badge"}</p>
     <label>Show on menu<select value={mode} onChange={e=>choose(e.target.value)}>
       <option value="auto">Trending by order percentage</option>

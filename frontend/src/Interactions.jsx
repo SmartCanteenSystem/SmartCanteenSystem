@@ -102,20 +102,20 @@ export function Theme() {
 export function Sizer() {
   const [size, set] = useState(() => {
     try {
-      return [1, 2, 3, 4, 5].includes(
-        Number(localStorage.getItem("canteen-size-v17")),
-      )
-        ? Number(localStorage.getItem("canteen-size-v17"))
-        : 1;
+      const saved = Number(localStorage.getItem("canteen-size-v18"));
+      if ([1, 2, 3, 4, 5].includes(saved)) return saved;
+      // The previous default was auto-saved as 1 even without user input.
+      const previous = Number(localStorage.getItem("canteen-size-v17"));
+      return [2, 3, 4, 5].includes(previous) ? previous : 5;
     } catch {
-      return 1;
+      return 5;
     }
   });
   React.useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.dishSize = size;
     try {
-      localStorage.setItem("canteen-size-v17", String(size));
+      localStorage.setItem("canteen-size-v18", String(size));
     } catch {}
     return () => delete root.dataset.dishSize;
   }, [size]);

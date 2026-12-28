@@ -1,6 +1,9 @@
+import {prep} from "./prep.js";
+import {PhotoEditor} from "./Personal";
 import {X} from "lucide-react";
 import React, { useState, useRef, useEffect } from "react";
 export default function Admin({ categories, edit, setEdit, mutate, load }) {
+  const [photo,setPhoto]=useState(),[working,onWorking]=useState(false);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
@@ -30,7 +33,7 @@ export default function Admin({ categories, edit, setEdit, mutate, load }) {
     setBusy(true);
     const snapshot = await load();
     const latest = snapshot?.[type].find((entry) => entry.id === row.id);
-    if (latest) setEdit({ type, row: latest });
+    if (latest) {setPhoto(undefined); setEdit({ type, row: latest });}
     else
       setError(
         snapshot
@@ -40,7 +43,7 @@ export default function Admin({ categories, edit, setEdit, mutate, load }) {
     setBusy(false);
   }
   function submit(e) {
-    if (conflict) {
+    if (conflict || busy || working) {
       e.preventDefault();
       return;
     }
@@ -51,6 +54,8 @@ export default function Admin({ categories, edit, setEdit, mutate, load }) {
       data.available = !!data.available;
       data.vegetarian = !!data.vegetarian;
       data.price = Number(data.price);
+      data.prepMinutes = Number(data.prepMinutes);
+      if(photo!==undefined)data.photo=photo;
     }
     save(row.id ? "PUT" : "POST", data);
   }
@@ -72,6 +77,7 @@ export default function Admin({ categories, edit, setEdit, mutate, load }) {
         </label>
         {dish && (
           <>
+            <PhotoEditor {...{row,photo,working,onWorking}} onPhoto={setPhoto}/>
             <label>
               Category
               <select name="categoryId" defaultValue={row.categoryId} required>
@@ -93,6 +99,10 @@ export default function Admin({ categories, edit, setEdit, mutate, load }) {
                 required
                 defaultValue={row.price}
               />
+            </label>
+            <label>
+              Preparation time (minutes)
+              <input name="prepMinutes" type="number" min="1" max="60" step="1" required defaultValue={prep(row)} />
             </label>
             <label>
               Description
@@ -132,7 +142,7 @@ export default function Admin({ categories, edit, setEdit, mutate, load }) {
           </button>
         )}
         <div className="flex gap-2 mt-6 flex-wrap">
-          <button className="primary" disabled={busy || conflict}>
+          <button className="primary" disabled={busy || conflict || working}>
             Save
           </button>
           <button type="button" disabled={busy} onClick={() => setEdit(null)}>
@@ -142,7 +152,7 @@ export default function Admin({ categories, edit, setEdit, mutate, load }) {
             <button
               className="danger"
               type="button"
-              disabled={busy || conflict}
+              disabled={busy || conflict || working}
               onClick={() =>
                 confirm("Delete " + row.name + "?") && save("DELETE")
               }

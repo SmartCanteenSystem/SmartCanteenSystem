@@ -1,5 +1,6 @@
 import {AudioMenu,Facts} from "./Mobile";
 import {CardSlides} from "./Dishes";
+import {cover} from "./Personal";
 import { Account } from "./Discover";
 import React, { useState } from "react";
 import {
@@ -63,7 +64,11 @@ function usePhoto(url) {
   }, [url]);
   return ready === url ? "ready" : "pending";
 }
-export function Photo({ name, hero = false }) {
+export function Photo({name,hero=false,custom}){
+  if(custom)return <div aria-hidden="true" className="photo square" style={{backgroundImage:"url("+custom+")",backgroundPosition:"center",backgroundSize:"cover"}}/>;
+  return <DefaultPhoto name={name} hero={hero}/>;
+}
+function DefaultPhoto({ name, hero }) {
   const sheet = sheets.findIndex((names) => names.includes(name));
   const state = usePhoto(sheet < 0 ? "/menu.webp" : sheet ? "/plates.webp" : "/bites.webp");
   if (sheet >= 0) {
@@ -177,7 +182,7 @@ export function Featured({ items, basket, picksForYou = [] }) {
   return (
     <section ref={hero} className="feature" aria-label="Featured dishes">
       <div className="feature-image" key={row.id}>
-        <Photo name={row.name} hero />
+        <Photo custom={cover(row)} name={row.name} hero />
       </div>
       <div className="feature-text">
         <span className="feature-tag">
@@ -353,7 +358,7 @@ export const FoodCard = React.memo(function FoodCard({
         href={"#/items/" + id}
       >
         <div className="crop">
-          <CardSlides key={row.name} row={row}><Photo name={row.name} /></CardSlides>
+          <CardSlides key={row.name} row={row}><Photo custom={cover(row)} name={row.name} /></CardSlides>
           {badge && <span className="trend" title={badge==="Trending" ? "Share of today’s verified "+unit+" · IST" : badge}>
             <TrendingUp size={14}/>{badge==="Trending" ? shareLabel(share) : "Kitchen pick"}
             {badge==="Trending" && <span> today</span>}

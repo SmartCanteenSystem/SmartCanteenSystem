@@ -1,3 +1,4 @@
+import {estimate} from "./prep.js";
 import React, { useState, useEffect, useRef } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import {
@@ -96,8 +97,9 @@ export function Tracker({ order, token, logout }) {
     const timer = setInterval(() => tick(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [pass, status]);
+  if (status === "AWAITING_PAYMENT")
+    return <section className="pickup-card"><PrepProgress order={order} /></section>;
   if (paymentStatus !== "VERIFIED" || !stageLabel[status]) return null;
-  const index = Object.keys(stageLabel).indexOf(status);
   const remaining = pass
     ? Math.max(0, Math.ceil((Date.parse(pass.expiresAt) - time) / 1000))
     : 0;
@@ -123,11 +125,7 @@ export function Tracker({ order, token, logout }) {
         <strong>{stageLabel[status]}</strong>
         <span>{short(id)}</span>
       </div>
-      <div className="track" aria-hidden="true">
-        {Object.keys(stageLabel).map((s, i) => (
-          <i key={s} className={i <= index ? "filled" : ""} />
-        ))}
-      </div>
+      <PrepProgress order={order} />
       {status === "READY" && (
         <>
           {remaining > 0 ? (
@@ -408,4 +406,44 @@ export function Scanner({ token, logout, load }) {
       )}
     </details>
   );
+}
+
+const clock = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true,
+});
+
+function PrepProgress({order}) {
+  const [now, setNow] = useState(Date.now);
+  const {status, createdAt} = order.summary;
+  const pending = status === "AWAITING_PAYMENT";
+  const {minutes, done, cooking, due, left, percent, ready} = estimate(order, now);
+  useEffect(() => {
+    if (done || pending) return;
+    const update = () => setNow(Date.now());
+    const timer = setInterval(update, 5000);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [done, pending]);
+  const message = pending ? "Prep starts after payment verification"
+    : done ? "Preparation complete"
+    : left <= 0 ? "Taking a little longer · Waiting for kitchen confirmation"
+    : cooking ? "About " + left + " min left"
+    : "Waiting for the kitchen to start";
+  return <div className="prep-live">
+    <div className="prep-clock">
+      <div>Ordered<strong>{clock.format(Date.parse(createdAt))}</strong></div>
+      <div>Est. prep<strong>{minutes} min</strong></div>
+      {!pending && <div>{done ? "Ready at" : "Est. ready"}
+        <strong>{done ? (ready ? clock.format(ready) : "Confirmed") : clock.format(due)}</strong>
+      </div>}
+    </div>
+    {!pending && <div className="prep-meter" role="progressbar" aria-label="Estimated preparation progress"
+      aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(percent)} aria-valuetext={message}>
+      <i style={{width: percent+"%"}} />
+    </div>}
+    <div aria-live="polite">{message}</div>
+  </div>;
 }

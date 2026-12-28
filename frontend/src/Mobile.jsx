@@ -88,9 +88,12 @@ function nextLine(){
   }
   const id=bag.pop();save("sc-last",id);save("sc-greetings",bag);return lines[id];
 }
-export function Greeting(){
+import {greeting} from "./greeting";
+export function Greeting({name}){
+  const [now,tick]=useState(()=>new Date());
+  useEffect(()=>{const timer=setInterval(()=>tick(new Date()),60000);return ()=>clearInterval(timer)},[]);
   const [line,set]=useState(nextLine);
-  return <button className="greeting" title="Next greeting" onClick={()=>set(nextLine())}><span key={line}>{line}</span><Shuffle size={14}/></button>
+  return <button className="greeting" title="Next greeting" onClick={()=>set(nextLine())}><span key={line}><strong>{greeting(name,now)}</strong><small>{line}</small></span><Shuffle size={14}/></button>
 }
 export const names=["Momo","Kai","Pip","Mochi","Yuki","Ren","Kiwi","Kitsu","Bun"];
 export function portrait(i){return {backgroundImage:"url(/friends.webp)",backgroundSize:"305% 305%",backgroundPosition:(i%3)*50+"% "+Math.floor(i/3)*50+"%"}}
@@ -99,8 +102,8 @@ export function useAvatar(key,initial=3){
   const picker=<details className="faces"><summary>Choose avatar</summary><div>{names.map((name,i)=><button key={name} title={name} aria-label={name} aria-pressed={id===i} style={portrait(i)} onClick={()=>{set(i);save("sc-face-"+key,i)}}/>)}</div></details>;
   return [portrait(id),picker];
 }
-const minutes=[5,5,12,9,7,4,4,2,12,10,7,6,15,8,5,9,10,5,12,15,5,5,7,10,15,12,15,12,12,10,10,5,5,3,4,3,3,5,6,4];
-export function prep(dish,rule){return rule?.minutes??minutes[dish.id-1]??10}
+import {prep} from "./prep.js";
+export {prep};
 export function Facts({dish,rule}){
   return <div className="dish-facts">
     {dish.vegetarian===true&&<span className="pure"><i/>Pure veg</span>}

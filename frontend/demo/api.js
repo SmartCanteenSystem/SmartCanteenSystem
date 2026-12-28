@@ -1,3 +1,4 @@
+import {prep} from "../src/prep.js";
 import {demoReport} from "./sales.js";
 import { campus, rate } from "./demoCampus.js";
 import { service, validate } from "./demoService.js";
@@ -7,9 +8,20 @@ import { demoCounter } from "./demoCounter.js";
 import { kitchen } from "./fixtures.js";
 import { demoCart } from "./demoCart.js";
 import seed from "./seed.json" with { type: "json" };
-import {authenticate,isStudent} from "./previewSession.js";
+import {authenticate,isStudent,restoreSession} from "./previewSession.js";
 const key = "canteen-preview-v1";
 export async function request(path, token, method = "GET", body, version) {
+  if(path==="orders/feedback"||path==="admin/feedback"){
+    const all=JSON.parse(localStorage.getItem("sc-feedback")||"[]");
+    if(path==="admin/feedback"&&token==="ADMIN"&&method==="GET")return all;
+    if(!token||["ADMIN","STAFF"].includes(token)||path!=="orders/feedback")throw Error("Access denied");
+    if(method==="GET")return all.filter(r=>r.id===token);
+    const message=body?.message?.trim();
+    if(method!=="PUT"||!message||message.length>500)throw Error("Check feedback");
+    const row={id:token,name:restoreSession()?.user?.name||"Customer",message,updated:new Date().toISOString()};
+    localStorage.setItem("sc-feedback",JSON.stringify([row,...all.filter(r=>r.id!==token)]));
+    return row;
+  }
   if(path.startsWith("admin/sales?")) return demoReport(token,new URLSearchParams(path.split("?")[1]));
   if (path === "orders/campus") return campus(token, isStudent(token));
   if (path.includes("/ratings/") && method === "PUT")
@@ -105,7 +117,7 @@ export async function request(path, token, method = "GET", body, version) {
       )
     )
       throw Error("Name already in use.");
-    if (row) Object.assign(row, body, { name });
+    if (row) Object.assign(row, body, { name, id:row.id, version:row.version });
     else list.push({ ...body, name, id: Date.now() });
   }
   localStorage.setItem(key, JSON.stringify(data));
@@ -168,6 +180,7 @@ function orders(menu, token, path, method, body) {
         name: row.name,
         quantity: row.quantity,
         unitPrice: row.price,
+        prepMinutes: prep(menu.find(d => d.id === row.itemId) ?? {}),
       })),
     };
     localStorage.setItem(key, JSON.stringify([order, ...saved]));
