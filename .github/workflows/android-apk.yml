@@ -23,6 +23,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
       - name: Install Android SDK packages
         run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
       - name: Build debug APK
@@ -33,3 +35,4 @@ jobs:
           path: android/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+
