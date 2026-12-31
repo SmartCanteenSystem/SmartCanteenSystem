@@ -2,6 +2,7 @@ name: Android APK
 on:
   push:
     branches: ['review/prathamesh-issue-70']
+    tags: ['android-v*']
     paths: ['android/**', '.github/workflows/android-apk.yml']
   pull_request:
     branches: [main]
@@ -16,6 +17,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Require approved main history for release tags
+        if: startsWith(github.ref, 'refs/tags/android-v')
+        run: git merge-base --is-ancestor HEAD origin/main
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -29,6 +34,8 @@ jobs:
         run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
       - name: Build debug APK
         run: gradle -p android --no-daemon assembleDebug
+      - name: Verify debug APK signature
+        run: "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify android/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: smart-canteen-debug-apk
@@ -36,3 +43,31 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  publish:
+    needs: build
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/android-v') || (github.ref == 'refs/heads/review/prathamesh-issue-70' && github.actor == 'Prathamesh-Jadhav04' && startsWith(github.event.head_commit.message, 'ci(android): publish beta APK release')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: smart-canteen-debug-apk
+          path: release-apk
+      - name: Prepare and verify APK archive
+        run: |
+          cp release-apk/app-debug.apk SmartCanteen.apk
+          unzip -tq SmartCanteen.apk
+          unzip -l SmartCanteen.apk AndroidManifest.xml
+          sha256sum SmartCanteen.apk > SmartCanteen.apk.sha256
+      - name: Create versioned APK release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/android-v* ]]; then
+            gh release create "$GITHUB_REF_NAME" SmartCanteen.apk SmartCanteen.apk.sha256 --repo "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease --latest=false --title "Smart Canteen Android $GITHUB_REF_NAME" --notes "Debug APK for testing. Maintainer review required before publishing."
+          else
+            gh release create android-v1.0.0-beta SmartCanteen.apk SmartCanteen.apk.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "Smart Canteen Android v1.0.0-beta" --notes "Public testing build from review/prathamesh-issue-70 (issue #70). Download SmartCanteen.apk directly, open it on Android and install. Only allow installation from the source you trust, then disable that permission afterward. Debug build; not a stable production release."
+          fi
