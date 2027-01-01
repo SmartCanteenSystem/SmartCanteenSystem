@@ -13,7 +13,7 @@ import static org.springframework.http.HttpStatus.*;
 @Service
 class OrderCare {
     record Refund(UUID id, UUID orderId, String method, long paise, String status, String evidence,
-                  Instant createdAt, Instant updatedAt) {}
+                  Instant createdAt, Instant updatedAt, Instant requestedAt) {}
     record Options(boolean allowed, String reason, Refund refund) {}
     private record State(String stage,String payment,String method) {}
     private final JdbcTemplate db;
@@ -26,11 +26,11 @@ class OrderCare {
         this.gateway=gateway;
     }
 
-    private State state(UUID order,Long owner) {
+    private State state(UUID order,Long owner,boolean lock) {
         return db.query("""
             select status,payment_status,payment_method from orders
-            where id=? and (?::bigint is null or user_id=?) for update
-            """,(rs,n)->new State(rs.getString(1),rs.getString(2),rs.getString(3)),order,owner,owner)
+            where id=? and (?::bigint is null or user_id=?)
+            """+(lock?" for update":""),(rs,n)->new State(rs.getString(1),rs.getString(2),rs.getString(3)),order,owner,owner)
             .stream().findFirst().orElseThrow(()->new ResponseStatusException(NOT_FOUND));
     }
 
@@ -44,27 +44,27 @@ class OrderCare {
 
     private List<Refund> refunds(String filter,Object... params) {
         return db.query("""
-            select r.id,r.order_id,p.method,r.amount_paise,r.status,r.evidence,r.created_at,r.updated_at
+            select r.id,r.order_id,p.method,r.amount_paise,r.status,r.evidence,r.created_at,r.updated_at,r.requested_at
             from refunds r join payments p on p.id=r.payment_id
             """+filter,(rs,n)->new Refund(rs.getObject(1,UUID.class),rs.getObject(2,UUID.class),rs.getString(3),
                 rs.getLong(4),rs.getString(5),rs.getString(6),rs.getTimestamp(7).toInstant(),
-                rs.getTimestamp(8).toInstant()),params);
+                rs.getTimestamp(8).toInstant(),Checkout.instant(rs,"requested_at")),params);
     }
 
-    @Transactional
+    @Transactional(readOnly=true)
     Options options(long owner,UUID id) {
-        var s=state(id,owner);
+        var s=state(id,owner,false);
         String reason=unpaid(s)?"Cancel before choosing a payment method. No money will be taken."
             :paid(s)?"Only staff can cancel a paid order. Contact the counter before preparation starts."
             :s.stage.equals("CANCELLED")?"Order cancelled."
             :s.stage.equals("AWAITING_PAYMENT")?"Payment started. Check with the counter before cancelling."
             :"The cancellation window has closed.";
-        return new Options(unpaid(s),reason,refunds("where r.order_id=?",id).stream().findFirst().orElse(null));
+        return new Options(unpaid(s),reason,s.stage.equals("CANCELLED")?refunds("where r.order_id=?",id).stream().findFirst().orElse(null):null);
     }
 
     @Transactional
     void cancel(long actor,UUID id,boolean staff) {
-        var s=state(id,staff?null:actor);
+        var s=state(id,staff?null:actor,true);
         if(s.stage.equals("CANCELLED"))return;
         if(staff?!paid(s):!unpaid(s))throw new ResponseStatusException(CONFLICT);
         if(staff && db.update("""
@@ -77,8 +77,24 @@ class OrderCare {
             id,s.stage,actor);
     }
 
+    // The customer may request attention only for an existing, staff-authorized obligation.
+    // Never alter the amount, payment status or provider settlement on this path.
+    @Transactional
+    void requestRefund(long owner,UUID order) {
+        var stage=db.query("select status from orders where id=? and user_id=?",
+            (rs,n)->rs.getString(1),order,owner).stream().findFirst()
+            .orElseThrow(()->new ResponseStatusException(NOT_FOUND));
+        if(!stage.equals("CANCELLED"))throw new ResponseStatusException(CONFLICT);
+        int changed=db.update("""
+            update refunds set requested_at=coalesce(requested_at,now())
+            where order_id=? and status<>'PROCESSED' and requested_at is null
+            """,order);
+        if(changed==0 && refunds("where r.order_id=?",order).isEmpty())
+            throw new ResponseStatusException(CONFLICT);
+    }
+
     List<Refund> queue() {
-        return refunds("where r.status<>'PROCESSED' order by r.created_at");
+        return refunds("where r.status<>'PROCESSED' order by r.requested_at nulls last,r.created_at,r.id");
     }
 
     private Refund lock(UUID id) {

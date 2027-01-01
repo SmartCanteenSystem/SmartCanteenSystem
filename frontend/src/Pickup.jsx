@@ -436,6 +436,7 @@ function PrepProgress({order}) {
     : done ? "Preparation complete"
     : left <= 0 ? "Taking a little longer · Waiting for kitchen confirmation"
     : cooking ? "About " + left + " min left"
+    : order.queueEstimate ? "About " + left + " min until pickup · " + order.queueEstimate.ordersAhead + " ahead"
     : "Waiting for the kitchen to start";
   return <div className="prep-live">
     <div className="prep-clock">
@@ -445,6 +446,7 @@ function PrepProgress({order}) {
         <strong>{done ? (ready ? clock.format(ready) : "Confirmed") : clock.format(due)}</strong>
       </div>}
     </div>
+    {!pending && !done && order.queueEstimate && <small>Queue-based estimate · actual readiness confirmed by kitchen</small>}
     {!pending && <div className="prep-meter" role="progressbar" aria-label="Estimated preparation progress"
       aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(percent)} aria-valuetext={message}>
       <i style={{width: percent+"%"}} />

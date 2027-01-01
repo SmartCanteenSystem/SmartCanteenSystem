@@ -59,6 +59,12 @@ export function kitchen(path, method, body) {
   const store = orderStore("STAFF");
   const saved = store.tickets;
   const next = { PAID: "ACCEPTED", ACCEPTED: "PREPARING", PREPARING: "READY" };
+  if (path === "kitchen/board" && method === "GET") {
+    return {updatedAt:new Date().toISOString(),tokens:["READY","PREPARING","ACCEPTED","PAID"].flatMap(status=>
+      saved.filter(o=>(o.fixture||o.simulation) && o.summary.paymentStatus==="VERIFIED" && o.summary.status===status)
+        .sort((a,b)=>Date.parse(a.summary.createdAt)-Date.parse(b.summary.createdAt)).slice(0,30)
+        .map(o=>({token:o.summary.id.slice(0,8),status})))};
+  }
   const active = saved.filter(
     (o) =>
       (o.fixture || o.simulation) &&

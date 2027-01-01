@@ -21,7 +21,7 @@ class Checkout {
     record Line(String name, BigDecimal unitPrice, int quantity,long lineId,Integer stars, int prepMinutes, boolean reviewed, Long itemId) {}
     record Summary(UUID id, BigDecimal total, String status, String paymentStatus, Instant createdAt, String method, String firstDish, int quantity, String refundStatus, Instant pickupAt, String coupon, int reviewPenalty) {}
     record Milestone(String status, Instant at) {}
-    record Order(Summary summary, List<Line> lines, List<Milestone> history) {}
+    record Order(Summary summary, List<Line> lines, List<Milestone> history, QueueForecast.Estimate queueEstimate) {}
     private record Prior(UUID id, String reviewId, Instant pickupAt, String coupon) {}
     private final CartService carts;
     private final JdbcTemplate db;
@@ -138,7 +138,9 @@ class Checkout {
         var history = db.query("""
             select status,changed_at from order_status_history where order_id=? order by id
             """,(rs,n) -> new Milestone(rs.getString(1),rs.getTimestamp(2).toInstant()),id);
-        return new Order(summary,lines,history);
+        var estimate = "VERIFIED".equals(summary.paymentStatus) && Set.of("PAID","ACCEPTED","PREPARING").contains(summary.status)
+            ? QueueForecast.forOrder(db,id,Instant.now()) : null;
+        return new Order(summary,lines,history,estimate);
     }
 
     void reorder(long owner,UUID id,long version) {

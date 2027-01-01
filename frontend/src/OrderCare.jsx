@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { visiblePoll } from "./visiblePoll.js";
+import { useOffline } from "./Connection";
 import {useGateway} from "./Gateway";
 import { request } from "./api";
 import { formatPrice } from "./menu";
@@ -62,37 +64,49 @@ export function Care({ order, state, onUpdate, onCart, busy }) {
     [message, notify] = useState("");
   const { id, status } = order.summary;
   const path = "orders/" + id;
+  const sequence=useRef(0);
+  const pending=useRef(false);
+  const offline=useOffline();
   useEffect(() => {
     let active = true;
     async function load() {
+      if(pending.current)return;
+      const generation=++sequence.current;
       try {
         const detail = await request(path + "/care", token);
-        if (active) set(detail);
+        if (active && generation===sequence.current) set(detail);
       } catch (e) {
-        if (active && e.status === 401) logout(e.message);
-        else if (active) notify("Order options temporarily unavailable.");
+        if (active && generation===sequence.current && e.status === 401) logout(e.message);
+        else if (active && generation===sequence.current) notify("Order options temporarily unavailable.");
       }
     }
-    load();
-    const timer =
-      status === "COLLECTED" ||
-      (status === "CANCELLED" && !order.summary.refundStatus)
-        ? null
-        : setInterval(load, 8000);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, [id, token, status, order.summary.method]);
+    // The parent tracker already supplies status/refund changes. Only outstanding
+    // refunds need independent detail polling (request timestamp and reference).
+    const outstanding=status==="CANCELLED" && order.summary.refundStatus &&
+      order.summary.refundStatus!=="PROCESSED";
+    const stop=outstanding?visiblePoll(load,8000):null;
+    if(!outstanding && !offline)load();
+    return () => {active=false;stop?.()};
+  }, [id, token, status, order.summary.method,order.summary.refundStatus,offline]);
   async function perform(action) {
-    if (working) return;
+    if (pending.current || offline) return;
+    pending.current=true;
+    sequence.current++;
     wait(true);
     notify("");
     try {
       if (action === "cancel") {
         await request(path + "/cancel", token, "POST");
         ask(false);
+        set(await request(path + "/care", token));
         await onUpdate();
+      } else if (action === "refund") {
+        await request(path + "/refund", token, "POST");
+        const detail = await request(path + "/care", token);
+        set(detail);
+        await onUpdate();
+        notify(detail.refund?.status === "PROCESSED" ? "Refund already completed." :
+          "Refund request sent to the counter. Track progress here.");
       } else {
         await request(path + "/reorder", token, "POST", {
           cartVersion: state.cart.version,
@@ -105,6 +119,8 @@ export function Care({ order, state, onUpdate, onCart, busy }) {
       notify(
         action === "cancel"
           ? "Check the latest status before cancelling again."
+          : action === "refund"
+            ? "Could not confirm the refund request. Refresh and retry safely."
           : e.status === 412
             ? "Your cart changed. Review it before reordering."
             : e.status === 409
@@ -113,12 +129,13 @@ export function Care({ order, state, onUpdate, onCart, busy }) {
       );
       await refresh();
     } finally {
+      pending.current=false;
       wait(false);
     }
   }
   const refund = data?.refund;
   return (
-    <fieldset className="care" disabled={busy || working}>
+    <fieldset className="care" disabled={busy || working || offline}>
       {message && <p role="alert">{message}</p>}
       {refund && (
         <section>
@@ -134,6 +151,13 @@ export function Care({ order, state, onUpdate, onCart, busy }) {
             {money(refund.status === "PROCESSED" ? 0 : refund.paise)}
           </p>
           {refund.evidence && <p>Reference · {refund.evidence}</p>}
+          {refund.status !== "PROCESSED" && <>
+            {refund.requestedAt ? <p role="status">Refund requested · {date(refund.requestedAt)}</p> :
+              <button type="button" className="primary" onClick={() => perform("refund")}>Request refund</button>}
+            <p>{refund.method === "RAZORPAY" ?
+              "The counter will submit or check the original payment refund. Provider processing time varies." :
+              "The counter must return cash or UPI funds before recording the refund. This request does not transfer money."}</p>
+          </>}
         </section>
       )}
       {data && <p>{data.reason}</p>}
@@ -216,6 +240,7 @@ function RefundCard({ row, token, load, logout }) {
         {money(row.paise)} · {statuses[row.status]}
       </h3>
       <p>{date(row.createdAt)}</p>
+      {row.requestedAt && <p role="status"><strong>Customer requested refund</strong> · {date(row.requestedAt)}</p>}
       {row.evidence && <p>{row.evidence}</p>}
       <form onSubmit={submit}>
         {(!gateway || lookup) && (
@@ -266,22 +291,26 @@ function RefundCard({ row, token, load, logout }) {
 export function Refunds({ token, logout, revision }) {
   const [rows, set] = useState([]),
     [error, report] = useState(false);
+  const sequence=useRef(0);
   async function load() {
+    const generation=++sequence.current;
     try {
-      set(await request("kitchen/refunds", token));
+      const next=await request("kitchen/refunds", token);
+      if(generation!==sequence.current)return;
+      set(next);
       report(false);
     } catch (e) {
+      if(generation!==sequence.current)return;
       if (e.status === 401) logout(e.message);
       else report(true);
     }
   }
   useEffect(() => {
-    load();
-    const id = setInterval(load, 10000);
-    return () => clearInterval(id);
+    const stop=visiblePoll(load,10000);
+    return ()=>{stop();sequence.current++};
   }, [revision, token]);
   return (
-    <details className="counter">
+    <details className="counter" open={rows.some(row=>!!row.requestedAt)}>
       <summary>Refunds ({rows.length})</summary>
       <span className="sr-only" role="status">{rows.length} outstanding refunds</span>
       <button onClick={load}>

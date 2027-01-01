@@ -28,6 +28,7 @@ Customer covers Student, Teacher and General Customer with ownership checks. Sig
 | GET | [`/api/gateway`](openapi.yaml#L1260) | Signed in | Read configured Razorpay mode without account credentials |
 | GET | [`/api/items`](openapi.yaml#L770) | Signed in | Filter dishes by name or description, category and availability |
 | GET | [`/api/items/{id}`](openapi.yaml#L913) | Signed in | Read a dish by ID |
+| GET | [`/api/kitchen/board`](openapi.yaml) | Staff | Read live order tokens without customer information |
 | GET | [`/api/kitchen`](openapi.yaml#L1204) | Staff | List verified active orders |
 | POST | [`/api/kitchen/pickup/check`](openapi.yaml#L245) | Staff | Check a pass as staff without collecting |
 | POST | [`/api/kitchen/pickup/collect`](openapi.yaml#L271) | Staff | Confirm collection once as staff |
@@ -51,6 +52,7 @@ Customer covers Student, Teacher and General Customer with ownership checks. Sig
 | PUT | [`/api/orders/{id}/ratings/{line}`](openapi.yaml#L157) | Customer | Set or replace the owner's private rating for one collected dish |
 | GET | [`/api/orders/{id}/receipt`](openapi.yaml#L229) | Customer | Read a paid or refunded owner receipt |
 | POST | [`/api/orders/{id}/reorder`](openapi.yaml#L326) | Customer | Add purchased quantities to the current cart atomically |
+| POST | [`/api/orders/{order}/refund`](openapi.yaml) | Customer | Request attention for an existing cancelled-order refund |
 | POST | [`/api/orders/{order}/cancel`](openapi.yaml#L317) | Customer | Owner cancels before initiating a payment |
 | GET | [`/api/orders/{order}/care`](openapi.yaml#L297) | Customer | Owner cancellation eligibility and refund details |
 | POST | [`/api/payments/webhook`](openapi.yaml#L562) | Signature | Authenticate exact webhook bytes and deduplicate events |

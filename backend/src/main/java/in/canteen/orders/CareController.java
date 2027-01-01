@@ -27,6 +27,12 @@ class CareController {
         service.cancel(Long.parseLong(actor.getSubject()),order,false);
     }
 
+    @PostMapping("/orders/{order}/refund")
+    @ResponseStatus(NO_CONTENT)
+    void requestRefund(@AuthenticationPrincipal Jwt actor,@PathVariable UUID order) {
+        service.requestRefund(Long.parseLong(actor.getSubject()),order);
+    }
+
     @PostMapping("/kitchen/{order}/cancel")
     @ResponseStatus(NO_CONTENT)
     void staffCancel(@AuthenticationPrincipal Jwt actor,@PathVariable UUID order) {

@@ -5,6 +5,9 @@ import {TrendSettings} from "./Trends";
 import { Service, PickupTime, waiting } from "./Planner";
 import { Scanner } from "./Pickup";
 import { Refunds } from "./OrderCare";
+import { TokenBoard } from "./TokenBoard";
+import { useGateway } from "./Gateway";
+import { formatPrice } from "./menu";
 import { Counter } from "./Counter";
 import React, { useEffect, useState, useRef } from "react";
 import { request } from "./api";
@@ -17,6 +20,7 @@ const stages = {
 
 export default function Kitchen({ session, logout }) {
   const offline = useOffline();
+  const gatewayMode = useGateway(session.token);
   const [queue, setQueue] = useState(null),
     [filter, setFilter] = useState(""),
     [error, setError] = useState(""),
@@ -38,7 +42,22 @@ export default function Kitchen({ session, logout }) {
     try {
       await request("kitchen/" + ticket.id + "/cancel", session.token, "POST");
       bump((v) => v + 1);
-      setNotice("Order cancelled. Open Refunds to complete the return.");
+      setNotice("Order cancelled. Refund due — complete the return in Refunds below.");
+      // A staff-confirmed gateway return can be submitted immediately instead of
+      // navigating away. Never re-submit after ambiguous outcomes.
+      try {
+        const due=(await request("kitchen/refunds",session.token)).find(r=>r.orderId===ticket.id);
+        if(due?.method==="RAZORPAY" && due.status==="DUE" && ["test","demo","live"].includes(gatewayMode)
+          && window.confirm("Submit "+formatPrice(due.paise/100)+" "+(gatewayMode==="live"?"real":"test")+" Razorpay refund now?")) {
+          await request("kitchen/refunds/"+due.id+"/gateway",session.token,"POST",{});
+          const latest=(await request("kitchen/refunds",session.token)).find(r=>r.id===due.id);
+          setNotice(latest?"Refund submitted. Check the provider status in Refunds.":"Refund no longer outstanding. Verify the customer receipt.");
+        }
+      } catch(e) {
+        if(e.status===401)logout(e.message);
+        else setNotice("Order cancelled. Refund outcome unconfirmed; check Refunds before attempting any further action.");
+      }
+      bump(v=>v+1);
     } catch (e) {
       if (e.status === 401) logout(e.message);
       else
@@ -120,6 +139,7 @@ export default function Kitchen({ session, logout }) {
         </h1>
         <button onClick={load}>Refresh queue</button>
       </div>
+      <TokenBoard token={session.token} logout={logout}/>
       <TrendSettings token={session.token}/>
       <Service staff queue={queue} token={session.token} />
       <Counter {...{ session, logout, load }} />
