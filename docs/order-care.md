@@ -29,3 +29,15 @@ The display name, saved dishes and theme persist in this browser. Voice input ap
 ## Private walkthrough
 
 Use only demo details. Choose Customer, place an order and simulate Razorpay. Switch to Kitchen, match the order number, cancel before preparation and open Refunds. Simulate the refund. Switch back to Customer and check My refunds. For cash and UPI, rehearse the same steps with fictional receipt numbers. The hosted demo uses browser storage and cannot move money.
+
+## Review candidate: urgent refund requests
+
+A customer can request attention for an existing cancelled-order refund from My orders
+or My refunds. This records a single request timestamp, gives staff a visible priority
+indicator and retains the original amount and method. A retry is safe, including after
+settlement. It cannot cancel a paid order, create a new refund, or mark an unpaid
+order refunded. The staff cancellation flow offers immediate Razorpay submission
+when the gateway is available; a separate explicit confirmation is required. Cash
+and manually verified UPI still require actual return by staff before recording.
+Do not promise instant bank settlement; a provider may return pending or fail.
+Use Test Mode or simulated transactions only for the review.

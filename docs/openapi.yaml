@@ -429,6 +429,17 @@ paths:
         '204': {description: Cancelled or already cancelled}
         '404': {description: Unknown order or wrong owner}
         '409': {description: Not eligible}
+  /api/orders/{order}/refund:
+    post:
+      summary: Request attention for an existing cancelled-order refund
+      parameters:
+      - {in: path, name: order, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204': {description: Request recorded or already completed}
+        '401': {description: Sign in required}
+        '403': {description: Customer role required}
+        '404': {description: Unknown order or wrong owner}
+        '409': {description: Not a cancelled order with a refund obligation}
   /api/orders/{id}/reorder:
     post:
       summary: Add purchased quantities to the current cart atomically
@@ -1407,6 +1418,30 @@ paths:
           description: Login required
         '403':
           description: Staff only
+  /api/kitchen/board:
+    get:
+      summary: Staff-only live order token display without customer data
+      responses:
+        '200':
+          description: Current verified waiting, preparing and ready tokens
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [updatedAt, tokens]
+                properties:
+                  updatedAt: {type: string, format: date-time}
+                  tokens:
+                    type: array
+                    maxItems: 120
+                    items:
+                      type: object
+                      required: [token, status]
+                      properties:
+                        token: {type: string, pattern: '^[a-f0-9]{8}$'}
+                        status: {type: string, enum: [PAID, ACCEPTED, PREPARING, READY]}
+        '401': {description: Sign in required}
+        '403': {description: Staff only}
   /api/kitchen/{id}/advance:
     post:
       tags:
@@ -1491,6 +1526,7 @@ components:
         evidence: {type: string, nullable: true}
         createdAt: {type: string, format: date-time}
         updatedAt: {type: string, format: date-time}
+        requestedAt: {type: string, format: date-time, nullable: true}
     CounterTicket:
       type: object
       properties:
@@ -1950,6 +1986,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Milestone'
+        queueEstimate:
+          type: object
+          nullable: true
+          required: [estimatedReadyAt, ordersAhead, calculatedAt]
+          properties:
+            estimatedReadyAt: {type: string, format: date-time}
+            ordersAhead: {type: integer, minimum: 0}
+            calculatedAt: {type: string, format: date-time}
     RecentOrders:
       type: array
       items:
