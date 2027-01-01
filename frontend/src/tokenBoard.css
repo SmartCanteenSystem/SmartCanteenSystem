@@ -1,0 +1,21 @@
+.token-board {
+  width: min(96vw, 1500px);
+  max-width: none;
+  max-height: 94vh;
+  padding: clamp(1rem, 3vw, 2.5rem);
+  border-radius: 1rem;
+  background: #151e28;
+  color: #f2f7fd;
+  border: 1px solid #334155;
+}
+.token-board::backdrop { background: #060b12d9; }
+.token-board header { display:flex; justify-content:space-between; align-items:start; gap:1rem; flex-wrap:wrap; }
+.token-board h2 { font-size:clamp(1.5rem,3vw,2.6rem); font-weight:750; }
+.token-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin:1.5rem 0;}
+.token-grid section {border:1px solid #334155;border-radius:1rem;padding:1rem;background:#202c39;}
+.token-grid section[data-ready=true] {background:#143b33;border-color:#42d9a4;}
+.token-grid h3 {font-size:clamp(1.2rem,2.5vw,2rem);font-weight:700;margin-bottom:1rem;}
+.token-grid ul {list-style:none;display:grid;gap:.6rem;padding:0;}
+.token-grid li {font-size:clamp(1.2rem,2.6vw,2.4rem);font-weight:750;letter-spacing:.06em;overflow-wrap:anywhere;background:#334155;border-radius:.5rem;padding:.6rem;}
+.token-grid section[data-ready=true] li {background:#1d6c50;color:#fff;}
+@media(max-width:660px){.token-grid{grid-template-columns:1fr;}}
