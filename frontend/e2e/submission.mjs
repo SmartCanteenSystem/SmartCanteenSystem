@@ -314,7 +314,7 @@ try {
   console.log("Staff receipt and customer OTP admission passed");
   staff.once("dialog", (dialog) => dialog.accept());
   await click(staff, "Cancel & refund");
-  await staff.getByText(/Order cancelled. Open Refunds/).waitFor();
+  await staff.getByText("Order cancelled. Refund due — complete the return in Refunds below.", { exact: true }).waitFor();
   await staff.locator("summary").filter({ hasText: "Refunds" }).click();
   const refundForm=staff.getByLabel("Cash receipt number").locator("xpath=ancestor::form[1]");
   await refundForm.waitFor();
