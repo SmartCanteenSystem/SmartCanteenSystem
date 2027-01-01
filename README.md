@@ -1,5 +1,17 @@
 # Smart Canteen Management System
 
+## Android app (beta)
+
+[![Download Android APK](https://img.shields.io/badge/Download-Android%20APK-2ea44f?style=for-the-badge&logo=android&logoColor=white)](https://github.com/SmartCanteenSystem/SmartCanteenSystem/releases/download/android-v1.0.0-beta/SmartCanteen.apk)
+
+[Direct APK download](https://github.com/SmartCanteenSystem/SmartCanteenSystem/releases/download/android-v1.0.0-beta/SmartCanteen.apk) · [All releases and checksums](https://github.com/SmartCanteenSystem/SmartCanteenSystem/releases)
+
+1. Open the APK link on your Android phone; no ZIP extraction is needed.
+2. Open the downloaded file and follow Android's installation prompts. Allow installation from the trusted source only if required; turn that permission off afterward.
+3. Launch Smart Canteen and sign in.
+
+This is a debug beta for testing, not an approved production release. Future Android version tags (`android-v*`) on reviewed main history prepare draft APK releases for the maintainer to approve. The signing key must be managed consistently before distributing stable updates.
+
 [Production service and database setup](docs/production.md) · The root Docker build uses the authenticated Spring Boot API. The static preview remains a separate simulation.
 
 [Payment setup and recovery](docs/payment-readiness.md) · Razorpay defaults to off. The preview uses simulated transactions.
