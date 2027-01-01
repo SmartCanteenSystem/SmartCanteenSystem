@@ -33,13 +33,19 @@ test("registered customer → cash confirmation → kitchen → single pickup �
   await assert.rejects(post(confirm,t,{code}),{status:409});
   const queue=await call("kitchen","STAFF");
   assert.ok(queue.some(x=>x.id===id));
+  await assert.rejects(call("kitchen/board",t),{status:403});
+  let board=await call("kitchen/board","STAFF");
+  assert.deepEqual(board.tokens.find(x=>x.token===id.slice(0,8)),{token:id.slice(0,8),status:"PAID"});
   for(const expected of ["PAID","ACCEPTED","PREPARING"])
     await post("kitchen/"+id+"/advance","STAFF",{expected});
+  board=await call("kitchen/board","STAFF");
+  assert.deepEqual(board.tokens.find(x=>x.token===id.slice(0,8)),{token:id.slice(0,8),status:"READY"});
   const pass=await post(path+"/pickup",t);
   assert.equal((await post("kitchen/pickup/check","STAFF",pass)).id,id);
   await post("kitchen/pickup/collect","STAFF",pass);
   await assert.rejects(post("kitchen/pickup/collect","STAFF",pass),{status:409});
   assert.equal((await call(path,t)).summary.status,"COLLECTED");
+  assert.ok(!(await call("kitchen/board","STAFF")).tokens.some(x=>x.token===id.slice(0,8)));
   assert.equal((await call(path+"/receipt",t)).summary.method,"CASH");
 });
 test("UPI approval, staff cancellation, refund proof and account isolation",async()=>{
@@ -50,7 +56,15 @@ test("UPI approval, staff cancellation, refund proof and account isolation",asyn
   await assert.rejects(post(review,"STAFF",{approved:true}),{status:400});
   await post(review,"STAFF",{approved:true,creditMatched:true});
   await assert.rejects(post("orders/"+id+"/cancel",t),{status:409});
+  await assert.rejects(post("orders/"+id+"/refund",t),{status:409});
   await post("kitchen/"+id+"/cancel","STAFF");
+  await assert.rejects(post("orders/"+id+"/refund","STUDENT"),{status:404});
+  await post("orders/"+id+"/refund",t);
+  const stamp=(await call("orders/"+id+"/care",t)).refund.requestedAt;
+  assert.ok(stamp);
+  await post("orders/"+id+"/refund",t);
+  assert.equal((await call("orders/"+id+"/care",t)).refund.requestedAt,stamp);
+  assert.equal((await call("orders/"+id,t)).summary.paymentStatus,"VERIFIED");
   const [refund]=await call("kitchen/refunds","STAFF");
   assert.equal(refund.method,"UPI");
   const path="kitchen/refunds/"+refund.id;

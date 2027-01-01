@@ -1,5 +1,6 @@
 import {reviews,reviewed,due} from "./reviews.js";
-import {prep} from "../src/prep.js";
+import {prep, demoQueueForecast} from "../src/prep.js";
+import {orderStore} from "./orderStore.js";
 import {demoReport} from "./sales.js";
 import { campus, rate } from "./demoCampus.js";
 import { service, validate } from "./demoService.js";
@@ -67,7 +68,7 @@ export async function request(path, token, method = "GET", body, version) {
   if (
     path.startsWith("orders?") ||
     path.startsWith("kitchen/refunds") ||
-    /\/(cancel|reorder|care)$/.test(path)
+    /\/(cancel|reorder|care|refund)$/.test(path)
   )
     return care(path, token, method, body, data.items);
   if (path.startsWith("kitchen") && token === "STAFF")
@@ -137,6 +138,7 @@ function orders(menu, token, path, method, body) {
     return {
       ...ticket,
       summary: {...ticket.summary, refundStatus:ticket.refund?.status},
+      queueEstimate:demoQueueForecast(orderStore("STAFF").tickets, Date.now()).get(ticket.summary.id) ?? null,
       lines:ticket.lines.map((line,i)=>({...line,lineId:i+1,reviewed:reviewed(ticket.summary.id,i+1)})),
     };
   }

@@ -43,7 +43,9 @@ export function care(path, token, method, body, menu) {
     if (!action)
       return data
         .map((t) => t.refund)
-        .filter((r) => r && r.status !== "PROCESSED");
+        .filter((r) => r && r.status !== "PROCESSED")
+        .sort((a,b) => (Date.parse(a.requestedAt)||Infinity) - (Date.parse(b.requestedAt)||Infinity)
+          || Date.parse(a.createdAt)-Date.parse(b.createdAt));
     const ticket = data.find((t) => t.refund?.id === action);
     if (!ticket) fail(404);
     const r = ticket.refund;
@@ -90,6 +92,14 @@ export function care(path, token, method, body, menu) {
               ? "Payment started. Check with staff."
               : "The cancellation window has closed.",
     };
+  if (action === "refund") {
+    if (staff || method !== "POST" || s.status !== "CANCELLED" || !ticket.refund) fail();
+    if (ticket.refund.status !== "PROCESSED" && !ticket.refund.requestedAt) {
+      ticket.refund.requestedAt = new Date().toISOString();
+      store.save(ticket);
+    }
+    return;
+  }
   if (action === "cancel") {
     if (s.status === "CANCELLED") return;
     if (staff ? !paid : !allowed) fail();
