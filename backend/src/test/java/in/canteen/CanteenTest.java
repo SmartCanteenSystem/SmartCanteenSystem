@@ -652,6 +652,8 @@ class CanteenTest {
         var accept = Map.of("expected","PAID");
         var prepare = Map.of("expected","ACCEPTED");
         call("GET","kitchen",customer,null,403);
+        call("GET","kitchen/board",customer,null,403);
+        call("GET","kitchen/board",null,null,401);
         call("POST",command,customer,accept,403);
         call("GET","kitchen",login(admin),null,403);
         call("GET","orders/"+id,staff,null,403);
@@ -673,6 +675,16 @@ class CanteenTest {
         assertFalse(ticket.has("mobile") || ticket.has("email"));
         assertTrue(ticket.at("/lines/0/prepMinutes").asInt()>0);
         assertTrue(ticket.get("paidAt").isTextual());
+        var board=call("GET","kitchen/board",staff,null,200);
+        assertTrue(board.path("updatedAt").isTextual());
+        assertTrue(board.path("tokens").size()<=120);
+        for(var row:board.path("tokens")){
+            assertEquals(2,row.size());
+            assertTrue(row.path("token").asText().matches("[a-f0-9]{8}"));
+        }
+        var forecast=call("GET","orders/"+id,customer,null,200).path("queueEstimate");
+        assertTrue(forecast.path("estimatedReadyAt").isTextual());
+        assertTrue(forecast.path("ordersAhead").asInt(-1)>=0);
         call("POST",command,staff,prepare,409);
         try (var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
             java.util.concurrent.Callable<Integer> task = () -> mvc.perform(post("/api/"+command)
@@ -888,12 +900,19 @@ class CanteenTest {
         assertFalse(call("GET",path+"/care",customer,null,200).get("allowed").asBoolean());
         call("POST",path+"/cancel",customer,null,409);
         call("POST",cancel,customer,null,403);
+        call("POST",path+"/refund",customer,null,409);
         call("POST",cancel,staff,null,204);
         call("POST",cancel,staff,null,204);
         call("POST","kitchen/"+order+"/advance",staff,Map.of("expected","ACCEPTED"),409);
         call("GET","kitchen/refunds",customer,null,403);
         var refund=call("GET",path+"/care",customer,null,200).get("refund");
         assertEquals(5500,refund.get("paise").asLong());
+        call("POST",path+"/refund",customer,null,204);
+        var requested=call("GET",path+"/care",customer,null,200).at("/refund/requestedAt").asText();
+        assertFalse(requested.isBlank());
+        call("POST",path+"/refund",customer,null,204);
+        assertEquals(requested,call("GET",path+"/care",customer,null,200).at("/refund/requestedAt").asText());
+        assertEquals("VERIFIED",db.queryForObject("select payment_status from orders where id=?",String.class,order));
         String id=refund.get("id").asText(), url="kitchen/refunds/"+id;
         assertTrue(call("GET","kitchen/refunds",staff,null,200).toString().contains(id));
         if(method.equals("RAZORPAY")){
